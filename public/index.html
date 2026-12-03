@@ -30,6 +30,14 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spa
 .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a3a5c}
 canvas{display:block;width:100%;height:auto}
 .stage .tools{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+/* 촬영 화면(#rec): 세로 9:16, 지도만 */
+.rec body{background:#000;overflow:hidden}
+.rec .wrap{padding:0;max-width:none;margin:0}
+.rec header,.rec .cities,.rec .log,.rec .note,.rec .tools,.rec .demo{display:none!important}
+.rec .stage{border:0;border-radius:0;height:100vh;aspect-ratio:9/16;margin:0 auto}
+.rec canvas{width:100%;height:100%}
+.recdot{position:fixed;left:12px;top:12px;font:700 13px sans-serif;color:#fff;background:#c9302c;border-radius:20px;padding:5px 11px;z-index:9}
+.rechelp{position:fixed;left:12px;bottom:12px;font:12px/1.6 sans-serif;color:#9fb3c8;z-index:9}
 button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
 button:hover{border-color:var(--muted)}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -239,7 +247,8 @@ function demoWorld(){const n=Date.now(),d=k=>new Date(n-k*DAY).toISOString();
       {t:d(0.03),to:'ig',type:'meteor',text:'유성우가 쏟아졌습니다',dev:500,hours:3},
       {t:d(1.2),to:'ig',type:'build',name:'고양이 동상',text:'베스트 댓글로 뽑힌 건물'},
       {t:d(0.6),to:'yt',type:'build',name:'거대 팝콘 가게'}]}}
-const DEMO=location.hash==='#demo';
+const REC=location.hash.indexOf('#rec')===0;const DEMO=location.hash==='#demo'||location.hash==='#rec-demo';
+if(REC)document.documentElement.classList.add('rec');
 let lastRaw='';
 function loadWorld(first){
   if(DEMO){if(first){setWorld(demoWorld());applyWorld(true);document.getElementById('demo').hidden=false;afterLoad()}return}
@@ -303,7 +312,8 @@ document.getElementById('full').addEventListener('click',()=>{
 
 /* ---------- 지형 ---------- */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
+const dpr=REC?3:Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
+const RW=1080,RH=1920;if(REC){cv.width=RW;cv.height=RH}
 const land=document.createElement('canvas');land.width=W*dpr;land.height=H*dpr;
 const trees=[];
 function islandR(a,k){return 1+0.06*Math.sin(a*3+1+k*2)+0.04*Math.sin(a*5+2.3+k)+0.025*Math.sin(a*9+k*3)}
@@ -453,6 +463,45 @@ function drawFx(c,type){
 }
 
 /* ---------- 한 프레임 ---------- */
+/* ---------- 촬영 화면: 카메라, 위쪽 띠, 녹화 ---------- */
+const OV={x:500,y:400,z:1};
+const cam={x:OV.x,y:OV.y,z:OV.z,tx:OV.x,ty:OV.y,tz:OV.z};
+let bannerOn=true,tour=null;
+function camTo(n){if(n===0){cam.tx=OV.x;cam.ty=OV.y;cam.tz=OV.z}else{const c=CITIES[n-1];cam.tx=c.x;cam.ty=c.y-10;cam.tz=2.05}}
+const TOUR=[[0,3.5],[1,4.5],[2,4.5],[3,4.5],[0,3]];
+function tourStep(dt){if(!tour)return;tour.t-=dt;if(tour.t>0)return;tour.i++;
+  if(tour.i>=TOUR.length){const stop=tour.stop;tour=null;if(stop)recStop();return}
+  camTo(TOUR[tour.i][0]);tour.t=TOUR[tour.i][1]}
+function tourStart(stop){tour={i:0,t:TOUR[0][1],stop:stop};camTo(TOUR[0][0])}
+function drawBanner(){ctx.setTransform(1,0,0,1,0,0);
+  const day=Math.max(0,dayOf(Date.now()))+1,a='시즌 1',b=day+'일차';
+  ctx.textAlign='center';ctx.lineJoin='round';
+  ctx.font='400 58px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=14;ctx.strokeStyle='#0b2a43';ctx.strokeText(a,RW/2,188);ctx.fillStyle='#fff';ctx.fillText(a,RW/2,188);
+  ctx.font='400 118px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=20;ctx.strokeText(b,RW/2,306);ctx.fillStyle='#ffd166';ctx.fillText(b,RW/2,306)}
+let recorder=null,recDot=null;
+function recStart(){if(recorder||!cv.captureStream||!window.MediaRecorder)return;
+  const types=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'];
+  const type=types.find(m=>MediaRecorder.isTypeSupported(m))||'';const chunks=[];
+  recorder=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:14000000});
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:type}));
+    const d=new Date(Date.now()+KST).toISOString().slice(0,10);a.download='kingdom-'+d+(type.indexOf('mp4')>=0?'.mp4':'.webm');a.click();
+    recorder=null;if(recDot){recDot.remove();recDot=null}};
+  recorder.start();recDot=document.createElement('div');recDot.className='recdot';recDot.textContent='● 녹화 중';document.body.appendChild(recDot)}
+function recStop(){if(recorder&&recorder.state!=='inactive')recorder.stop()}
+if(REC){
+  const help=document.createElement('div');help.className='rechelp';
+  help.innerHTML='0 전체 · 1 유튜브국 · 2 틱톡국 · 3 인스타국<br>T 한 바퀴 돌기 · G 녹화하며 한 바퀴 · R 녹화 시작/끝<br>B 위쪽 띠 켜고 끄기 · H 이 안내 숨기기';
+  document.body.appendChild(help);
+  addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+    if(k>='0'&&k<='3'){tour=null;camTo(+k)}
+    else if(k==='t')tourStart(false);
+    else if(k==='g'){recStart();tourStart(true)}
+    else if(k==='r'){if(recorder)recStop();else recStart()}
+    else if(k==='b')bannerOn=!bannerOn;
+    else if(k==='h')help.hidden=!help.hidden});
+  window.kingdomRec={camTo:camTo,tour:tourStart,start:recStart,stop:recStop};
+}
 let last=performance.now(),uiT=0,ticks=0,ready=false;
 function frame(t){
   const dt=Math.min(0.05,(t-last)/1000);last=t;now+=dt;
@@ -475,7 +524,11 @@ function frame(t){
       if(d<2){w.wait-=dt;if(w.wait<=0){const a=Math.random()*7,r=Math.sqrt(Math.random())*R;w.tx=c.x+Math.cos(a)*r*1.1;w.ty=c.y+Math.sin(a)*r*0.7;w.wait=Math.random()*2}}
       else{w.x+=dx/d*w.spd*dt;w.y+=dy/d*w.spd*dt}});
   });
-  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(REC){tourStep(dt);const e=Math.min(1,dt*2.4);cam.x+=(cam.tx-cam.x)*e;cam.y+=(cam.ty-cam.y)*e;cam.z+=(cam.tz-cam.z)*e;
+    const k=RW/W*cam.z;ctx.setTransform(k,0,0,k,RW/2-cam.x*k,RH/2-cam.y*k);
+    const sg=ctx.createRadialGradient(500,400,150,500,400,700);sg.addColorStop(0,'#2a8fbf');sg.addColorStop(1,'#0a3a5c');
+    ctx.fillStyle=sg;ctx.fillRect(-3000,-3000,7000,7000)}
+  else ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.drawImage(land,0,0,W,H);
   CITIES.forEach(c=>{const R=cityR(c);if(!R)return;
     ctx.fillStyle=c.level>=4?'#c9cdd2':c.level>=2?'#d9c9a1':'#cdbb8c';
@@ -507,7 +560,7 @@ function frame(t){
   items.sort((a,b)=>a.y-b.y);items.forEach(i=>i.f());
   // 밤낮: 한국 시간 그대로
   const kst=(Date.now()+KST)%DAY/DAY,night=Math.max(0,Math.min(1,(Math.cos(kst*Math.PI*2)+0.25)/1.25))*0.42;
-  if(night>0.01){ctx.fillStyle='rgba(8,16,52,'+night.toFixed(3)+')';ctx.fillRect(0,0,W,H)}
+  if(night>0.01){ctx.fillStyle='rgba(8,16,52,'+night.toFixed(3)+')';if(REC)ctx.fillRect(-3000,-3000,7000,7000);else ctx.fillRect(0,0,W,H)}
   CITIES.forEach(c=>{if(!c.segs)return;evActive(c,nowMs).forEach(e=>drawFx(c,e.type));
     (c.builds||[]).forEach((e,j)=>{if(e.t>nowMs)return;const p=buildPos(c,j);ctx.font='700 11px "Noto Sans KR", sans-serif';ctx.textAlign='center';
       const w=ctx.measureText(e.name).width+10;ctx.fillStyle='rgba(10,24,38,.78)';rr(p.x-w/2,p.y+5,w,17,5);ctx.fill();ctx.fillStyle='#ffd166';ctx.fillText(e.name,p.x,p.y+17)})});
@@ -516,6 +569,7 @@ function frame(t){
   for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t>1.2){puffs.splice(i,1);continue}
     ctx.globalAlpha=1-p.t/1.2;ctx.font='700 14px "Noto Sans KR", sans-serif';ctx.textAlign='center';
     ctx.lineWidth=3;ctx.strokeStyle='rgba(10,24,38,.85)';ctx.strokeText(p.txt,p.x,p.y-p.t*26);ctx.fillStyle=p.col;ctx.fillText(p.txt,p.x,p.y-p.t*26);ctx.globalAlpha=1}
+  if(REC&&bannerOn)drawBanner();
   requestAnimationFrame(frame);
 }
 const _after=afterLoad;afterLoad=function(){ready=true;_after()};
