@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <meta name="description" content="구독자·팔로워 1명이 국민 1명. 유튜브국, 틱톡국, 인스타국이 지금 무엇을 하고 있는지 보세요.">
 <meta property="og:title" content="팔로워 왕국">
 <meta property="og:description" content="팔로우하면 국민 1명. 세 나라가 지금 무엇을 하고 있는지 보세요.">
@@ -466,7 +467,7 @@ function drawFx(c,type){
 /* ---------- 촬영 화면: 카메라, 위쪽 띠, 녹화 ---------- */
 const OV={x:500,y:400,z:1};
 const cam={x:OV.x,y:OV.y,z:OV.z,tx:OV.x,ty:OV.y,tz:OV.z};
-let bannerOn=true,tour=null;
+let bannerOn=true,tour=null,manual=false;
 function camTo(n){if(n===0){cam.tx=OV.x;cam.ty=OV.y;cam.tz=OV.z}else{const c=CITIES[n-1];cam.tx=c.x;cam.ty=c.y-10;cam.tz=2.05}}
 const TOUR=[[0,3.5],[1,4.5],[2,4.5],[3,4.5],[0,3]];
 function tourStep(dt){if(!tour)return;tour.t-=dt;if(tour.t>0)return;tour.i++;
@@ -474,7 +475,7 @@ function tourStep(dt){if(!tour)return;tour.t-=dt;if(tour.t>0)return;tour.i++;
   camTo(TOUR[tour.i][0]);tour.t=TOUR[tour.i][1]}
 function tourStart(stop){tour={i:0,t:TOUR[0][1],stop:stop};camTo(TOUR[0][0])}
 function drawBanner(){ctx.setTransform(1,0,0,1,0,0);
-  const day=Math.max(0,dayOf(Date.now()))+1,a='시즌 1',b=day+'일차';
+  const day=(window.kingdomRec&&window.kingdomRec.day)||Math.max(0,dayOf(Date.now()))+1,a='시즌 1',b=day+'일차';
   ctx.textAlign='center';ctx.lineJoin='round';
   ctx.font='400 58px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=14;ctx.strokeStyle='#0b2a43';ctx.strokeText(a,RW/2,188);ctx.fillStyle='#fff';ctx.fillText(a,RW/2,188);
   ctx.font='400 118px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=20;ctx.strokeText(b,RW/2,306);ctx.fillStyle='#ffd166';ctx.fillText(b,RW/2,306)}
@@ -500,7 +501,12 @@ if(REC){
     else if(k==='r'){if(recorder)recStop();else recStart()}
     else if(k==='b')bannerOn=!bannerOn;
     else if(k==='h')help.hidden=!help.hidden});
-  window.kingdomRec={camTo:camTo,tour:tourStart,start:recStart,stop:recStop};
+  window.kingdomRec={camTo:camTo,tour:tourStart,start:recStart,stop:recStop,day:null,overlay:null,canvas:cv,cities:CITIES,
+    cam:(x,y,z,snap)=>{tour=null;cam.tx=x;cam.ty=y;cam.tz=z;if(snap){cam.x=x;cam.y=y;cam.z=z}},
+    manual:()=>{manual=true},step:dt=>frame(last+dt*1000),isReady:()=>ready,
+    preview:(i,n)=>addPeople(CITIES[i],n),
+    clearPreview:i=>{const c=CITIES[i];c.vis=c.pop;c.shown=slotsFor(c.pop);c.pending=0;c.walkers.length=0;
+      for(let k=travellers.length-1;k>=0;k--)if(travellers[k].c===c)travellers.splice(k,1);puffs.length=0}};
 }
 let last=performance.now(),uiT=0,ticks=0,ready=false;
 function frame(t){
@@ -570,7 +576,8 @@ function frame(t){
     ctx.globalAlpha=1-p.t/1.2;ctx.font='700 14px "Noto Sans KR", sans-serif';ctx.textAlign='center';
     ctx.lineWidth=3;ctx.strokeStyle='rgba(10,24,38,.85)';ctx.strokeText(p.txt,p.x,p.y-p.t*26);ctx.fillStyle=p.col;ctx.fillText(p.txt,p.x,p.y-p.t*26);ctx.globalAlpha=1}
   if(REC&&bannerOn)drawBanner();
-  requestAnimationFrame(frame);
+  if(REC&&window.kingdomRec.overlay){ctx.setTransform(1,0,0,1,0,0);window.kingdomRec.overlay(ctx,RW,RH)}
+  if(!manual)requestAnimationFrame(frame);
 }
 const _after=afterLoad;afterLoad=function(){ready=true;_after()};
 loadWorld(true);
