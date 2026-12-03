@@ -230,6 +230,10 @@ function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.de
 function addPeople(c,n){c.pending+=n;const k=Math.min(n,24);let left=n;
   for(let i=0;i<k;i++){const share=i===k-1?left:Math.floor(n/k);left-=share;
     travellers.push({c,share,x:c.gate.x+(Math.random()-.5)*30,y:c.gate.y+(Math.random()-.5)*30,delay:1+i*0.35+Math.random()*0.3,spd:55+Math.random()*20,shirt:c.color,ph:Math.random()*6})}}
+/* 영상용: 한 명씩 줄지어 들어온다. dur 초 동안 고르게 나눠 출발하고, 도착할 때마다 숫자가 1씩 오른다 */
+function arrivePeople(c,n,dur){if(n<=0)return;const k=Math.min(n,2000);let left=n;c.pending+=n;
+  for(let i=0;i<k;i++){const share=i===k-1?left:Math.floor(n/k);left-=share;
+    travellers.push({c,share,one:true,x:c.gate.x+(Math.random()-.5)*26,y:c.gate.y+(Math.random()-.5)*26,delay:0.2+dur*(i/k)+Math.random()*Math.min(0.15,dur/k),spd:70+Math.random()*25,shirt:SHIRTS[Math.floor(Math.random()*SHIRTS.length)],ph:Math.random()*6})}}
 /* 숫자 기록이 바뀌면 그만큼의 사람을 배에 태워 보낸다 */
 function applyWorld(first){
   const T=Date.now();
@@ -540,6 +544,9 @@ if(REC){
     cam:(x,y,z,snap)=>{tour=null;cam.tx=x;cam.ty=y;cam.tz=z;if(snap){cam.x=x;cam.y=y;cam.z=z}},
     manual:()=>{manual=true},step:dt=>frame(last+dt*1000),isReady:()=>ready,
     preview:(i,n)=>addPeople(CITIES[i],n),
+    hold:i=>{const c=CITIES[i];let n=0;for(let k=travellers.length-1;k>=0;k--)if(travellers[k].c===c){n+=travellers[k].share;travellers.splice(k,1)}
+      c.pending=0;return Math.max(0,c.pop-c.vis)},
+    arrive:(i,dur)=>{const c=CITIES[i];arrivePeople(c,Math.max(0,c.pop-c.vis-c.pending),dur)},
     clearPreview:i=>{const c=CITIES[i];c.vis=c.pop;c.shown=slotsFor(c.pop);c.pending=0;c.walkers.length=0;
       for(let k=travellers.length-1;k>=0;k--)if(travellers[k].c===c)travellers.splice(k,1);puffs.length=0}};
 }
@@ -550,7 +557,7 @@ function frame(t){
   for(let i=travellers.length-1;i>=0;i--){const p=travellers[i];if(p.delay>0){p.delay-=dt;continue}
     const dx=p.c.x-p.x,dy=p.c.y-p.y,d=Math.hypot(dx,dy);
     if(d<cityR(p.c)*0.5+8){travellers.splice(i,1);p.c.vis+=p.share;p.c.pending-=p.share;
-      puffs.push({x:p.c.x+(Math.random()-.5)*40,y:p.c.y-30,txt:'+'+fmt(p.share),col:p.c.color,t:0});continue}
+      if(!p.one)puffs.push({x:p.c.x+(Math.random()-.5)*40,y:p.c.y-30,txt:'+'+fmt(p.share),col:p.c.color,t:0});continue}
     p.x+=dx/d*p.spd*dt;p.y+=dy/d*p.spd*dt}
   CITIES.forEach(c=>{
     const target=slotsFor(c.vis);
@@ -598,7 +605,7 @@ function frame(t){
       ctx.fillStyle='#7a5230';ctx.beginPath();ctx.moveTo(p.x-11,p.y-2);ctx.lineTo(p.x+11,p.y-2);ctx.lineTo(p.x+7,p.y+4);ctx.lineTo(p.x-7,p.y+4);ctx.fill();
       ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(p.x-4,p.y-3);ctx.lineTo(p.x-4,p.y-20);ctx.lineTo(p.x-13,p.y-6);ctx.fill()}
     drawPerson(p.x,p.y,p.shirt,p.ph,true);
-    if(p.share>1){ctx.font='700 10px "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('×'+fmt(p.share),p.x,p.y-15)}}})});
+    if(p.share>1&&!p.one){ctx.font='700 10px "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('×'+fmt(p.share),p.x,p.y-15)}}})});
   items.sort((a,b)=>a.y-b.y);items.forEach(i=>i.f());
   // 밤낮: 한국 시간 그대로
   const kst=(Date.now()+KST)%DAY/DAY,night=Math.max(0,Math.min(1,(Math.cos(kst*Math.PI*2)+0.25)/1.25))*0.42;
@@ -607,7 +614,7 @@ function frame(t){
     (c.builds||[]).forEach((e,j)=>{if(e.t>nowMs)return;const p=buildPos(c,j);ctx.font='700 11px "Noto Sans KR", sans-serif';ctx.textAlign='center';
       const w=ctx.measureText(e.name).width+10;ctx.fillStyle='rgba(10,24,38,.78)';rr(p.x-w/2,p.y+5,w,17,5);ctx.fill();ctx.fillStyle='#ffd166';ctx.fillText(e.name,p.x,p.y+17)})});
   CITIES.forEach(c=>{const R=cityR(c);label(c.x,c.y-Math.max(60,R*0.78+52+(c.level>=6?40:c.level>=5?22:0)),c.name,
-    c.pop>0?fmt(c.pop)+'명 · '+eraName(c.era,c.tech):'첫 국민을 기다리는 중',c.color)});
+    c.pop>0?fmt(c.vis<c.pop?c.vis:c.pop)+'명 · '+eraName(c.era,c.tech):'첫 국민을 기다리는 중',c.color)});
   for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t>1.2){puffs.splice(i,1);continue}
     ctx.globalAlpha=1-p.t/1.2;ctx.font='700 14px "Noto Sans KR", sans-serif';ctx.textAlign='center';
     ctx.lineWidth=3;ctx.strokeStyle='rgba(10,24,38,.85)';ctx.strokeText(p.txt,p.x,p.y-p.t*26);ctx.fillStyle=p.col;ctx.fillText(p.txt,p.x,p.y-p.t*26);ctx.globalAlpha=1}
