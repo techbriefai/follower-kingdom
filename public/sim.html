@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>팔로워 왕국 시뮬레이션</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#0c1c2c;--panel:#142a40;--panel2:#1b3550;--line:#2a4a6b;--fg:#eaf2f8;--muted:#92a9bf;--gold:#ffd166;
+  --display:'Jua','Noto Sans KR',system-ui,sans-serif;--body:'Noto Sans KR',system-ui,'Malgun Gothic',sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5}
+.app{display:grid;grid-template-columns:minmax(360px,440px) 1fr;height:100vh}
+.side{overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start;border-right:1px solid var(--line)}
+iframe{width:100%;height:100%;border:0;background:var(--bg)}
+h1{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
+h1 small{font-family:var(--body);font-size:13px;color:var(--muted);margin-left:8px}
+h2{font-family:var(--display);font-weight:400;font-size:18px;margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--muted);font-size:12px;text-align:left;padding:2px 4px}
+td{padding:3px 4px;vertical-align:middle}
+#pops td:first-child,#evs td{white-space:nowrap}
+#pops td:first-child{width:92px}
+input,select,button{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+input[type=number]{width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button{cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.main{background:var(--gold);color:#1b1500;border-color:var(--gold);font-weight:700}
+button.on{border-color:var(--gold);color:var(--gold)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.when{font-family:var(--display);font-size:24px;color:var(--gold)}
+input[type=range]{width:100%;padding:0;accent-color:var(--gold)}
+.now td{padding:5px 4px;border-top:1px solid var(--line)}
+.now b{font-weight:700}
+.miles{max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.miles th{position:sticky;top:0;background:var(--panel2);padding:6px}
+.miles td{padding:5px 6px;border-top:1px solid var(--line);font-size:13px}
+.miles td.win{color:var(--gold);font-weight:700}
+.miles td.no{color:#5f7890}
+.miles tr.done td:first-child{color:var(--muted)}
+.ev td{border-top:1px solid var(--line)}
+.x{padding:2px 9px}
+@media (max-width:860px){.app{grid-template-columns:1fr;height:auto}.side{border-right:0}iframe{height:92vh}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="side">
+  <h1>시뮬레이션<small>실제 나라에는 아무 영향이 없습니다</small></h1>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><span class="when" id="when">1일차 오전 12시</span>
+      <span class="row"><button class="main" id="play">▶ 재생</button><button id="reset" title="1일차로 되돌리기">처음으로</button></span></div>
+    <input type="range" id="time" min="0" max="720" step="1" value="0" aria-label="시간">
+    <div class="row"><span class="hint" style="margin:0">빠르기</span>
+      <button data-sp="1">1초에 1시간</button><button data-sp="6" class="on">1초에 6시간</button><button data-sp="24">1초에 하루</button></div>
+    <div class="row" style="margin-top:8px"><span class="hint" style="margin:0">지도</span>
+      <button data-z="0">유튜브국</button><button data-z="1">틱톡국</button><button data-z="2">인스타국</button><button data-z="-1">전체</button></div>
+  </div>
+
+  <div class="card">
+    <h2>국민 수</h2>
+    <table><thead><tr><th>나라</th><th>첫날</th><th>하루 +명</th><th>하루 +%</th></tr></thead><tbody id="pops"></tbody></table>
+    <div class="row" style="margin-top:8px"><label>기간 <input type="number" id="days" min="1" max="365" value="30" style="width:80px"> 일</label>
+      <button id="real">실제 숫자로 채우기</button></div>
+    <p class="hint">매일 자정(한국 시간)에 그날 인원이 한꺼번에 들어옵니다. 국민 1명은 1시간에 발전도 1을 만듭니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>댓글로 일어나는 일</h2>
+    <table><tbody id="evs"></tbody></table>
+    <div class="row" style="margin-top:8px">
+      <input type="number" id="evDay" min="1" value="2" style="width:64px" aria-label="일차">일차
+      <select id="evTo" aria-label="나라"><option value="yt">유튜브국</option><option value="tt">틱톡국</option><option value="ig">인스타국</option></select>
+      <select id="evType" aria-label="종류"></select>
+      <button id="evAdd">넣기</button></div>
+    <p class="hint">그날 정오에 일어납니다. 공격은 규칙대로 맞는 나라의 3일치 발전도까지만 깎습니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>지금 상태</h2>
+    <table class="now"><tbody id="now"></tbody></table>
+  </div>
+
+  <div class="card">
+    <h2>누가 먼저 알아낼까</h2>
+    <div class="miles"><table><thead><tr><th>기술</th><th>유튜브국</th><th>틱톡국</th><th>인스타국</th></tr></thead><tbody id="miles"></tbody></table></div>
+    <p class="hint">금색이 제일 먼저 도착하는 나라입니다. 줄표는 정한 기간 안에 못 가는 기술입니다.</p>
+  </div>
+</div>
+<iframe id="map" src="index.html#sim" title="시뮬레이션 지도"></iframe>
+</div>
+<script>
+(function(){
+const HOUR=3600000,DAY=86400000,KST=9*HOUR;
+const IDS=['yt','tt','ig'],NAMES={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},COL={yt:'#ff4d4d',tt:'#2fe6de',ig:'#f0569a'};
+/* 일어나는 일의 종류. dev 는 그 순간 국민 수 × 시간 */
+const TYPES={
+  festival:{label:'축제 · 하루 동안 발전 2배',type:'festival',text:'축제가 열렸습니다',boost:2,hours:24},
+  harvest:{label:'풍년 · 하루치 발전 더하기',type:'sparkle',text:'풍년이 들었습니다',devH:24},
+  storm:{label:'폭풍 · 3일치 깎기',type:'storm',text:'큰 폭풍이 몰려왔습니다',devH:-72},
+  meteor:{label:'유성우 · 3일치 깎기',type:'meteor',text:'유성우가 쏟아졌습니다',devH:-72},
+  calm:{label:'폭풍 · 하루 동안 발전 절반',type:'storm',text:'비바람이 종일 불었습니다',boost:0.5,hours:24}};
+const $=id=>document.getElementById(id);
+let S={days:30,pop:{yt:{a:10,add:5,pct:0},tt:{a:10,add:5,pct:0},ig:{a:10,add:5,pct:0}},ev:[]};
+try{const v=JSON.parse(localStorage.getItem('kingdom-sim'));if(v&&v.pop&&v.ev)S=v}catch(e){}
+function save(){try{localStorage.setItem('kingdom-sim',JSON.stringify(S))}catch(e){}}
+
+let START=Date.parse('2026-12-03T00:00:00+09:00'),K=null,W=null,simH=0,playing=false,speed=6;
+function popOn(id,d){const p=S.pop[id];let n=Math.max(0,+p.a||0);for(let i=0;i<d;i++)n=n*(1+(+p.pct||0)/100)+(+p.add||0);return Math.max(0,Math.round(n))}
+function world(){
+  const history=[];for(let d=0;d<S.days;d++)history.push({t:new Date(START+d*DAY).toISOString(),yt:popOn('yt',d),tt:popOn('tt',d),ig:popOn('ig',d)});
+  const events=S.ev.filter(e=>e.day<=S.days).map(e=>{const k=TYPES[e.kind],o={t:new Date(START+(e.day-1)*DAY+12*HOUR).toISOString(),to:e.to,type:k.type,text:k.text};
+    if(k.boost){o.boost=k.boost;o.hours=k.hours}
+    if(k.devH)o.dev=popOn(e.to,e.day-1)*k.devH;
+    return o});
+  return {start:new Date(START).toISOString(),history,events}}
+function simT(){return START+simH*HOUR}
+function whenText(T){const d=Math.floor((T-START)/DAY)+1,h=new Date(T+KST).getUTCHours();return d+'일차 '+(h<12?'오전 ':'오후 ')+(h%12===0?12:h%12)+'시'}
+function num(n){return Math.floor(n).toLocaleString('ko-KR')}
+
+function apply(){ // 숫자가 바뀌면 나라를 처음부터 다시 계산한다
+  if(!K)return;K.setWorld(world());$('time').max=S.days*24;if(simH>S.days*24)simH=S.days*24;
+  show(true);miles();save()}
+function show(diary){ // 지금 시각의 모습으로 지도와 표를 맞춘다
+  if(!K)return;const T=simT();W.Date.now=()=>T;K.refresh();if(diary)K.renderDiary();
+  $('time').value=simH;$('when').textContent=whenText(T);
+  const lead=K.CITIES.slice().sort((a,b)=>K.devAt(b,T)-K.devAt(a,T))[0];
+  $('now').innerHTML=K.CITIES.map(c=>{const dev=K.devAt(c,T),tech=K.techCount(dev),era=K.levelOf(K.NATION_ERAS,dev),nt=K.timeOfDev(c,K.techAt(tech));
+    return '<tr><td><span class="dot" style="background:'+COL[c.id]+'"></span><b>'+c.name+'</b>'+(dev>0&&c===lead?' 👑':'')+'<br><span class="hint">'+K.eraName(era,tech)+'</span></td>'+
+      '<td>국민 '+num(K.popAt(c,T))+'명<br><span class="hint">발전도 '+num(dev)+'</span></td>'+
+      '<td>기술 '+tech+'개<br><span class="hint">다음: '+K.techName(c,tech)+(isFinite(nt)?' · '+whenText(nt):'')+'</span></td></tr>'}).join('')}
+function miles(){const end=START+S.days*DAY,T=simT();
+  $('miles').innerHTML=K.TECH.map((t,i)=>{const ts=K.CITIES.map(c=>K.timeOfDev(c,K.techAt(i))),best=Math.min.apply(null,ts);
+    return '<tr'+(best<=T?' class="done"':'')+'><td>'+t[0]+'</td>'+ts.map(x=>x<end?'<td'+(x===best?' class="win"':'')+'>'+whenText(x)+'</td>':'<td class="no">—</td>').join('')+'</tr>'}).join('')}
+
+/* ----- 입력 칸 ----- */
+$('pops').innerHTML=IDS.map(id=>'<tr><td><span class="dot" style="background:'+COL[id]+'"></span>'+NAMES[id]+'</td>'+
+  ['a','add','pct'].map(k=>'<td><input type="number" min="0" step="'+(k==='pct'?'0.5':'1')+'" data-id="'+id+'" data-k="'+k+'" aria-label="'+NAMES[id]+' '+k+'"></td>').join('')+'</tr>').join('');
+function fill(){document.querySelectorAll('#pops input').forEach(el=>{el.value=S.pop[el.dataset.id][el.dataset.k]});$('days').value=S.days;evList()}
+$('pops').addEventListener('input',e=>{const el=e.target;if(!el.dataset.id)return;S.pop[el.dataset.id][el.dataset.k]=Math.max(0,+el.value||0);apply()});
+$('days').addEventListener('input',()=>{S.days=Math.max(1,Math.min(365,Math.round(+$('days').value||1)));apply()});
+$('evType').innerHTML=Object.keys(TYPES).map(k=>'<option value="'+k+'">'+TYPES[k].label+'</option>').join('');
+function evList(){S.ev.sort((a,b)=>a.day-b.day);
+  $('evs').innerHTML=S.ev.length?S.ev.map((e,i)=>'<tr class="ev"><td>'+e.day+'일차</td><td><span class="dot" style="background:'+COL[e.to]+'"></span>'+NAMES[e.to]+'</td><td>'+TYPES[e.kind].label+'</td><td><button class="x" data-i="'+i+'" aria-label="지우기">×</button></td></tr>').join('')
+    :'<tr><td class="hint">아직 넣은 일이 없습니다</td></tr>'}
+$('evAdd').addEventListener('click',()=>{S.ev.push({day:Math.max(1,Math.round(+$('evDay').value||1)),to:$('evTo').value,kind:$('evType').value});evList();apply()});
+$('evs').addEventListener('click',e=>{const i=e.target.dataset.i;if(i==null)return;S.ev.splice(+i,1);evList();apply()});
+$('real').addEventListener('click',()=>fetch('world.json',{cache:'no-store'}).then(r=>r.json()).then(w=>{const h=(w.history||[]).slice(-1)[0];
+  IDS.forEach(id=>{S.pop[id].a=h?+h[id]||0:0});fill();apply()}).catch(()=>{}));
+
+/* ----- 시간 ----- */
+function setPlay(p){playing=p;$('play').textContent=p?'❚❚ 멈춤':'▶ 재생';if(!p&&K){K.renderDiary();miles()}}
+$('play').addEventListener('click',()=>{if(!playing&&simH>=S.days*24)simH=0;setPlay(!playing)});
+$('reset').addEventListener('click',()=>{setPlay(false);simH=0;show(true);miles()});
+$('time').addEventListener('input',()=>{simH=+$('time').value;show(false)});
+$('time').addEventListener('change',()=>{show(true);miles()});
+document.querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))}));
+document.querySelectorAll('[data-z]').forEach(b=>b.addEventListener('click',()=>{if(!K)return;const i=+b.dataset.z;if(i<0)K.zoomAll();else K.zoomNation(K.CITIES[i])}));
+let lastTick=performance.now(),n=0;
+setInterval(()=>{const t=performance.now(),dt=Math.min(0.5,(t-lastTick)/1000);lastTick=t;if(!playing||!K)return;
+  simH=Math.min(S.days*24,simH+speed*dt);n++;show(n%10===0);if(n%10===0)miles();if(simH>=S.days*24)setPlay(false)},100);
+
+/* ----- 시작 ----- */
+function boot(){const w=$('map').contentWindow;if(!w||!w.kingdom){setTimeout(boot,150);return}
+  W=w;K=w.kingdom;fill();apply()}
+fetch('world.json',{cache:'no-store'}).then(r=>r.json()).then(w=>{const st=Date.parse(w.start);if(isFinite(st))START=Math.floor((st+KST)/DAY)*DAY-KST}).catch(()=>{}).then(boot);
+})();
+</script>
+</body>
+</html>

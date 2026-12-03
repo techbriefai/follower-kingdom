@@ -29,7 +29,10 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spa
 .nation .tot{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700}
 .demo{background:var(--gold);color:#1b1500;border-radius:8px;padding:6px 10px;font-weight:700}
 .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a3a5c}
-canvas{display:block;width:100%;height:auto}
+canvas{display:block;width:100%;height:auto;touch-action:pan-y}
+canvas.zoomed{cursor:grab;touch-action:none}
+canvas.zoomed.drag{cursor:grabbing}
+.city{cursor:pointer}
 .stage .tools{position:absolute;top:10px;right:10px;display:flex;gap:6px}
 /* 촬영 화면(#rec): 세로 9:16, 지도만 */
 .rec body{background:#000;overflow:hidden}
@@ -84,7 +87,7 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
 
   <div class="stage" id="stage">
     <canvas id="cv" width="1000" height="780" aria-label="세 나라의 섬 지도"></canvas>
-    <div class="tools"><button id="full" title="지도만 크게 보기">크게</button></div>
+    <div class="tools"><button id="zin" title="확대" aria-label="확대">＋</button><button id="zout" title="축소" aria-label="축소">－</button><button id="zall" title="세 나라 모두 보기">전체</button><button id="full" title="지도만 크게 보기">크게</button></div>
   </div>
 
   <div class="cities" id="cities"></div>
@@ -248,10 +251,11 @@ function demoWorld(){const n=Date.now(),d=k=>new Date(n-k*DAY).toISOString();
       {t:d(0.03),to:'ig',type:'meteor',text:'유성우가 쏟아졌습니다',dev:500,hours:3},
       {t:d(1.2),to:'ig',type:'build',name:'고양이 동상',text:'베스트 댓글로 뽑힌 건물'},
       {t:d(0.6),to:'yt',type:'build',name:'거대 팝콘 가게'}]}}
-const REC=location.hash.indexOf('#rec')===0;const DEMO=location.hash==='#demo'||location.hash==='#rec-demo';
+const REC=location.hash.indexOf('#rec')===0,SIM=location.hash==='#sim';const DEMO=location.hash==='#demo'||location.hash==='#rec-demo';
 if(REC)document.documentElement.classList.add('rec');
 let lastRaw='';
 function loadWorld(first){
+  if(SIM){if(first){setWorld({start:new Date().toISOString(),history:[]});applyWorld(true);afterLoad()}return} // 시뮬레이션 화면(sim.html)이 숫자를 직접 넣는다
   if(DEMO){if(first){setWorld(demoWorld());applyWorld(true);document.getElementById('demo').hidden=false;afterLoad()}return}
   fetch('world.json',{cache:'no-store'}).then(r=>r.text()).then(txt=>{
     if(txt===lastRaw)return;lastRaw=txt;setWorld(JSON.parse(txt));applyWorld(first);afterLoad()
@@ -268,6 +272,7 @@ CITIES.forEach(c=>{const d=document.createElement('section');d.className='city';
     '<div class="pop"><span id="pop-'+c.id+'">0</span><small>'+c.unit+' = 국민</small></div>'+
     '<div class="bar"><i id="bar-'+c.id+'"></i></div><div class="next" id="next-'+c.id+'"></div>'+
     '<div class="evt" id="ev-'+c.id+'" hidden></div><div class="doing" id="do-'+c.id+'"></div>';
+  d.title='누르면 지도에서 이 나라를 크게 봅니다';d.addEventListener('click',()=>{zoomNation(c);stage.scrollIntoView({behavior:'smooth',block:'nearest'})});
   citiesEl.appendChild(d)});
 function updateUI(){
   const T=Date.now(),today=dayOf(T);
@@ -315,14 +320,44 @@ document.getElementById('full').addEventListener('click',()=>{
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const dpr=REC?3:Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;
 const RW=1080,RH=1920;if(REC){cv.width=RW;cv.height=RH}
-const land=document.createElement('canvas');land.width=W*dpr;land.height=H*dpr;
+const LD=REC?3:Math.max(dpr,2.5);
+const land=document.createElement('canvas');land.width=W*LD;land.height=H*LD;
+/* ---------- 지도 확대·이동 (보는 사람마다 따로) ---------- */
+const MAXZ=5,view={z:1,x:0,y:0},vt={z:1,x:0,y:0};
+function clampV(v){v.z=Math.max(1,Math.min(MAXZ,v.z));v.x=Math.max(0,Math.min(W-W/v.z,v.x));v.y=Math.max(0,Math.min(H-H/v.z,v.y))}
+function vSync(){cv.classList.toggle('zoomed',vt.z>1.01)}
+function zoomAt(cx,cy,z,snap){const r=cv.getBoundingClientRect(),fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height;
+  const wx=vt.x+fx*W/vt.z,wy=vt.y+fy*H/vt.z;vt.z=Math.max(1,Math.min(MAXZ,z));vt.x=wx-fx*W/vt.z;vt.y=wy-fy*H/vt.z;clampV(vt);
+  if(snap){view.z=vt.z;view.x=vt.x;view.y=vt.y}vSync()}
+function zoomMid(k){const r=cv.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,vt.z*k)}
+function zoomNation(c){vt.z=2.2;vt.x=c.x-W/vt.z/2;vt.y=c.y-10-H/vt.z/2;clampV(vt);vSync()}
+function zoomAll(){vt.z=1;vt.x=0;vt.y=0;vSync()}
+if(!REC){
+  document.getElementById('zin').addEventListener('click',()=>zoomMid(1.6));
+  document.getElementById('zout').addEventListener('click',()=>zoomMid(1/1.6));
+  document.getElementById('zall').addEventListener('click',zoomAll);
+  addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key>='1'&&e.key<='3')zoomNation(CITIES[+e.key-1]);else if(e.key==='0')zoomAll()});
+  cv.addEventListener('wheel',e=>{const z=vt.z*Math.exp(-e.deltaY*0.0016);if(z<1&&vt.z<=1.001)return;e.preventDefault();zoomAt(e.clientX,e.clientY,z)},{passive:false});
+  cv.addEventListener('dblclick',e=>{e.preventDefault();if(vt.z>=MAXZ-0.01)zoomAll();else zoomAt(e.clientX,e.clientY,vt.z*2)});
+  const pts=new Map();let pinch=null;
+  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){const a=[...pts.values()];pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z:vt.z}}
+    if(vt.z>1.01||pts.size===2){try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.classList.add('drag')}});
+  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const r=cv.getBoundingClientRect();
+    if(pts.size===2&&pinch){p.x=e.clientX;p.y=e.clientY;const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+      zoomAt((a[0].x+a[1].x)/2,(a[0].y+a[1].y)/2,pinch.z*d/Math.max(1,pinch.d),true);return}
+    if(pts.size===1&&vt.z>1.01){vt.x-=(e.clientX-p.x)/r.width*W/vt.z;vt.y-=(e.clientY-p.y)/r.height*H/vt.z;clampV(vt);view.x=vt.x;view.y=vt.y}
+    p.x=e.clientX;p.y=e.clientY});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)cv.classList.remove('drag')};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+}
 const trees=[];
 function islandR(a,k){return 1+0.06*Math.sin(a*3+1+k*2)+0.04*Math.sin(a*5+2.3+k)+0.025*Math.sin(a*9+k*3)}
 function inIsland(x,y,m){return CITIES.some((c,k)=>{const dx=(x-c.x)/IRX,dy=(y-c.y)/IRY;return Math.hypot(dx,dy)<islandR(Math.atan2(dy,dx),k)*m})}
 function islandPath(g,c,k,s){g.beginPath();for(let i=0;i<=120;i++){const a=i/120*Math.PI*2,r=islandR(a,k)*s;
   const x=c.x+Math.cos(a)*IRX*r,y=c.y+Math.sin(a)*IRY*r;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
 (function buildLand(){
-  const g=land.getContext('2d');g.scale(dpr,dpr);
+  const g=land.getContext('2d');g.scale(LD,LD);
   const sea=g.createRadialGradient(500,400,150,500,400,700);sea.addColorStop(0,'#2a8fbf');sea.addColorStop(1,'#0a3a5c');
   g.fillStyle=sea;g.fillRect(0,0,W,H);
   CITIES.forEach((c,k)=>{
@@ -534,7 +569,8 @@ function frame(t){
     const k=RW/W*cam.z;ctx.setTransform(k,0,0,k,RW/2-cam.x*k,RH/2-cam.y*k);
     const sg=ctx.createRadialGradient(500,400,150,500,400,700);sg.addColorStop(0,'#2a8fbf');sg.addColorStop(1,'#0a3a5c');
     ctx.fillStyle=sg;ctx.fillRect(-3000,-3000,7000,7000)}
-  else ctx.setTransform(dpr,0,0,dpr,0,0);
+  else{const e=Math.min(1,dt*9);view.z+=(vt.z-view.z)*e;view.x+=(vt.x-view.x)*e;view.y+=(vt.y-view.y)*e;
+    const k=dpr*view.z;ctx.setTransform(k,0,0,k,-view.x*k,-view.y*k)}
   ctx.drawImage(land,0,0,W,H);
   CITIES.forEach(c=>{const R=cityR(c);if(!R)return;
     ctx.fillStyle=c.level>=4?'#c9cdd2':c.level>=2?'#d9c9a1':'#cdbb8c';
@@ -580,6 +616,8 @@ function frame(t){
   if(!manual)requestAnimationFrame(frame);
 }
 const _after=afterLoad;afterLoad=function(){ready=true;_after()};
+window.kingdom={CITIES,TECH,NATION_ERAS,CITY_ERAS,setWorld,applyWorld,updateUI,renderDiary,devAt,popAt,timeOfDev,techAt,techCount,techName,eraName,levelOf,zoomNation,zoomAll,
+  refresh:()=>{applyWorld(false);updateUI()}};
 loadWorld(true);
 requestAnimationFrame(frame);
 })();
