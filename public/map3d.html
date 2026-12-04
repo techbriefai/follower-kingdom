@@ -326,52 +326,52 @@ const PI2=Math.PI/2,hamr=t=>({rx:-1.45+0.5*Math.sin(t*8),lx:-0.4}),idle=(a,t)=>a
 const MARK={
   t1:{r:1.6,h:1.7,f(m){m.Cy(0x8a6240,0,0,0,0.6,0.3);m.Cy(0xb98a5a,0,0.3,0,0.24,0.34);
     [[-1.3,0.15],[-1.0,0.15],[-0.7,0.15],[-1.15,0.41],[-0.85,0.41],[-1.0,0.67]].forEach(p=>m.Cy(0x7a5236,p[0],p[1],-0.5,0.28,1.0,{rx:PI2}));
-    const a=m.act(0.7,0.15,[0,0.15],0x8f989e);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.5-0.85*Math.cos(t*6.5),lx:-0.4}))}},
+    m.job('나무꾼','chop',0.7,0.15,[0,0.15],0)}},
   t2:{r:1.6,h:2.1,f(m){[-0.75,0.75].forEach(x=>m.Cy(0x7a5236,x,0,0,0.09,1.35));m.Cy(0x7a5236,0.85,1.3,0,0.07,1.7,{rz:PI2});
     [[-0.45,0.72,0.34,0.55,0xb5651d],[0,0.8,0.3,0.47,0xd9b382],[0.45,0.7,0.36,0.57,0x8a5a33]].forEach(h=>m.B(h[4],h[0],h[1],0,h[2],h[3],0.05));
     [[1.15,0.15,0.28],[1.22,-0.15,0.32]].forEach(s=>{m.Cy(0x6b4a2b,s[0],0,s[1],0.04,1.5,{rz:s[2]});m.Co(0x9aa3a8,s[0]-1.5*Math.sin(s[2]),1.5*Math.cos(s[2]),s[1],0.1,0.22,{rz:s[2]})});
-    const a=m.act(-1.2,0.6,[-1.2,3],0,1);m.up(t=>idle(a,t))}},
+    m.job('사냥꾼','hunt',-0.2,0.75,[-0.2,0],1.0)}},
   t3:{r:1.9,h:1.7,f(m){m.B(0x7a5a3a,0,0,-0.2,3.0,0.1,1.9);[-0.8,-0.2,0.4].forEach(z=>{m.B(0x5f4329,0,0.1,z,2.8,0.05,0.2);for(let i=0;i<6;i++){const x=-1.25+i*0.5;m.Co(0x4fae4a,x,0.13,z,0.15,0.55);m.Sp(0xf2c94c,x,0.72,z,0.17,0.32,0.17)}});
-    const a=m.act(0,1.05,[0,0],0x6b7078);m.up(t=>{const u=Math.sin(t*0.35)*1.2,p=m.L(u,1.05);aPose(a,p[0],p[1],face(p,m.L(u,0)),{rx:-1.5-0.8*Math.cos(t*4.5),lx:-0.5})})}},
-  t4:{r:1.7,h:1.9,f(m){m.add(GB.dome,0xb07050,0,0,-0.55,{sx:1.5,sy:1.9,sz:1.5});m.B(0x2a1a12,0,0,0.16,0.42,0.42,0.06);m.Cy(0x8a5a40,0,0.88,-0.55,0.26,0.3);const gl=m.glow(0xff8a3a,0,0.03,0.2,0.26,0.2,0.02);
+    m.job('농부','farm',0,1.05,[0,0],2.4)}},
+  t4:{say:'토기 빚는 중',r:1.7,h:1.9,f(m){m.add(GB.dome,0xb07050,0,0,-0.55,{sx:1.5,sy:1.9,sz:1.5});m.B(0x2a1a12,0,0,0.16,0.42,0.42,0.06);m.Cy(0x8a5a40,0,0.88,-0.55,0.26,0.3);const gl=m.glow(0xff8a3a,0,0.03,0.2,0.26,0.2,0.02);
     [[-0.55,0.75,1],[0.5,0.85,0.75],[-1.05,0.3,0.6],[1.0,0.3,0.55],[0.0,1.2,0.5]].forEach(p=>{const s=p[2];m.Sp(0xc0683c,p[0],0.28*s,p[1],0.6*s);m.Cy(0xa85a34,p[0],0.5*s,p[1],0.3*s,0.14*s);m.Cy(0xc0683c,p[0],0.62*s,p[1],0.38*s,0.05*s)});
     const a=m.act(0.75,1.4,[-0.3,0.8]);m.up(t=>{gl.scale.y=0.2*(0.8+0.3*Math.sin(t*11));aPose(a,a.p[0],a.p[1],a.ry,{kneel:true,y:-0.2*a.sc,rx:-1.0+0.25*Math.sin(t*3),lx:-1.0-0.25*Math.sin(t*3)})})}},
-  t5:{r:1.9,h:1.6,f(m){const R=1.3;for(let j=0;j<10;j++){const a=j/10*6.2832,am=a+0.31416;m.Cy(0x8a6240,Math.cos(a)*R,0,Math.sin(a)*R,0.1,0.58);[0.2,0.42].forEach(y=>m.B(0x9a6b45,Math.cos(am)*R*0.951,y,Math.sin(am)*R*0.951,0.84,0.06,0.05,{ry:-(am+PI2)}))}
+  t5:{say:'양 돌보는 중',r:1.9,h:1.6,f(m){const R=1.3;for(let j=0;j<10;j++){const a=j/10*6.2832,am=a+0.31416;m.Cy(0x8a6240,Math.cos(a)*R,0,Math.sin(a)*R,0.1,0.58);[0.2,0.42].forEach(y=>m.B(0x9a6b45,Math.cos(am)*R*0.951,y,Math.sin(am)*R*0.951,0.84,0.06,0.05,{ry:-(am+PI2)}))}
     m.Cy(0x86b45a,0,0,0,2.5,0.04);
     const sh=[0,1,2].map(()=>m.dyn(p=>{p.Sp(0xf4f1ea,0,0.32,0,0.62,0.44,0.44);p.Sp(0x3a3230,0.36,0.42,0,0.2);[[-0.17,-0.1],[-0.17,0.1],[0.17,-0.1],[0.17,0.1]].forEach(l=>p.Cy(0x3a3230,l[0],0,l[1],0.06,0.2))}));
     const a=m.act(0,1.75,[0,0],0,1);m.up(t=>{sh.forEach((s,i)=>{const an=t*0.28+i*2.094;s.position.set(Math.cos(an)*0.62,Math.abs(Math.sin(t*5+i))*0.03,Math.sin(an)*0.62);s.rotation.y=-(an+PI2)});idle(a,t)})}},
-  t6:{r:1.6,h:1.7,f(m){m.B(0x9a6b45,0,0.36,0,0.8,0.2,1.1);m.B(0xf2c94c,0,0.56,0,0.68,0.26,0.9);[-0.3,0.3].forEach(x=>m.Cy(0x7a5236,x,0.46,-0.5,0.05,0.65,{rx:-PI2}));
+  t6:{say:'수레 미는 중',r:1.6,h:1.7,f(m){m.B(0x9a6b45,0,0.36,0,0.8,0.2,1.1);m.B(0xf2c94c,0,0.56,0,0.68,0.26,0.9);[-0.3,0.3].forEach(x=>m.Cy(0x7a5236,x,0.46,-0.5,0.05,0.65,{rx:-PI2}));
     [[0.5,0.505],[-0.41,-0.505]].forEach(w=>{m.Cy(0x7a5236,w[0],0.3,0,0.6,0.09,{rz:PI2});m.B(0x4a2d16,w[1],0.05,0,0.02,0.5,0.08);m.B(0x4a2d16,w[1],0.26,0,0.02,0.08,0.5)});
     m.Cy(0x7a5236,1.15,0.27,0.35,0.6,0.09,{rx:1.2});m.B(0xb98a5a,1.1,0,-0.5,0.22,0.08,0.9);m.B(0xb98a5a,1.3,0,-0.45,0.22,0.08,0.9,{ry:0.2});
     const a=m.act(0,-1.25,[0,0]);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{lx:-1.3,rx:-1.3,y:Math.abs(Math.sin(t*2))*0.02}))}},
-  t7:{r:1.4,h:2.0,f(m){m.B(0x8d9197,0,0,0,1.3,0.12,0.5);m.B(0xa9adb3,0,0.12,0,1.0,1.3,0.18);for(let j=0;j<3;j++)for(let i=0;i<4;i++)m.B(0x2b2f36,-0.33+i*0.22,1.06-j*0.3,0.09,i%2?0.13:0.07,0.1,0.02);
+  t7:{say:'글자 새기는 중',r:1.4,h:2.0,f(m){m.B(0x8d9197,0,0,0,1.3,0.12,0.5);m.B(0xa9adb3,0,0.12,0,1.0,1.3,0.18);for(let j=0;j<3;j++)for(let i=0;i<4;i++)m.B(0x2b2f36,-0.33+i*0.22,1.06-j*0.3,0.09,i%2?0.13:0.07,0.1,0.02);
     const a=m.act(0.45,0.7,[0.1,0],0x8f989e),k=m.act(-0.6,1.1,[0,0],0,0,0.6);m.up(t=>{aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.45+0.28*Math.sin(t*8),lx:-1.2});aPose(k,k.p[0],k.p[1],k.ry,{y:Math.abs(Math.sin(t*3))*0.04})})}},
-  t8:{r:1.6,h:2.0,f(m){m.B(0x8d8579,-0.5,0,-0.25,0.9,0.8,0.8);m.Cy(0x77705f,-0.5,0.8,-0.25,0.5,0.4);m.B(0x1a1210,-0.5,0.1,0.14,0.42,0.38,0.03);const gl=m.glow(0xff7a2b,-0.5,0.12,0.16,0.3,0.28,0.02);
+  t8:{say:'청동 도구 만드는 중',r:1.6,h:2.0,f(m){m.B(0x8d8579,-0.5,0,-0.25,0.9,0.8,0.8);m.Cy(0x77705f,-0.5,0.8,-0.25,0.5,0.4);m.B(0x1a1210,-0.5,0.1,0.14,0.42,0.38,0.03);const gl=m.glow(0xff7a2b,-0.5,0.12,0.16,0.3,0.28,0.02);
     m.B(0x6f747a,0.45,0,0.3,0.5,0.34,0.36);m.B(0xcd8a3a,0.45,0.34,0.3,0.3,0.05,0.12);m.B(0x9a6b45,0.55,0,-0.6,1.0,0.4,0.36);[0,1,2].forEach(i=>{m.B(0xcd8a3a,0.25+i*0.3,0.4,-0.6,0.16,0.06,0.2);m.Cy(0x7a5236,0.25+i*0.3,0.43,-0.5,0.04,0.3,{rx:PI2})});
     const a=m.act(0.45,0.95,[0.45,0.3],0xcd8a3a);m.up(t=>{gl.scale.y=0.28*(0.8+0.3*Math.sin(t*12));aPose(a,a.p[0],a.p[1],a.ry,hamr(t))})}},
-  t9:{r:1.6,h:1.9,f(m){m.Cy(0xcfc8b8,0,0,0.2,1.5,0.1);m.Co(0x8d8579,0,0.1,0.2,0.16,0.8);for(let j=0;j<8;j++){const a=j/8*6.2832;m.B(0x7c7568,Math.cos(a)*0.6,0.1,0.2+Math.sin(a)*0.6,0.1,0.05,0.1)}
+  t9:{say:'해 그림자 보는 중',r:1.6,h:1.9,f(m){m.Cy(0xcfc8b8,0,0,0.2,1.5,0.1);m.Co(0x8d8579,0,0.1,0.2,0.16,0.8);for(let j=0;j<8;j++){const a=j/8*6.2832;m.B(0x7c7568,Math.cos(a)*0.6,0.1,0.2+Math.sin(a)*0.6,0.1,0.05,0.1)}
     for(let j=0;j<5;j++){const a=-PI2+(j-2)*0.48;m.B(0xa9a294,Math.cos(a)*1.3,0,0.2+Math.sin(a)*1.3,0.34,0.9+0.25*(j%2),0.24,{ry:-a+PI2})}
     const a=m.act(1.0,1.0,[0,0.2]);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.2+0.1*Math.sin(t*1.5)}))}},
-  t10:{r:1.8,h:2.5,f(m){[[-0.8,-0.5],[0.8,-0.5],[-0.8,0.5],[0.8,0.5]].forEach(p=>m.Cy(0x7a5236,p[0],0,p[1],0.08,1.55));m.B(0x9a6b45,0,0,0.5,1.7,0.6,0.36);
+  t10:{say:'장 보는 중',r:1.8,h:2.5,f(m){[[-0.8,-0.5],[0.8,-0.5],[-0.8,0.5],[0.8,0.5]].forEach(p=>m.Cy(0x7a5236,p[0],0,p[1],0.08,1.55));m.B(0x9a6b45,0,0,0.5,1.7,0.6,0.36);
     for(let i=0;i<6;i++)m.B(i%2?0xffffff:m.c.color,-0.75+i*0.3,1.5,0,0.3,0.08,1.3,{rx:0.16});
     [[-0.6,0xe5484d],[-0.4,0xe5484d],[-0.5,0xffca3a]].forEach((g,i)=>m.Sp(g[1],g[0],0.68+(i===2?0.13:0),0.5,0.17));m.B(0xf4d35e,0,0.6,0.5,0.3,0.14,0.2);m.Sp(0xc0683c,0.3,0.72,0.5,0.24);
     [0,1,2].forEach(i=>m.Cy(0xffc93c,0.62+(i%2)*0.04,0.6+i*0.04,0.52,0.13,0.04));
     const a=m.act(0,-0.05,[0,2]),b=m.act(0.3,1.3,[0.3,0]);m.up(t=>{aPose(a,a.p[0],a.p[1],a.ry,{rx:0,rz:2.55+0.32*Math.sin(t*9)});idle(b,t)})}},
-  t11:{r:1.8,h:2.6,f(m){[[-0.95,-0.65],[0.95,-0.65],[-0.95,0.65],[0.95,0.65]].forEach(p=>m.Cy(0x5b3a1e,p[0],0,p[1],0.1,1.45));m.add(GB.pyr,0x5d6470,0,1.45,0,{sx:2.5,sy:0.7,sz:1.9});m.B(0x8d8579,0,0,-0.65,1.9,1.2,0.12);
+  t11:{say:'쇠 두드리는 중',r:1.8,h:2.6,f(m){[[-0.95,-0.65],[0.95,-0.65],[-0.95,0.65],[0.95,0.65]].forEach(p=>m.Cy(0x5b3a1e,p[0],0,p[1],0.1,1.45));m.add(GB.pyr,0x5d6470,0,1.45,0,{sx:2.5,sy:0.7,sz:1.9});m.B(0x8d8579,0,0,-0.65,1.9,1.2,0.12);
     m.B(0x77705f,-0.45,0,-0.3,0.7,0.5,0.5);const gl=m.glow(0xff6a1f,-0.45,0.5,-0.3,0.5,0.06,0.34);m.B(0x4a4f57,0.4,0,0.15,0.22,0.3,0.22);m.B(0x4a4f57,0.4,0.3,0.15,0.56,0.14,0.26);
     [0,1,2].forEach(i=>{m.B(0xc9d1d6,0.25+i*0.25,0.45,-0.57,0.05,0.6,0.02);m.B(0x7a5236,0.25+i*0.25,0.38,-0.57,0.16,0.04,0.03)});
     const a=m.act(0.4,0.85,[0.4,0.15],0x4a4f57);m.up(t=>{gl.scale.y=0.06*(0.7+0.5*Math.sin(t*10));aPose(a,a.p[0],a.p[1],a.ry,hamr(t))})}},
-  t12:{r:1.4,h:2.9,f(m){m.B(0x8d8579,0,0,0,1.5,0.16,1.1);m.B(0x9a9386,0,0.16,0,1.1,0.16,0.8);m.B(0x33373d,0,0.32,0,0.6,1.9,0.3);m.add(GB.pyr,0x33373d,0,2.22,0,{sx:0.6,sy:0.25,sz:0.3});
+  t12:{say:'법전 읽는 중',r:1.4,h:2.9,f(m){m.B(0x8d8579,0,0,0,1.5,0.16,1.1);m.B(0x9a9386,0,0.16,0,1.1,0.16,0.8);m.B(0x33373d,0,0.32,0,0.6,1.9,0.3);m.add(GB.pyr,0x33373d,0,2.22,0,{sx:0.6,sy:0.25,sz:0.3});
     for(let j=0;j<7;j++)m.B(0xd9d4cb,0,0.6+j*0.22,0.151,0.42,0.05,0.01);const a=m.act(0.5,1.15,[0,0]);m.up(t=>idle(a,t))}},
-  t14:{r:1.6,h:1.9,f(m){m.B(0x9a6b45,0,0,0.1,1.9,0.1,1.4);m.B(0xe3d3a7,0,0.1,0.1,1.7,0.04,1.2);m.add(new T3.CylinderGeometry(0.3,0.3,0.06,3),0xe5484d,0,0.17,0.3,{});m.Cy(0x1982c4,0.5,0.14,0.0,0.46,0.06);m.B(0x8ac926,-0.6,0.14,-0.15,0.4,0.06,0.4);
+  t14:{say:'셈 공부하는 중',r:1.6,h:1.9,f(m){m.B(0x9a6b45,0,0,0.1,1.9,0.1,1.4);m.B(0xe3d3a7,0,0.1,0.1,1.7,0.04,1.2);m.add(new T3.CylinderGeometry(0.3,0.3,0.06,3),0xe5484d,0,0.17,0.3,{});m.Cy(0x1982c4,0.5,0.14,0.0,0.46,0.06);m.B(0x8ac926,-0.6,0.14,-0.15,0.4,0.06,0.4);
     [-0.6,0.6].forEach(x=>m.Cy(0x7a5236,x,0,-0.95,0.08,1.1));m.B(0x7a5236,0,1.05,-0.95,1.3,0.08,0.08);[0,1,2].forEach(j=>{m.Cy(0x5b3a1e,0.6,0.3+j*0.26,-0.95,0.03,1.2,{rz:PI2});for(let i=0;i<5;i++)m.Sp([0xe5484d,0xffca3a,0x1982c4][j],-0.45+i*0.2+(i>2?0.12:0),0.3+j*0.26,-0.95,0.15)});
     const a=m.act(0,1.1,[0,0.2]);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.1+0.25*Math.sin(t*2)}))}},
   fire:{r:1.9,h:2.3,f(m){for(let j=0;j<8;j++){const a=j/8*6.2832;m.Sp(0x9aa3a8,Math.cos(a)*0.55,0.08,Math.sin(a)*0.55,0.28,0.2,0.26)}
     [0.4,1.5,2.6].forEach(r=>m.B(0x6b4226,0,0.06,0,0.85,0.14,0.16,{ry:r}));m.Cy(0x8a6240,1.35,0,-0.5,0.5,0.26);m.B(0x7a5236,-1.3,0,-0.1,0.34,0.3,1.2);
     [[-1.15,0.15],[-0.9,0.15],[-1.02,0.4]].forEach(p=>m.Cy(0x7a5236,p[0],p[1],-1.3,0.26,0.9,{rx:PI2}));
-    const f1=m.flame(0xff9a2b,0.42,1.15),f2=m.flame(0xffe27a,0.22,0.7),a=m.act(-0.3,1.2,[0,0]),b=m.act(1.0,0.75,[0,0]);
-    m.up(t=>{const f=1+Math.sin(t*9)*0.14;f1.scale.set(1,f,1);f2.scale.set(1,2-f,1);[a,b].forEach((p,i)=>aPose(p,p.p[0],p.p[1],p.ry,{kneel:true,y:-0.2*p.sc,lx:-1.2+0.08*Math.sin(t*2+i),rx:-1.2+0.08*Math.sin(t*2+i)}))})}},
-  baby:{r:2.1,h:3.4,f(m){const h=mkHouse(0xead9bb,m.c.roof,1.1);h.position.set(0,0,-0.7);m.f.add(h);
+    const f1=m.flame(0xff9a2b,0.42,1.15),f2=m.flame(0xffe27a,0.22,0.7),o=m.L(0,0);m.c.fireSpot={x:o[0],z:o[1],r:1.25*m.k};
+    m.up(t=>{const f=1+Math.sin(t*9)*0.14;f1.scale.set(1,f,1);f2.scale.set(1,2-f,1)})}},
+  baby:{say:'아기와 인사하는 중',r:2.1,h:3.4,f(m){const h=mkHouse(0xead9bb,m.c.roof,1.1);h.position.set(0,0,-0.7);m.f.add(h);
     const a=m.act(-0.42,1.0,[-0.42,3]),b=m.act(0.42,1.0,[0.42,3]),k=m.act(0,1.4,[0,3],0,0,0.55),ht=mkHeart();ht.scale.setScalar(0.9);m.f.add(ht);
     m.up(t=>{const w=Math.sin(t*0.9)>0.3?Math.sin(t*9)*0.3:0;aPose(a,a.p[0],a.p[1],a.ry,w?{rz:0.1,lz:-2.5-w}:{});aPose(b,b.p[0],b.p[1],b.ry,w?{rz:2.5+w}:{});
       aPose(k,k.p[0],k.p[1],k.ry,{y:Math.abs(Math.sin(t*5))*0.14,lz:-2.3,rz:2.3,lx:0,rx:0});ht.position.set(0,1.5+Math.sin(t*2)*0.08,1.2);ht.rotation.y=t*1.2})}},
@@ -380,23 +380,23 @@ const MARK={
 const MARK_NAME={fire:'첫 불',baby:'첫 아기'};
 function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.t<=T):[],key=[nt,ev.length,c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
-  const g=c.mg=new T3.Group();c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.keep=[];
+  if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];
   const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
   const place=(kind,name)=>{const D=MARK[kind]||MARK.sign;let a=null;while(si<16&&a==null){const j=si++,t=da+(j%2?-1:1)*(0.42+0.37*(j>>1));if(Math.abs(wrapA(t-PI2))>0.3&&!c.bpos.some(b=>Math.abs(wrapA(Math.atan2(b.z,b.x)-t))<0.4))a=t}if(a==null)return;
     // 사람들이 선 자리와 바닷가 사이에 들어가게 크기를 맞춘다
     const e=edge(c,Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),0.87),room=(Math.hypot(e[0],e[1])-(c.Rc+0.3))/2,k=Math.max(0.7,Math.min(K0,room/D.r)),r=Math.min(Math.max(11,c.Rc+0.3+D.r*k),Math.hypot(e[0],e[1])-D.r*k);
     const x=Math.cos(a)*r,z=Math.sin(a)*r,ry=Math.atan2(-x,-z),cs=Math.cos(ry),sn=Math.sin(ry),f=new T3.Group(),pb=PB(),ph=si*1.7,asc=c.psc*Math.min(1,k/K0+0.12);f.position.set(x,GY,z);f.rotation.y=ry;f.scale.setScalar(k);g.add(f);
     const L=(lx,lz)=>[x+(lx*cs+lz*sn)*k,z+(-lx*sn+lz*cs)*k],geo=o=>{c.mgG.push(o);return o};
-    const m=Object.assign({c,f,L},pb,{up:fn=>c.mkU.push(t=>fn(t+ph)),
+    const m=Object.assign({c,f,L,k},pb,{job:(job,act,lx,lz,look,w)=>{const p0=L(lx,lz),p1=L(lx+1,lz);c.jobSpot[job]={act,p:p0,look:L(look[0],look[1]),t:[p1[0]-p0[0],p1[1]-p0[1]],w}},up:fn=>c.mkU.push(t=>fn(t+ph)),
       act:(lx,lz,look,tool,staff,s)=>{const i=na++,a=mkActor(asc*(s||1),i%3===0?c.color:SHIRTS[(i*3+c.k)%SHIRTS.length],SKIN[(i+c.k)%SKIN.length],HAIR[(i*2+c.k)%HAIR.length],PANTS[i%PANTS.length]);g.add(a.g);a.p=L(lx,lz);a.ry=face(a.p,L(look[0],look[1]));
-        const ad=(G,cl,par)=>{const x=new T3.Mesh(G,std(cl));x.castShadow=true;par.add(x)};if(tool)ad(TOOLGEO,tool,a.armR);if(staff)ad(STAFFGEO,0x7a5236,a.g);aPose(a,a.p[0],a.p[1],a.ry);return a},
+        const ad=(G,cl,par)=>{const x=new T3.Mesh(G,std(cl));x.castShadow=true;par.add(x)};if(tool)ad(TOOLGEO,tool,a.armR);if(staff)ad(STAFFGEO,0x7a5236,a.g);aPose(a,a.p[0],a.p[1],a.ry);c.mkA.push({slot:-1,id:'',mk:1,a,say:D.say||''});return a},
       dyn:fn=>{const p=PB();fn(p);const x=p.mesh();geo(x.geometry);f.add(x);return x},
       glow:(cl,x,y,z,sx,sy,sz)=>{const o=new T3.Mesh(GB.box,new T3.MeshBasicMaterial({color:cl}));o.position.set(x,y,z);o.scale.set(sx,sy,sz);f.add(o);return o},
       flame:(cl,d,h)=>{const o=new T3.Mesh(geo(new T3.ConeGeometry(d,h,6).translate(0,h/2+0.1,0)),new T3.MeshBasicMaterial({color:cl}));f.add(o);return o}});
     D.f(m);const body=pb.mesh();geo(body.geometry);f.add(body);c.mk.push({x,z,h:D.h*k,name,r:D.r*k});c.keep.push({x,z,r:D.r*k+0.3})};
   ev.forEach(e=>place(e.mark,e.label||MARK_NAME[e.mark]||e.text));
   for(let i=1;i<nt;i++)if(i!==13)place('t'+i,TNAME[i]);
-  if(nt>=1&&c.era<7)c.mk.push({x:0.75,z:0.6,h:2.4,name:TNAME[0],r:0});
+  if(nt>=1&&c.era<7){c.mk.push({x:0.75,z:0.6,h:2.4,name:TNAME[0],r:0});if(!c.fireSpot)c.fireSpot={x:0.75,z:0.6,r:1.25*c.psc}}
   if(nt>13){ // 포장도로: 부두에서 광장까지 돌을 깐다
     const D=c.dock.D,dl=Math.hypot(D[0],D[1]),ux=D[0]/dl,uz=D[1]/dl,r1=c.Rc+0.2,pb=PB(),ry=Math.atan2(ux,uz);
     for(let d=r1,i=0;d<dl+0.3;d+=0.62,i++)[-0.33,0.33].forEach((o,j)=>pb.B((i+j)%2?0xb9b4a8:0xa39e92,ux*d-uz*o,0.035,uz*d+ux*o,0.58,0.05,0.58,{ry}));
@@ -415,13 +415,14 @@ function ships(c){const s=c.ship;if(!s)return;const d=c.dock;let k,sc=2;
 function figTotal(c){return Math.min(CAP,c.pop+c.extra)}
 function seen(c){const f=figTotal(c);return f?Math.min(1,(c.arr?Math.min(c.vis,c.arr.n1):c.vis)/f):0}
 function labelCount(c){const f=figTotal(c);if(c.vis>f)return c.vis;return c.vis>=f||!f?c.pop+c.extra:Math.round(c.vis*(c.pop+c.extra)/f)}
-function people(c,dt){let count=c.vis,a=c.arr,n=0;
+const WARM=-1.2;
+function people(c,dt){let count=c.vis,a=c.arr,n=0;if(!c.atF)c.atF=new Uint8Array(CAP);
   if(a){n=a.n1-a.n0;const dep=now>=a.start?Math.min(n,Math.floor((now-a.start)*n/a.dur)+1):0,lan=now-WALK>=a.start?Math.min(n,Math.floor((now-WALK-a.start)*n/a.dur)+1):0;
     c.vis=a.n0+lan;count=a.n0+dep;if(lan>=n&&now-WALK-a.start>a.dur+0.4){c.wt0=now;c.wn0=a.n0;c.arr=a=null}}
   const m=c.arrM,sc=c.psc,vis=c.vis;
   const LA=c.limbA;
   for(let i=0;i<count;i++){if(c.gone&&c.gone[i]){const o=i*16;for(let e=0;e<16;e++)m[o+e]=LA[0][o+e]=LA[1][o+e]=LA[2][o+e]=LA[3][o+e]=0;continue}
-    let x=c.sx[i],z=c.sz[i],y=GY,sy=sc,ry=c.ph8[i],w=0;
+    let x=c.sx[i],z=c.sz[i],y=GY,sy=sc,ry=c.ph8[i],w=0,warm=0;
     if(a&&i>=a.n0){const td=a.start+a.dur*(i-a.n0)/n,u=(now-td)/WALK;
       if(u<1){const d=c.dock,P=d.B[(i-a.n0)%a.nb];if(u<0.24){const q=u/0.24;ry=Math.atan2(d.D[0]-P[0],d.D[1]-P[1]);x=P[0]+(d.D[0]-P[0])*q;z=P[1]+(d.D[1]-P[1])*q;y=0.62+(GY-0.62)*q}else{const q=(u-0.24)/0.76,e=q*(2-q);ry=Math.atan2(c.sx[i]-d.D[0],c.sz[i]-d.D[1]);x=d.D[0]+(x-d.D[0])*e;z=d.D[1]+(z-d.D[1])*e}
         w=(now-td)*11;y+=Math.abs(Math.sin(w))*0.07*sc;sy=sc*Math.min(1,u*14)}
@@ -430,15 +431,17 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;
       const T=7+ry*2.1,tt=now/T+ry,n=Math.floor(tt),far=h01(c.k,i,20)<0.14,R=far?c.Rc*0.93:c.sp*3.4;let ax,az,bx,bz;
       if(far){const a0=h01(c.k,i,300+n-1)*6.2832,r0=Math.sqrt(h01(c.k,i,700+n-1))*R,a1=h01(c.k,i,300+n)*6.2832,r1=Math.sqrt(h01(c.k,i,700+n))*R;ax=Math.cos(a0)*r0;az=Math.sin(a0)*r0;bx=Math.cos(a1)*r1;bz=Math.sin(a1)*r1}
       else{ax=x+(h01(c.k,i,300+n-1)-0.5)*2*R;az=z+(h01(c.k,i,700+n-1)-0.5)*2*R;bx=x+(h01(c.k,i,300+n)-0.5)*2*R;bz=z+(h01(c.k,i,700+n)-0.5)*2*R}
+      const F=c.fireSpot;let atF=0;if(F){const pv=Math.min(0.3,4/Math.max(1,c.fig)),sa=k=>{const q=h01(c.k,i,1300+k)*6.2832;return [F.x+Math.cos(q)*F.r,F.z+Math.sin(q)*F.r]}; // 불은 아무나 와서 쬔다
+        if(h01(c.k,i,1100+n-1)<pv){const q=sa(n-1);ax=q[0];az=q[1]}if(h01(c.k,i,1100+n)<pv){const q=sa(n);bx=q[0];bz=q[1];atF=1}}
       const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),tw=Math.min(T*0.75,d/(1.05*sc)),u=tw>0?(tt-n)*T/tw:1,g=c.wt0!=null&&i>=c.wn0?Math.min(1,(now-c.wt0)/3):1;
       let px,pz;if(u<1){px=ax+dx*u;pz=az+dz*u;w=u*d*5.5/sc+0.001}else{px=bx;pz=bz}
-      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;if(c.ox){x+=c.ox[i];z+=c.oz[i]}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
+      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;if(c.ox){x+=c.ox[i];z+=c.oz[i]}if(atF&&u>=1){ry=Math.atan2(F.x-x,F.z-z);warm=1}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
     else y=GY+Math.abs(Math.sin(now*2.2+ry*3))*0.06*sc;
     sy*=c.tall[i];
     const cs=Math.cos(ry)*sc,sn=Math.sin(ry)*sc,o=i*16;
     m[o]=cs;m[o+1]=0;m[o+2]=-sn;m[o+3]=0;m[o+4]=0;m[o+5]=sy;m[o+6]=0;m[o+7]=0;m[o+8]=sn;m[o+9]=0;m[o+10]=cs;m[o+11]=0;m[o+12]=x;m[o+13]=y;m[o+14]=z;m[o+15]=1;
-    const tl=w?Math.sin(w)*0.75:0,ta=w?-tl*0.85:Math.sin(now*1.4+ry*5)*0.06;
-    limbMat(LA[0],o,x,y,z,cs,sn,sc,sy,-0.065,0.27,tl);limbMat(LA[1],o,x,y,z,cs,sn,sc,sy,0.065,0.27,-tl);limbMat(LA[2],o,x,y,z,cs,sn,sc,sy,-0.16,0.54,ta);limbMat(LA[3],o,x,y,z,cs,sn,sc,sy,0.16,0.54,-ta)}
+    if(c.atF)c.atF[i]=warm;const tl=w?Math.sin(w)*0.75:0,ta=warm?WARM+Math.sin(now*2+i)*0.08:w?-tl*0.85:Math.sin(now*1.4+ry*5)*0.06;
+    limbMat(LA[0],o,x,y,z,cs,sn,sc,sy,-0.065,0.27,tl);limbMat(LA[1],o,x,y,z,cs,sn,sc,sy,0.065,0.27,-tl);limbMat(LA[2],o,x,y,z,cs,sn,sc,sy,-0.16,0.54,ta);limbMat(LA[3],o,x,y,z,cs,sn,sc,sy,0.16,0.54,warm?ta:-ta)}
   c.parts.forEach(m=>m.count=count);c.body.instanceMatrix.needsUpdate=true;c.limbs.forEach(m=>m.instanceMatrix.needsUpdate=true);citHats(c,count)}
 // 팔다리 하나: 몸의 자리·방향에 어깨(엉덩이) 자리 (px,py) 와 앞뒤로 흔드는 각 t 를 더한다. cs, sn 은 이미 크기가 곱해진 값
 function limbMat(m,o,x,y,z,cs,sn,sc,sy,px,py,t){const c=Math.cos(t),s=Math.sin(t);m[o]=cs;m[o+1]=0;m[o+2]=-sn;m[o+3]=0;m[o+4]=s*sn;m[o+5]=c*sy;m[o+6]=s*cs;m[o+7]=0;m[o+8]=c*sn;m[o+9]=-s*sc;m[o+10]=c*cs;m[o+11]=0;m[o+12]=x+px*cs;m[o+13]=y+sy*py;m[o+14]=z-px*sn;m[o+15]=1}
@@ -528,7 +531,7 @@ function lookOf(id){const h=hashStr(normId(id)),r=n=>h01(h&0xffff,h>>>16,n),of=(
 function applyCitizens(data){CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>({id:normId(e&&e.id||e),slot:i})).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>({id:normId(e&&e.id||e),slot:i,job:e&&e.job||''})).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
   c.cit.forEach(q=>{const L=q.look=lookOf(q.id),i=q.slot;c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
@@ -540,7 +543,7 @@ function applyCitizens(data){CITIES.forEach(c=>{
 function citHats(c,count){if(!c.cit||!c.hats)return;const m=c.arrM;c.cit.forEach(q=>{if(!q.hm)return;const A=q.hm.instanceMatrix.array,j=q.hi*16,o=q.slot*16;
   if(q.slot<count)for(let e=0;e<16;e++)A[j+e]=m[o+e];else for(let e=0;e<16;e++)A[j+e]=0});c.hats.forEach(h=>h.instanceMatrix.needsUpdate=true)}
 // 움직이는 등록 국민: 먼저 등록한 MAXACT 명은 군중 자리에 서 있지 않고 섬을 돌아다니며 일을 한다(영상 뽑을 때는 서 있는다)
-const MAXACT=80,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중'};
+const MAXACT=80,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중',hunt:'사냥감 손질하는 중'};
 function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.hair,L.pants),add=(geo,col,par)=>{const m=new T3.Mesh(geo,std(col,{flatShading:false,roughness:0.8}));m.castShadow=true;(par||a.g).add(m);return m};
   if(L.hat===2)add(CAPGEO,L.hatc);else if(L.hat===3)add(BUNGEO,L.hair);else if(L.hat===4)add(RIBGEO,L.hatc);
   a.rod=add(new T3.CylinderGeometry(0.012,0.016,1.1,5).translate(0,0.55,0).rotateX(Math.PI*0.72).translate(0,-0.27,0),0x6b4a2b,a.armR);a.rod.visible=false;
@@ -551,7 +554,9 @@ function citPos(c,q){const o=q.slot*16;return q.a&&q.a.g.visible?[q.a.g.position
 function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   if(S&&S.act==='walk'&&S.next){q.s={act:S.next,from:here,to:here,start:now,end:now+4+r()*6,face:S.face,y1:S.y1};return}
   let to=null,next=null,fc=r()*6.2832,y1=0;const k=r();
-  if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
+  const jb=jobOf(c,q),sp=jb&&c.jobSpot&&c.jobSpot[jb]; // 직업을 가진 사람은 대부분의 시간을 자기 일터에서 보낸다
+  if(sp&&k<0.75){const j=(r()-0.5)*sp.w;to=[sp.p[0]+sp.t[0]*j,sp.p[1]+sp.t[1]*j];next=sp.act;fc=face(to,[sp.look[0]+sp.t[0]*j,sp.look[1]+sp.t[1]*j])}
+  else if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
   else if(k<0.4){to=freePt(c,r,true);next='fish';fc=Math.atan2(to[0],to[1]);y1=-0.26}
   else if(k<0.54&&c.era>=2)next='farm';else if(k<0.66)next='wave';else if(k<0.76)next='dance';else if(k<0.86)next='rest';
   if(!to)to=freePt(c,r);
@@ -563,6 +568,7 @@ function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>
   if(act==='walk'){const v=Math.min(1,u/(S.end-S.start)),w=v*S.len*5.5/a.sc,P=f=>{const th=S.t0+S.dt*f,r=S.r0+(S.r1-S.r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]},A=P(v),B=P(Math.min(1,v+0.02)),C=v>0.98?P(v-0.02):A,D=v>0.98?A:B;
     aPose(a,A[0],A[1],Math.atan2(D[0]-C[0],D[1]-C[1]),{walk:w,y:(S.y0||0)+((S.y1||0)-(S.y0||0))*v+Math.abs(Math.sin(w))*0.05*a.sc})}
   else if(act==='chop')aPose(a,x,z,S.face,{rx:-1.5-0.85*Math.cos(u*6.5),lx:-0.4});
+  else if(act==='hunt')aPose(a,x,z,S.face,{rx:-1.1+0.25*Math.sin(u*3),lx:-1.1-0.25*Math.sin(u*3)});
   else if(act==='farm')aPose(a,x,z,S.face,{rx:-1.45-0.8*Math.cos(u*4.5),lx:-0.5});
   else if(act==='fish')aPose(a,x,z,S.face,{y:S.y1,rx:-1.15+0.06*Math.sin(u*1.7),lx:-0.2});
   else if(act==='wave')aPose(a,x,z,S.face,{rx:0,rz:2.55+0.32*Math.sin(u*9)});
@@ -594,19 +600,20 @@ function drawCit(ctx,W,H,k){const close=false; // 이름표는 누른(찾은) �
   ctx.font='700 '+24*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk,h=38*kk;ctx.fillStyle=sel?'#ffcd46':'rgba(10,24,38,.82)';rr(ctx,s[0]-w/2,s[1]-h,w,h,h/2);ctx.fill();
   ctx.fillStyle=sel?'#0e1a3a':'#fff';ctx.fillText(t,s[0],s[1]-h/2+8.5*kk)})))}
 // 사람 정보 카드: 누구인지, 지금 뭘 하는지, 직업이 뭔지. 사람을 누르거나 아이디로 찾으면 뜬다
-function jobOf(c,q){if(!q.id)return '';const T=Date.now();let j='';JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T&&normId(x.user)===q.id)j=x.job});return j}
-function actOf(q){return q.a&&q.s?ACTS[q.s.act]:q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
+function jobOf(c,q){if(!q.id)return '';const T=Date.now();let j=q.job||'';JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T&&normId(x.user)===q.id)j=x.job});return j}
+function actOf(q,c){return q.say?q.say:q.a&&q.s?ACTS[q.s.act]:c&&c.atF&&c.atF[q.slot]&&!q.a?'불을 쬐는 중':q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · '+(q.slot+1)+'번째 등록 국민':' · 아직 등록 안 함'));
-  say._act=ln('지금',actOf(q)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"'국민 등록'을 하면 이름과 모습이 생겨요")}
-function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
+  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"'국민 등록'을 하면 이름과 모습이 생겨요")}
+function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
 function hideCard(){pick=null;document.getElementById('say').style.display='none'}
-// 누른 자리의 사람: 화면에서 가장 앞에(크게) 보이는 사람을 고른다
-function personAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top,W0=r.width,H0=r.height;let best=null,bh=0;
+// 누른 자리의 사람: 누른 곳이 몸 한가운데에 가장 가까운 사람을 고른다. 크게 보이는(앞에 선) 사람에게 점수를 조금 더 줘서 뒤에 가려진 사람이 잡히지 않게 한다
+function personAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top,W0=r.width,H0=r.height;let best=null,bh=1e9;
   const tryP=(c,q,X,Y,Z,sc)=>{const f=proj(X,Y,Z,W0,H0);if(!f)return;const f0=f[0],f1=f[1],h=proj(X,Y+0.9*sc,Z,W0,H0);if(!h)return;const hh=f1-h[1];if(hh<6)return;
-    if(Math.abs(x-f0)<Math.max(16,hh*0.42)&&y>h[1]-Math.max(10,hh*0.25)&&y<f1+hh*0.12&&hh>bh){bh=hh;best={c,q}}};
+    if(Math.abs(x-f0)<Math.max(16,hh*0.42)&&y>h[1]-Math.max(10,hh*0.25)&&y<f1+hh*0.12){const sc2=Math.hypot((x-f0)/(hh*0.42),(y-(f1+h[1])/2)/(hh*0.6))-0.35*Math.log2(hh);if(sc2<bh){bh=sc2;best={c,q}}}};
   CITIES.forEach(c=>{if(!c.fig)return;const reg={};(c.cit||[]).forEach(q=>{reg[q.slot]=q;if(q.a&&q.a.g.visible){const P=q.a.g.position;tryP(c,q,c.x+P.x,P.y,c.z+P.z,q.a.sc)}});
+    (c.mkA||[]).forEach(q=>{const P=q.a.g.position;tryP(c,q,c.x+P.x,P.y,c.z+P.z,q.a.sc)});
     const m=c.arrM,n=Math.min(c.body.count,c.fig);for(let i=0;i<n;i++){if(c.gone&&c.gone[i])continue;const o=i*16;tryP(c,reg[i]||{slot:i,id:''},c.x+m[o+12],m[o+13],c.z+m[o+14],c.psc)}});return best}
 function findCit(raw){const id=normId(raw),say=document.getElementById('say');if(!id)return;say.style.display='block';say.textContent='';
   const add=(t,b)=>{const e=document.createElement(b?'b':'span');e.textContent=t;say.appendChild(e)};
@@ -824,7 +831,7 @@ function prepScene(c,kind){c.scns=c.scns||{};if(c.scns[kind]){c.scn=c.scns[kind]
   c.rocks.visible=false;c.Rc=0;c.shown=-1;layout(c,c.fig);SCN[kind].upd(c,s,-1,0)}
 
 /* 영상 뽑기(studio/render.html)가 쓰는 손잡이. index.html 의 kingdomRec 과 이름을 맞췄다 */
-window.kingdomRec={_dbg:()=>({walk,camera,scene,W,H,cam,camT,shotName,userZoom,userYaw,userPitch,now,shotT0}),is3d:true,day:null,overlay:null,canvas:out,cities:CITIES,_t:0,
+window.kingdomRec={_dbg:()=>({walk,personAt,proj,camera,scene,W,H,cam,camT,shotName,userZoom,userYaw,userPitch,now,shotT0}),is3d:true,day:null,overlay:null,canvas:out,cities:CITIES,_t:0,
   shot:(name,t,snap)=>setShot(name,t,snap),cam:()=>{},manual:()=>{manual=true},step:dt=>frame(last+dt*1000),isReady:()=>ready,
   preview:(i,n)=>{const c=CITIES[i];c.extra+=n;startArrive(c,figTotal(c),Math.min(3,0.4+n/100))},
   clearPreview:i=>{const c=CITIES[i];c.extra=0;c.arr=null;c.vis=figTotal(c);c.Rc=0;layout(c,c.vis)},
