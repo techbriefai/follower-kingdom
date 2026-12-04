@@ -240,9 +240,11 @@ function arrivePeople(c,n,dur){if(n<=0)return;const k=Math.min(n,2000);let left=
 /* 숫자 기록이 바뀌면 그만큼의 사람을 배에 태워 보낸다 */
 function applyWorld(first){
   const T=Date.now();
+  /* 입장 장면은 숫자가 바뀐 뒤 처음 열 때 한 번만 */
+  let seen=false;if(first&&!REC&&!DEMO&&!SIM){try{const k=String(HIST.length?HIST[HIST.length-1].t:0);seen=localStorage.getItem('fk_arrived')===k;localStorage.setItem('fk_arrived',k)}catch(e){}}
   CITIES.forEach(c=>{const target=popAt(c,T);
     if(first){let prev=target;
-      for(let i=HIST.length-1;i>=0;i--){const d=HIST[i][c.id]-(i?HIST[i-1][c.id]:0);
+      if(!seen)for(let i=HIST.length-1;i>=0;i--){const d=HIST[i][c.id]-(i?HIST[i-1][c.id]:0);
         if(d!==0){if(d>0&&HIST[i].t<=T&&T-HIST[i].t<DAY)prev=target-d;break}}
       c.vis=prev;c.shown=slotsFor(prev);if(target>prev)addPeople(c,target-prev)}
     else{const diff=target-(c.vis+c.pending);
