@@ -14,12 +14,21 @@ html,body{margin:0;height:100%;background:#a9dcf3;overflow:hidden;font-family:"N
 body.rec #gl,body.rec #ui,body.rec #tip{display:none}
 body.rec #out{display:block}
 #tip{position:fixed;left:12px;bottom:10px;color:#0b2a43;font-size:13px;background:rgba(255,255,255,.7);padding:6px 10px;border-radius:8px}
-#find,#say,#zoom{position:fixed;z-index:3}
-body.rec #find,body.rec #say,body.rec #zoom{display:none}
+#find,#say,#zoom,#nav,#stick,#hint{position:fixed;z-index:3}
+body.rec #find,body.rec #say,body.rec #zoom,body.rec #nav,body.rec #stick,body.rec #hint{display:none}
+#nav{top:64px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
+#nav button{flex:1;font:700 14px "Noto Sans KR",sans-serif;border:2px solid #0e1a3a;border-radius:12px;background:rgba(255,255,255,.92);color:#0e1a3a;padding:9px 0;cursor:pointer}
+#nav button.on{background:#0e1a3a;color:#ffcd46}
+#stick{left:22px;bottom:26px;width:128px;height:128px;border-radius:50%;background:rgba(14,26,58,.38);border:3px solid rgba(255,255,255,.75);touch-action:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#ffcd46;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
+#hint{left:50%;bottom:170px;transform:translateX(-50%);background:rgba(14,26,58,.85);color:#fff;font-size:14px;padding:8px 14px;border-radius:12px;white-space:nowrap;display:none;pointer-events:none}
+body.walk #stick,body.walk #hint{display:block}
+body.walk #tip,body.walk #zoom button[data-z="0.75"],body.walk #zoom button[data-z="1.33"]{display:none}
+#gl{touch-action:none}
 #find{top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
 #who{flex:1;min-width:0;font:500 16px "Noto Sans KR",sans-serif;padding:11px 14px;border:2px solid #0e1a3a;border-radius:12px;background:#fff;color:#0e1a3a;outline:none}
 #find button,#zoom button{font:700 15px "Noto Sans KR",sans-serif;border:0;border-radius:12px;background:#0e1a3a;color:#ffcd46;padding:0 14px;cursor:pointer;white-space:nowrap}
-#say{top:66px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;background:rgba(14,26,58,.9);color:#fff;font-size:14px;line-height:1.5;padding:9px 14px;border-radius:12px;text-align:center;display:none}
+#say{top:114px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;background:rgba(14,26,58,.9);color:#fff;font-size:14px;line-height:1.5;padding:9px 14px;border-radius:12px;text-align:center;display:none}
 #say b{color:#ffcd46}
 #zoom{right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:46px;height:46px;padding:0;font-size:18px}
@@ -30,7 +39,9 @@ body.rec #find,body.rec #say,body.rec #zoom{display:none}
 <body>
 <canvas id="gl"></canvas><canvas id="ui"></canvas><canvas id="out" width="1080" height="1920"></canvas>
 <form id="find"><input id="who" placeholder="내 아이디를 넣어 보세요" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" aria-label="내 아이디"><button>내 국민 찾기</button></form>
+<div id="nav"><button type="button" data-n="all" class="on">전체</button><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div>
 <div id="say" role="status"></div>
+<div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
 <div id="tip">끌어서 돌리기, 휠로 확대 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
@@ -376,10 +387,26 @@ function findCit(raw){const id=normId(raw),say=document.getElementById('say');if
   const add=(t,b)=>{const e=document.createElement(b?'b':'span');e.textContent=t;say.appendChild(e)};
   for(const c of CITIES){const q=(c.cit||[]).find(x=>x.id===id);if(!q)continue;
     if(q.slot>=figTotal(c)){add('@'+q.id,1);add(' 님은 등록됐어요. '+c.name+' 국민 수가 등록 번호('+(q.slot+1)+'번)보다 적어서, 국민이 더 오면 나타나요.');pick=null;return}
-    pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;add(c.name+' '+(q.slot+1)+'번째 등록 국민',1);add(' · 노란 이름표가 '+'@'+q.id+' 님이에요'+(q.a?'. 섬을 돌아다니며 지내고 있어요':''));return}
+    exitWalk();navMark('');pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;add(c.name+' '+(q.slot+1)+'번째 등록 국민',1);add(' · 노란 이름표가 '+'@'+q.id+' 님이에요'+(q.a?'. 섬을 돌아다니며 지내고 있어요':''));return}
   pick=null;add('아직 등록되지 않은 아이디예요. ');add("영상 댓글에 '국민 등록'",1);add('이라고 쓰면 내 캐릭터가 생겨요.')}
 function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
+
+/* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
+   왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
+let walk=null;const joy={x:0,y:0},keys={};
+function navMark(n){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}
+function enterWalk(c){const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;walk={c,x:0,z:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06};pick=null;userZoom=1;joy.x=joy.y=0;
+  document.body.classList.add('walk');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
+function exitWalk(){if(!walk)return;walk=null;joy.x=joy.y=0;document.body.classList.remove('walk');if(camera.near!==1){camera.near=1;camera.updateProjectionMatrix()}}
+function walkApply(dt){const w=walk,c=w.c,sc=Math.max(0.7,c.psc||1);
+  let mx=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=-joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l>0.1&&!w.moved){w.moved=1;document.getElementById('hint').style.display='none'}
+  const sp=3.4*sc*dt,fx=Math.sin(w.yaw),fz=Math.cos(w.yaw);w.x+=(fx*my-fz*mx)*sp;w.z+=(fz*my+fx*mx)*sp;
+  const e=edge(c,Math.atan2(w.z/RZ,w.x/RX),0.9),re=Math.hypot(e[0],e[1]),r=Math.hypot(w.x,w.z);if(r>re){w.x*=re/r;w.z*=re/r}
+  const eye=GY+1.5*sc,cp=Math.cos(w.p),X=c.x+w.x,Z=c.z+w.z;
+  if(camera.fov!==64||camera.near!==0.08){camera.fov=64;camera.near=0.08;camera.updateProjectionMatrix()}
+  camera.position.set(X,eye,Z);camera.lookAt(X+fx*cp,eye+Math.sin(w.p),Z+fz*cp);clouds.visible=true;
+  cam.tx=X;cam.ty=eye;cam.tz=Z;cam.d=7;cam.fov=64;cam.p=0.3;cam.yaw=w.yaw+Math.PI}
 
 /* ---------- 한 장 그리기 ---------- */
 let W=0,H=0,manual=false,last=performance.now(),uiT=0,ticks=0;const octx=out.getContext('2d'),uctx=ui.getContext('2d');
@@ -391,7 +418,7 @@ function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.ma
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);ships(c);houses(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
       const f=1+Math.sin(now*9+c.k)*0.12;c.flame.scale.set(1,f,1);c.flame2.scale.set(1,2-f,1);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
   if(!REC||!manual)setShot(shotName,now-shotT0,false);
-  citRing();camApply(dt);renderer.render(scene,camera);
+  citRing();if(walk)walkApply(dt);else camApply(dt);renderer.render(scene,camera);
   if(REC){octx.setTransform(1,0,0,1,0,0);octx.drawImage(gl,0,0,1080,1920);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
     if(window.kingdomRec.overlay)window.kingdomRec.overlay(octx,1080,1920)}
   else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
@@ -563,12 +590,20 @@ window.kingdomRec={_dbg:()=>({camera,scene,W,H,cam,camT,shotName,userZoom,userYa
   arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)}};
 if(!REC){let drag=null;
   gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};gl.setPointerCapture(e.pointerId)});
-  gl.addEventListener('pointermove',e=>{if(!drag)return;userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
+  gl.addEventListener('pointermove',e=>{if(!drag)return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
   gl.addEventListener('pointerup',()=>drag=null);
   gl.addEventListener('wheel',e=>{e.preventDefault();userZoom=Math.max(0.15,Math.min(1.6,userZoom*(e.deltaY>0?1.1:0.9)))},{passive:false});
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
-  document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z)userZoom=Math.max(0.15,Math.min(1.6,userZoom*z));else{pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;document.getElementById('say').style.display='none'}}));
-  addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const n=['all','yt','tt','ig'][+e.key];if(n&&e.key>='0'&&e.key<='3'){pick=null;shotName=n;shotT0=now;userYaw=userPitch=0;userZoom=1}});
+  document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z)userZoom=Math.max(0.15,Math.min(1.6,userZoom*z));else goAll()}));
+  function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;document.getElementById('say').style.display='none'}
+  document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{const c=CITIES.find(x=>x.id===b.dataset.n);if(c&&ready)enterWalk(c);else goAll()}));
+  const stick=document.getElementById('stick'),knob=stick.firstChild;let sid=null;
+  const sset=e=>{const r=stick.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/(R*0.72),y=(e.clientY-r.top-R)/(R*0.72);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;knob.style.transform='translate('+x*R*0.6+'px,'+y*R*0.6+'px)'};
+  stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);sset(e);e.preventDefault()});
+  stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)sset(e)});
+  const send=e=>{if(e.pointerId!==sid)return;sid=null;joy.x=joy.y=0;knob.style.transform=''};stick.addEventListener('pointerup',send);stick.addEventListener('pointercancel',send);
+  addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+  addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=true;if(walk&&e.key.indexOf('Arrow')===0)e.preventDefault();const n=['all','yt','tt','ig'][+e.key];if(n&&e.key>='0'&&e.key<='3'){exitWalk();navMark(n==='all'?'all':'');pick=null;shotName=n;shotT0=now;userYaw=userPitch=0;userZoom=1}});
   addEventListener('resize',()=>{resize();if(manual)frame(last)})}
 resize();setShot('all',0,true);loadWorld(true);loadCitizens();requestAnimationFrame(frame);
 })();
