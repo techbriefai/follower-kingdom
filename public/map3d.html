@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>팔로워 왕국 3D</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-html,body{margin:0;height:100%;background:#a9dcf3;overflow:hidden;font-family:"Noto Sans KR",sans-serif}
+html,body{margin:0;height:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;background:#a9dcf3;overflow:hidden;font-family:"Noto Sans KR",sans-serif}
 #gl,#ui{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ui{pointer-events:none}
 #out{display:none;height:100vh;aspect-ratio:9/16;margin:0 auto}
@@ -28,7 +28,7 @@ body.walk #tip,body.walk #zoom button[data-z="0.75"],body.walk #zoom button[data
 #warp{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(255,255,255,0) 18%,rgba(255,255,255,.95) 78%)}
 body.rec #warp{display:none}
 #find{top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
-#who{flex:1;min-width:0;font:500 16px "Noto Sans KR",sans-serif;padding:11px 14px;border:2px solid #0e1a3a;border-radius:12px;background:#fff;color:#0e1a3a;outline:none}
+#who{-webkit-user-select:text;user-select:text;flex:1;min-width:0;font:500 16px "Noto Sans KR",sans-serif;padding:11px 14px;border:2px solid #0e1a3a;border-radius:12px;background:#fff;color:#0e1a3a;outline:none}
 #find button,#zoom button{font:700 15px "Noto Sans KR",sans-serif;border:0;border-radius:12px;background:#0e1a3a;color:#ffcd46;padding:0 14px;cursor:pointer;white-space:nowrap}
 #say{top:114px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;background:rgba(14,26,58,.9);color:#fff;font-size:14px;line-height:1.5;padding:9px 14px;border-radius:12px;text-align:center;display:none}
 #say b{color:#ffcd46}
@@ -652,6 +652,9 @@ if(!REC){let drag=null;
   stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);sset(e);e.preventDefault()});
   stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)sset(e)});
   const send=e=>{if(e.pointerId!==sid)return;sid=null;joy.x=joy.y=0;knob.style.transform=''};stick.addEventListener('pointerup',send);stick.addEventListener('pointercancel',send);
+  // 휴대폰에서 두 번 누르면 브라우저가 화면 자체를 확대해 버린다(확대된 채 멈춘 것처럼 보임). 지도에서는 막는다
+  let lastEnd=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastEnd<350&&!(e.target&&e.target.tagName==='INPUT'))e.preventDefault();lastEnd=t},{passive:false});
+  ['gesturestart','gesturechange','gestureend','dblclick'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
   addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
   addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=true;if(walk&&e.key.indexOf('Arrow')===0)e.preventDefault();const n=['all','yt','tt','ig'][+e.key];if(n&&e.key>='0'&&e.key<='3'){exitWalk();navMark(n==='all'?'all':'');pick=null;shotName=n;shotT0=now;userYaw=userPitch=0;userZoom=1}});
   addEventListener('resize',()=>{resize();if(manual)frame(last)})}
