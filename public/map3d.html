@@ -25,6 +25,8 @@ body.rec #find,body.rec #say,body.rec #zoom,body.rec #nav,body.rec #stick,body.r
 body.walk #stick,body.walk #hint{display:block}
 body.walk #tip,body.walk #zoom button[data-z="0.75"],body.walk #zoom button[data-z="1.33"]{display:none}
 #gl{touch-action:none}
+#warp{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(255,255,255,0) 18%,rgba(255,255,255,.95) 78%)}
+body.rec #warp{display:none}
 #find{top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
 #who{flex:1;min-width:0;font:500 16px "Noto Sans KR",sans-serif;padding:11px 14px;border:2px solid #0e1a3a;border-radius:12px;background:#fff;color:#0e1a3a;outline:none}
 #find button,#zoom button{font:700 15px "Noto Sans KR",sans-serif;border:0;border-radius:12px;background:#0e1a3a;color:#ffcd46;padding:0 14px;cursor:pointer;white-space:nowrap}
@@ -41,6 +43,7 @@ body.walk #tip,body.walk #zoom button[data-z="0.75"],body.walk #zoom button[data
 <form id="find"><input id="who" placeholder="내 아이디를 넣어 보세요" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" aria-label="내 아이디"><button>내 국민 찾기</button></form>
 <div id="nav"><button type="button" data-n="all" class="on">전체</button><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div>
 <div id="say" role="status"></div>
+<div id="warp"></div>
 <div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
 <div id="tip">끌어서 돌리기, 휠로 확대 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
@@ -396,18 +399,25 @@ function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json
 
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
    왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
-let walk=null;const joy={x:0,y:0},keys={};
+let walk=null;const joy={x:0,y:0},keys={},_wp=new T3.Vector3(),_wq=new T3.Quaternion(),_wq2=new T3.Quaternion(),warpEl=document.getElementById('warp');
 function navMark(n){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}
-function enterWalk(c){const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;walk={c,x:0,z:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06};pick=null;userZoom=1;joy.x=joy.y=0;
+function enterWalk(c){const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;walk={c,x:0,z:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick=null;userZoom=1;joy.x=joy.y=0;
   document.body.classList.add('walk');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
-function exitWalk(){if(!walk)return;walk=null;joy.x=joy.y=0;document.body.classList.remove('walk');if(camera.near!==1){camera.near=1;camera.updateProjectionMatrix()}}
-function walkApply(dt){const w=walk,c=w.c,sc=Math.max(0.7,c.psc||1);
-  let mx=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=-joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l>0.1&&!w.moved){w.moved=1;document.getElementById('hint').style.display='none'}
+function exitWalk(){if(!walk)return;walk=null;warpEl.style.opacity=0;joy.x=joy.y=0;document.body.classList.remove('walk');if(camera.near!==1){camera.near=1;camera.updateProjectionMatrix()}}
+function walkApply(dt){const w=walk,c=w.c,sc=Math.max(0.7,c.psc||1),u=w.from?Math.min(1,(now-w.t0)/1.25):1; // u<1: 섬으로 빨려 들어가는 중
+  let mx=u<1?0:joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=u<1?0:-joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l>0.1&&!w.moved){w.moved=1;document.getElementById('hint').style.display='none'}
   const sp=3.4*sc*dt,fx=Math.sin(w.yaw),fz=Math.cos(w.yaw);w.x+=(fx*my-fz*mx)*sp;w.z+=(fz*my+fx*mx)*sp;
   const e=edge(c,Math.atan2(w.z/RZ,w.x/RX),0.9),re=Math.hypot(e[0],e[1]),r=Math.hypot(w.x,w.z);if(r>re){w.x*=re/r;w.z*=re/r}
   const eye=GY+1.5*sc,cp=Math.cos(w.p),X=c.x+w.x,Z=c.z+w.z;
-  if(camera.fov!==64||camera.near!==0.08){camera.fov=64;camera.near=0.08;camera.updateProjectionMatrix()}
-  camera.position.set(X,eye,Z);camera.lookAt(X+fx*cp,eye+Math.sin(w.p),Z+fz*cp);clouds.visible=true;
+  camera.position.set(X,eye,Z);camera.lookAt(X+fx*cp,eye+Math.sin(w.p),Z+fz*cp);clouds.visible=true;let fov=64,near=0.08;
+  if(u<1){const e=u*u*u*(u*(6*u-15)+10),k=Math.pow(e,1.6),f=w.from; // 처음엔 천천히, 끝으로 갈수록 빨리 당겨진다
+    const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+    _wq.copy(camera.quaternion);camera.position.lerpVectors(f.pos,_wp.set(X,eye,Z),k);
+    camera.lookAt(c.x,GY+1,c.z);_wq2.copy(camera.quaternion); // 내려가는 동안은 그 섬을 바라봐서 섬이 화면 가득 커진다. 끝에서만 걷는 눈높이로 고개를 든다
+    camera.quaternion.copy(f.q).slerp(_wq2,sm(u/0.3)).slerp(_wq,sm((u-0.72)/0.28));
+    fov=f.fov+(64-f.fov)*sm((u-0.5)/0.5)+10*Math.sin(Math.PI*sm((u-0.55)/0.45));near=k>0.9?0.08:1;warpEl.style.opacity=(0.85*Math.pow(Math.sin(Math.PI*Math.pow(u,2.2)),2)).toFixed(3)}
+  else if(w.from){w.from=null;warpEl.style.opacity=0}
+  if(Math.abs(camera.fov-fov)>0.01||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}
   cam.tx=X;cam.ty=eye;cam.tz=Z;cam.d=7;cam.fov=64;cam.p=0.3;cam.yaw=w.yaw+Math.PI}
 
 /* ---------- 한 장 그리기 ---------- */
