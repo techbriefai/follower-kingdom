@@ -14,11 +14,25 @@ html,body{margin:0;height:100%;background:#a9dcf3;overflow:hidden;font-family:"N
 body.rec #gl,body.rec #ui,body.rec #tip{display:none}
 body.rec #out{display:block}
 #tip{position:fixed;left:12px;bottom:10px;color:#0b2a43;font-size:13px;background:rgba(255,255,255,.7);padding:6px 10px;border-radius:8px}
+#find,#say,#zoom{position:fixed;z-index:3}
+body.rec #find,body.rec #say,body.rec #zoom{display:none}
+#find{top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
+#who{flex:1;min-width:0;font:500 16px "Noto Sans KR",sans-serif;padding:11px 14px;border:2px solid #0e1a3a;border-radius:12px;background:#fff;color:#0e1a3a;outline:none}
+#find button,#zoom button{font:700 15px "Noto Sans KR",sans-serif;border:0;border-radius:12px;background:#0e1a3a;color:#ffcd46;padding:0 14px;cursor:pointer;white-space:nowrap}
+#say{top:66px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;background:rgba(14,26,58,.9);color:#fff;font-size:14px;line-height:1.5;padding:9px 14px;border-radius:12px;text-align:center;display:none}
+#say b{color:#ffcd46}
+#zoom{right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:46px;height:46px;padding:0;font-size:18px}
+#zoom a{font:700 13px "Noto Sans KR",sans-serif;background:#fff;color:#0e1a3a;border-radius:12px;text-align:center;padding:9px 0;text-decoration:none}
+@media(max-width:700px){#tip{display:none}}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="ui"></canvas><canvas id="out" width="1080" height="1920"></canvas>
-<div id="tip">3D 시험판 · 끌어서 돌리기, 휠로 확대 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
+<form id="find"><input id="who" placeholder="내 아이디를 넣어 보세요" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" aria-label="내 아이디"><button>내 국민 찾기</button></form>
+<div id="say" role="status"></div>
+<div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
+<div id="tip">끌어서 돌리기, 휠로 확대 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script>
 (function(){
@@ -145,7 +159,7 @@ CITIES.forEach((c,k)=>{c.k=k;c.ph=k*2.1+0.7;c.pop=0;c.dev=0;c.tech=0;c.level=0;c
   c.body=inst(PG.torso,bm,CAP);c.head=inst(PG.head,hm,CAP);c.hair=lm(PG.hair);c.eyes=inst(PG.eyes,std(0x1a1a1a,{flatShading:false}),CAP,false);[c.head,c.hair,c.eyes].forEach(m=>m.instanceMatrix=c.body.instanceMatrix);
   c.legL=lm(PG.leg);c.legR=lm(PG.leg);c.armL=lm(ARM_L);c.armR=lm(ARM_R);c.handL=lm(HAND_L);c.handR=lm(HAND_R);c.handL.instanceMatrix=c.armL.instanceMatrix;c.handR.instanceMatrix=c.armR.instanceMatrix;
   c.parts=[c.body,c.head,c.hair,c.eyes,c.legL,c.legR,c.armL,c.armR,c.handL,c.handR];c.parts.forEach(m=>{m.count=0;g.add(m)});c.limbs=[c.legL,c.legR,c.armL,c.armR];c.limbA=c.limbs.map(m=>m.instanceMatrix.array);
-  c.arrM=c.body.instanceMatrix.array;c.sx=new Float32Array(CAP);c.sz=new Float32Array(CAP);c.ph8=new Float32Array(CAP);
+  c.arrM=c.body.instanceMatrix.array;c.tall=new Float32Array(CAP).fill(1);c.sx=new Float32Array(CAP);c.sz=new Float32Array(CAP);c.ph8=new Float32Array(CAP);
   for(let i=0;i<CAP;i++){c.ph8[i]=h01(k,i,1)*6.283;const own=h01(k,i,2)<0.3;
     c.body.setColorAt(i,C3.set(own?c.color:SHIRTS[Math.floor(h01(k,i,3)*SHIRTS.length)]));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(SKIN[Math.floor(h01(k,i,4)*SKIN.length)]));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(HAIR[Math.floor(h01(k,i,5)*HAIR.length)]));c.legL.setColorAt(i,C3.set(PANTS[Math.floor(h01(k,i,6)*PANTS.length)]));c.legR.setColorAt(i,C3)}
@@ -217,11 +231,12 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;
         w=(now-td)*11;y+=Math.abs(Math.sin(w))*0.07*sc;sy=sc*Math.min(1,u*14)}
       else{const v=(now-td-WALK)/0.28;if(v<1)sy=sc*(1-0.35*Math.sin(v*Math.PI))}}
     else y=GY+Math.abs(Math.sin(now*2.2+ry*3))*0.06*sc;
+    sy*=c.tall[i];
     const cs=Math.cos(ry)*sc,sn=Math.sin(ry)*sc,o=i*16;
     m[o]=cs;m[o+1]=0;m[o+2]=-sn;m[o+3]=0;m[o+4]=0;m[o+5]=sy;m[o+6]=0;m[o+7]=0;m[o+8]=sn;m[o+9]=0;m[o+10]=cs;m[o+11]=0;m[o+12]=x;m[o+13]=y;m[o+14]=z;m[o+15]=1;
     const tl=w?Math.sin(w)*0.75:0,ta=w?-tl*0.85:Math.sin(now*1.4+ry*5)*0.06;
     limbMat(LA[0],o,x,y,z,cs,sn,sc,sy,-0.065,0.27,tl);limbMat(LA[1],o,x,y,z,cs,sn,sc,sy,0.065,0.27,-tl);limbMat(LA[2],o,x,y,z,cs,sn,sc,sy,-0.16,0.54,ta);limbMat(LA[3],o,x,y,z,cs,sn,sc,sy,0.16,0.54,-ta)}
-  c.parts.forEach(m=>m.count=count);c.body.instanceMatrix.needsUpdate=true;c.limbs.forEach(m=>m.instanceMatrix.needsUpdate=true)}
+  c.parts.forEach(m=>m.count=count);c.body.instanceMatrix.needsUpdate=true;c.limbs.forEach(m=>m.instanceMatrix.needsUpdate=true);citHats(c,count)}
 // 팔다리 하나: 몸의 자리·방향에 어깨(엉덩이) 자리 (px,py) 와 앞뒤로 흔드는 각 t 를 더한다. cs, sn 은 이미 크기가 곱해진 값
 function limbMat(m,o,x,y,z,cs,sn,sc,sy,px,py,t){const c=Math.cos(t),s=Math.sin(t);m[o]=cs;m[o+1]=0;m[o+2]=-sn;m[o+3]=0;m[o+4]=s*sn;m[o+5]=c*sy;m[o+6]=s*cs;m[o+7]=0;m[o+8]=c*sn;m[o+9]=-s*sc;m[o+10]=c*cs;m[o+11]=0;m[o+12]=x+px*cs;m[o+13]=y+sy*py;m[o+14]=z-px*sn;m[o+15]=1}
 function fx(c,T){if(c.evHold){c.fx.visible=false;return}const act=evActive(c,T)[0],type=act?act.type:'';c.fx.visible=!!type&&type!=='news';if(!c.fx.visible)return;
@@ -237,6 +252,7 @@ function fx(c,T){if(c.evHold){c.fx.visible=false;return}const act=evActive(c,T)[
 const cam={tx:0,ty:0,tz:10,d:340,p:0.9,yaw:0,fov:32},camT=Object.assign({},cam);let shotName='all',shotT0=0,userYaw=0,userPitch=0,userZoom=1;
 function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),port=camera.aspect<1;
   if(!name||name==='all'){const d=Math.max(56/Math.tan(hf),70/Math.tan(FOV/2));return {tx:0,ty:0,tz:port?16:8,d:d*(1-0.004*t),p:0.9,yaw:0,fov:32}}
+  if(name==='cit'&&pick){const c=pick.c,i=pick.q.slot;return {tx:c.x+c.sx[i],ty:GY+0.5*c.psc,tz:c.z+c.sz[i],d:Math.max(4.5,8*c.psc),p:0.5,yaw:0.4+0.05*t,fov:40}}
   const kind=name.split('_')[1]||'',c=CITIES.find(x=>x.id===name.split('_')[0])||CITIES[0],d0=Math.max(23.5/Math.tan(hf),30/Math.tan(FOV/2));
   if(kind==='dock'){const D=c.dock.D;return {tx:c.x+D[0]*0.78,ty:1.4,tz:c.z+D[1]*0.78,d:17*(1-0.012*t),p:0.24,yaw:Math.atan2(-D[0],-D[1])+0.38-0.02*t,fov:56}}
   if(kind==='build'&&c.bpos.length){const b=c.bpos[0];return {tx:c.x+b.x*0.8,ty:1.8,tz:c.z+b.z*0.8,d:15*(1-0.012*t),p:0.23,yaw:Math.atan2(-b.x,-b.z)+0.45-0.03*t,fov:56}}
@@ -287,6 +303,46 @@ let lastRaw=null,ready=false;
 function loadWorld(first){fetch('world.json',{cache:'no-store'}).then(r=>r.text()).then(txt=>{if(txt===lastRaw)return;lastRaw=txt;setWorld(JSON.parse(txt));applyWorld(first);ready=true})
   .catch(()=>{if(first){setWorld({start:new Date().toISOString(),history:[]});applyWorld(true);ready=true}})}
 
+/* ---------- 등록 국민: 댓글로 '국민 등록'을 한 사람은 자기 캐릭터를 갖는다 ----------
+   citizens.json {"ig":[{"id":"아이디"}],"yt":[],"tt":[]} 의 순서가 곧 자리(등록 번호)다. 줄을 지우거나 순서를 바꾸면 남의 자리가 바뀌니 끝에만 덧붙인다.
+   모습은 아이디에서 정해지므로 같은 아이디는 언제나 같은 모습이다 */
+const CSHIRT=['#ff595e','#ff924c','#ffca3a','#c5ca30','#8ac926','#36949d','#1982c4','#4267ac','#6a4c93','#ff70a6','#ffffff','#2b2d42','#70d6ff','#f4a261'],
+  CHAIR=['#111111','#2b1d14','#5a3b22','#8a5a2b','#d9b36a','#c0392b','#ff8fab','#5b8def','#e8e8e8','#7b2cbf'],HATMAX=600;
+const CAPGEO=mergeGeo([new T3.SphereGeometry(0.168,12,6,0,Math.PI*2,0,Math.PI*0.42).translate(0,0.745,0),new T3.CylinderGeometry(0.1,0.1,0.02,10).scale(1,1,0.8).translate(0,0.79,0.15)]),
+  BUNGEO=new T3.SphereGeometry(0.08,10,8).translate(0,0.915,-0.03),RIBGEO=mergeGeo([new T3.ConeGeometry(0.06,0.11,6).rotateZ(Math.PI/2).translate(-0.05,0.89,0),new T3.ConeGeometry(0.06,0.11,6).rotateZ(-Math.PI/2).translate(0.05,0.89,0)]);
+let pick=null;
+function hashStr(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function normId(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase()}
+function lookOf(id){const h=hashStr(normId(id)),r=n=>h01(h&0xffff,h>>>16,n),of=(a,n)=>a[Math.floor(r(n)*a.length)];
+  return {shirt:of(CSHIRT,1),skin:of(SKIN,2),hair:of(CHAIR,3),pants:of(PANTS,4),hat:Math.floor(r(5)*5),hatc:of(CSHIRT,6),tall:0.9+r(7)*0.24}}
+function applyCitizens(data){CITIES.forEach(c=>{
+  if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
+  const seenId={},n=[0,0,0];c.tall.fill(1);
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>({id:normId(e&&e.id||e),slot:i})).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
+  c.cit.forEach(q=>{const L=q.look=lookOf(q.id),i=q.slot;c.tall[i]=L.tall;
+    c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
+    c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
+    const t=L.hat-2;q.hm=null;if(t>=0&&n[t]<HATMAX){q.hm=c.hats[t];q.hi=n[t]++;q.hm.setColorAt(q.hi,C3.set(t===1?L.hair:L.hatc))}});
+  c.hats.forEach((m,t)=>{m.count=n[t];if(m.instanceColor)m.instanceColor.needsUpdate=true});
+  [c.body,c.armL,c.armR,c.head,c.handL,c.handR,c.hair,c.legL,c.legR].forEach(m=>m.instanceColor.needsUpdate=true)})}
+// 모자·리본은 그 사람 몸과 같은 자리에 둔다. 아직 안 들어온 사람 것은 크기 0
+function citHats(c,count){if(!c.cit||!c.hats)return;const m=c.arrM;c.cit.forEach(q=>{if(!q.hm)return;const A=q.hm.instanceMatrix.array,j=q.hi*16,o=q.slot*16;
+  if(q.slot<count)for(let e=0;e<16;e++)A[j+e]=m[o+e];else for(let e=0;e<16;e++)A[j+e]=0});c.hats.forEach(h=>h.instanceMatrix.needsUpdate=true)}
+const ring=new T3.Mesh(new T3.TorusGeometry(0.34,0.045,8,28).rotateX(Math.PI/2),new T3.MeshBasicMaterial({color:0xffcd46}));ring.visible=false;scene.add(ring);
+function citRing(){ring.visible=!!pick&&pick.q.slot<pick.c.vis;if(!ring.visible)return;const c=pick.c,i=pick.q.slot;ring.position.set(c.x+c.sx[i],GY+0.06,c.z+c.sz[i]);ring.scale.setScalar(c.psc*(1+0.12*Math.sin(now*4)))}
+function drawCit(ctx,W,H,k){const close=cam.d*userZoom<30;ctx.textAlign='center';[0,1].forEach(pass=>CITIES.forEach(c=>(c.cit||[]).forEach(q=>{const sel=!!pick&&pick.q===q;if(sel!==!!pass||(!sel&&!close)||q.slot>=c.vis)return;
+  const s=proj(c.x+c.sx[q.slot],GY+c.psc*q.look.tall*1.0+0.12,c.z+c.sz[q.slot],W,H);if(!s||s[0]<-200||s[0]>W+200)return;const kk=k*(sel?1.5:1),t='@'+q.id;
+  ctx.font='700 '+24*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk,h=38*kk;ctx.fillStyle=sel?'#ffcd46':'rgba(10,24,38,.82)';rr(ctx,s[0]-w/2,s[1]-h,w,h,h/2);ctx.fill();
+  ctx.fillStyle=sel?'#0e1a3a':'#fff';ctx.fillText(t,s[0],s[1]-h/2+8.5*kk)})))}
+function findCit(raw){const id=normId(raw),say=document.getElementById('say');if(!id)return;say.style.display='block';say.textContent='';
+  const add=(t,b)=>{const e=document.createElement(b?'b':'span');e.textContent=t;say.appendChild(e)};
+  for(const c of CITIES){const q=(c.cit||[]).find(x=>x.id===id);if(!q)continue;
+    if(q.slot>=figTotal(c)){add('@'+q.id,1);add(' 님은 등록됐어요. '+c.name+' 국민 수가 등록 번호('+(q.slot+1)+'번)보다 적어서, 국민이 더 오면 나타나요.');pick=null;return}
+    pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;add(c.name+' '+(q.slot+1)+'번째 등록 국민',1);add(' · 노란 이름표가 '+'@'+q.id+' 님이에요');return}
+  pick=null;add('아직 등록되지 않은 아이디예요. ');add("영상 댓글에 '국민 등록'",1);add('이라고 쓰면 내 캐릭터가 생겨요.')}
+function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
+  if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
+
 /* ---------- 한 장 그리기 ---------- */
 let W=0,H=0,manual=false,last=performance.now(),uiT=0,ticks=0;const octx=out.getContext('2d'),uctx=ui.getContext('2d');
 function resize(){if(REC){W=1080;H=1920;renderer.setPixelRatio(1);renderer.setSize(W,H,false)}
@@ -297,10 +353,10 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000);last=t;now+=dt;
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);ships(c);houses(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
       const f=1+Math.sin(now*9+c.k)*0.12;c.flame.scale.set(1,f,1);c.flame2.scale.set(1,2-f,1);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
   if(!REC||!manual)setShot(shotName,now-shotT0,false);
-  camApply(dt);renderer.render(scene,camera);
+  citRing();camApply(dt);renderer.render(scene,camera);
   if(REC){octx.setTransform(1,0,0,1,0,0);octx.drawImage(gl,0,0,1080,1920);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
     if(window.kingdomRec.overlay)window.kingdomRec.overlay(octx,1080,1920)}
-  else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,Math.max(0.42,Math.min(0.8,W/1300)))}
+  else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
   if(!manual)requestAnimationFrame(frame)}
 
 /* ---------- 직업: 그날 직업 댓글 중 좋아요 1등을 한 사람이 그 직업을 갖는다 ----------
@@ -464,7 +520,7 @@ window.kingdomRec={is3d:true,day:null,overlay:null,canvas:out,cities:CITIES,_t:0
   clearPreview:i=>{const c=CITIES[i];c.extra=0;c.arr=null;c.vis=figTotal(c);c.Rc=0;layout(c,c.vis)},
   hold:(i,n)=>{const c=CITIES[i];c.arr=null;c.vis=Math.min(n!=null?n:c.prev,figTotal(c));return figTotal(c)-c.vis},
   holdEvent:i=>{const c=CITIES[i];c.evHold=true;c.fire.visible=false},showEvent:i=>{const c=CITIES[i];c.evHold=false;c.evT=now;c.fire.visible=c.tech>=1},
-  setJobs:list=>{JOBLIST=list;recompute()},
+  setJobs:list=>{JOBLIST=list;recompute()},lookOf,setCitizens:d=>applyCitizens(d),
   prepScene:(i,kind)=>prepScene(CITIES[i],kind),scene:(i,kind,ph,v)=>{const c=CITIES[i],s=c.scns&&c.scns[kind];if(s)SCN[kind].upd(c,s,ph,v)},useScene:(i,kind)=>{const c=CITIES[i];if(c.scns&&c.scns[kind])c.scn=c.scns[kind]},
   arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)}};
 if(!REC){let drag=null;
@@ -472,9 +528,11 @@ if(!REC){let drag=null;
   gl.addEventListener('pointermove',e=>{if(!drag)return;userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
   gl.addEventListener('pointerup',()=>drag=null);
   gl.addEventListener('wheel',e=>{e.preventDefault();userZoom=Math.max(0.15,Math.min(1.6,userZoom*(e.deltaY>0?1.1:0.9)))},{passive:false});
-  addEventListener('keydown',e=>{const n=['all','yt','tt','ig'][+e.key];if(n&&e.key>='0'&&e.key<='3'){shotName=n;shotT0=now;userYaw=userPitch=0;userZoom=1}});
+  document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
+  document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z)userZoom=Math.max(0.15,Math.min(1.6,userZoom*z));else{pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;document.getElementById('say').style.display='none'}}));
+  addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const n=['all','yt','tt','ig'][+e.key];if(n&&e.key>='0'&&e.key<='3'){pick=null;shotName=n;shotT0=now;userYaw=userPitch=0;userZoom=1}});
   addEventListener('resize',resize)}
-resize();setShot('all',0,true);loadWorld(true);requestAnimationFrame(frame);
+resize();setShot('all',0,true);loadWorld(true);loadCitizens();requestAnimationFrame(frame);
 })();
 </script>
 </body>

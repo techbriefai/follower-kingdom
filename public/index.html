@@ -37,6 +37,8 @@ canvas.zoomed.drag{cursor:grabbing}
 /* 촬영 화면(#rec): 세로 9:16, 지도만 */
 .rec body{background:#000;overflow:hidden}
 .rec .wrap{padding:0;max-width:none;margin:0}
+.mine{display:block;margin:8px 0;padding:11px 14px;border-radius:12px;background:#0e1a3a;color:#ffcd46;font-weight:700;text-align:center;text-decoration:none}
+.rec .mine{display:none!important}
 .rec header,.rec .cities,.rec .log,.rec .note,.rec .tools,.rec .demo{display:none!important}
 .rec .stage{border:0;border-radius:0;height:100vh;aspect-ratio:9/16;margin:0 auto}
 .rec canvas{width:100%;height:100%}
@@ -83,6 +85,7 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
       <span>세 나라 인구 <span class="tot" id="total">0</span>명</span>
     </div>
   </header>
+  <a class="mine" href="map3d.html">내 국민 찾기 · 3D 지도에서 내 캐릭터 보기 ▶</a>
   <div class="demo" id="demo" hidden>시연용 숫자입니다. 실제 나라는 주소 끝의 #demo 를 지우면 보입니다.</div>
 
   <div class="stage" id="stage">
