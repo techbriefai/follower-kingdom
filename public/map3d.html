@@ -591,9 +591,17 @@ window.kingdomRec={_dbg:()=>({camera,scene,W,H,cam,camT,shotName,userZoom,userYa
   prepScene:(i,kind)=>prepScene(CITIES[i],kind),scene:(i,kind,ph,v)=>{const c=CITIES[i],s=c.scns&&c.scns[kind];if(s)SCN[kind].upd(c,s,ph,v)},useScene:(i,kind)=>{const c=CITIES[i];if(c.scns&&c.scns[kind])c.scn=c.scns[kind]},
   arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)}};
 if(!REC){let drag=null;
-  gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};gl.setPointerCapture(e.pointerId)});
+  let tap=null;
+  gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};tap={x:e.clientX,y:e.clientY,t:performance.now()};gl.setPointerCapture(e.pointerId)});
   gl.addEventListener('pointermove',e=>{if(!drag)return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
-  gl.addEventListener('pointerup',()=>drag=null);
+  gl.addEventListener('pointerup',e=>{drag=null;if(!tap||walk||!ready)return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),dt=performance.now()-tap.t;tap=null;if(moved>10||dt>600)return;
+    const c=cityAt(e.clientX,e.clientY);if(c)enterWalk(c)});
+  // 위에서 보는 화면에서 섬이나 이름표를 누르면 그 나라로 들어간다
+  function cityAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;
+    for(const c of CITIES){const q=proj(c.x,GY+(cam.d*userZoom<230?12.5:15),c.z,r.width,r.height);if(q&&Math.abs(x-q[0])<Math.max(70,r.width*0.2)&&Math.abs(y-q[1])<44)return c} // 이름표
+    const v=new T3.Vector3(x/r.width*2-1,1-y/r.height*2,0.5).unproject(camera).sub(camera.position);if(v.y>=-1e-6)return null;
+    const t=(GY-camera.position.y)/v.y,gx=camera.position.x+v.x*t,gz=camera.position.z+v.z*t;let best=null,bd=1.25;
+    for(const c of CITIES){const d=Math.hypot((gx-c.x)/RX,(gz-c.z)/RZ);if(d<bd){bd=d;best=c}}return best}
   gl.addEventListener('wheel',e=>{e.preventDefault();userZoom=Math.max(0.15,Math.min(1.6,userZoom*(e.deltaY>0?1.1:0.9)))},{passive:false});
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z)userZoom=Math.max(0.15,Math.min(1.6,userZoom*z));else goAll()}));
@@ -611,6 +619,6 @@ resize();setShot('all',0,true);loadWorld(true);loadCitizens();requestAnimationFr
 })();
 </script>
 <script src="bgm.js"></script>
-<script>if(/^test\./.test(location.hostname)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;top:8px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
+<script>if(/^test\./.test(location.hostname)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
 </body>
 </html>
