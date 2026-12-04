@@ -86,7 +86,7 @@ function popAt(c,T){let p=0;for(const h of HIST){if(h.t<=T)p=h[c.id];else break}
 function devAt(c,T){let d=0;for(const s of c.segs){if(s.a>T)break;d=Math.max(0,d+s.jump);d+=s.rate*(Math.min(T,s.b)-s.a)}return d}
 let JOBLIST=[];
 function setWorld(w){
-  JOBLIST=(w.jobs||[]).map(j=>({t:Date.parse(j.t),to:j.to,job:j.job||'',user:j.user||''})).filter(j=>isFinite(j.t)&&j.job);
+  JOBLIST=(w.jobs||[]).map(j=>({t:Date.parse(j.t),to:j.to,job:j.job||'',user:j.user||'',out:!!j.out})).filter(j=>isFinite(j.t)&&j.job).sort((a,b)=>a.t-b.t); // out:true 는 탄핵(그 자리를 비운다)
   EVENTS=(w.events||[]).map(e=>({t:Date.parse(e.t),to:e.to||'all',type:e.type||'news',text:e.text||'',name:e.name||'기념 건물',mark:e.mark||'',label:e.label||'',
     boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
   HIST=(w.history||[]).map(h=>({t:Date.parse(h.t),yt:+h.yt||0,tt:+h.tt||0,ig:+h.ig||0})).filter(h=>isFinite(h.t)).sort((a,b)=>a.t-b.t);
@@ -532,10 +532,11 @@ function hashStr(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.char
 function normId(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase()}
 function lookOf(id){const h=hashStr(normId(id)),r=n=>h01(h&0xffff,h>>>16,n),of=(a,n)=>a[Math.floor(r(n)*a.length)];
   return {shirt:of(CSHIRT,1),skin:of(SKIN,2),hair:of(CHAIR,3),pants:of(PANTS,4),hat:Math.floor(r(5)*5),hatc:of(CSHIRT,6),tall:0.9+r(7)*0.24}}
+const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수령/; // 우두머리 자리는 스스로 고르지 못한다. 좋아요 1등 댓글로만 된다(world.json jobs)
 function applyCitizens(data){CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>({id:normId(e&&e.id||e),slot:i,job:e&&e.job||''})).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>({id:normId(e&&e.id||e),slot:i,job:e&&e.job&&!LEAD.test(e.job)?e.job:''})).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
   c.cit.forEach(q=>{const L=q.look=lookOf(q.id),i=q.slot;c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
@@ -604,7 +605,7 @@ function drawCit(ctx,W,H,k){const close=false; // 이름표는 누른(찾은) �
   ctx.font='700 '+24*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk,h=38*kk;ctx.fillStyle=sel?'#ffcd46':'rgba(10,24,38,.82)';rr(ctx,s[0]-w/2,s[1]-h,w,h,h/2);ctx.fill();
   ctx.fillStyle=sel?'#0e1a3a':'#fff';ctx.fillText(t,s[0],s[1]-h/2+8.5*kk)})))}
 // 사람 정보 카드: 누구인지, 지금 뭘 하는지, 직업이 뭔지. 사람을 누르거나 아이디로 찾으면 뜬다
-function jobOf(c,q){if(!q.id)return '';const T=Date.now();let j=q.job||'';JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T&&normId(x.user)===q.id)j=x.job});return j}
+function jobOf(c,q){if(!q.id)return '';const T=Date.now(),last={};JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T)last[x.job]=x});let j=q.job||'';for(const k in last)if(!last[k].out&&normId(last[k].user)===q.id)j=k;return j} // 같은 자리는 가장 나중에 된 사람, 탄핵되면 빈다
 function actOf(q,c){return q.say?q.say:q.a&&q.s?ACTS[q.s.act]:c&&c.atF&&c.atF[q.slot]&&!q.a?'불을 쬐는 중':q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
@@ -683,7 +684,7 @@ function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.ma
 /* ---------- 직업: 그날 직업 댓글 중 좋아요 1등을 한 사람이 그 직업을 갖는다 ----------
    모자: crown 왕관, feather 깃털 머리띠, cap 모자, straw 밀짚모자, helmet 투구. tool: spear 창 */
 const JOBS={'사냥꾼':{hat:'feather',tool:'spear'},'족장':{hat:'feather'},'촌장':{hat:'straw'},'농부':{hat:'straw'},'장군':{hat:'helmet',tool:'spear'},'기사':{hat:'helmet'},
-  '국왕':{hat:'crown'},'여왕':{hat:'crown'},'황제':{hat:'crown'},'경찰':{hat:'cap'},'대통령':{hat:'cap'}};
+  '국왕':{hat:'crown'},'왕':{hat:'crown'},'시장':{hat:'cap'},'여왕':{hat:'crown'},'황제':{hat:'crown'},'경찰':{hat:'cap'},'대통령':{hat:'cap'}};
 function dressJob(a,job){const J=JOBS[job]||{},add=(geo,col,o)=>{const m=new T3.Mesh(geo,std(col,Object.assign({flatShading:false},o||{})));m.castShadow=true;a.g.add(m);return m};
   if(J.hat==='crown'){add(new T3.CylinderGeometry(0.135,0.15,0.08,10).translate(0,0.87,0),0xffc93c,{metalness:0.4,roughness:0.4});for(let i=0;i<5;i++){const t=i/5*6.283;add(new T3.ConeGeometry(0.035,0.1,5).translate(Math.cos(t)*0.125,0.95,Math.sin(t)*0.125),0xffc93c,{metalness:0.4,roughness:0.4})}}
   else if(J.hat==='feather'){add(new T3.CylinderGeometry(0.157,0.157,0.045,12).translate(0,0.79,0),0x8a5a33);add(new T3.ConeGeometry(0.05,0.3,5).rotateX(-0.35).translate(0,0.95,-0.14),0xe5484d);add(new T3.ConeGeometry(0.04,0.24,5).rotateX(-0.35).rotateZ(0.3).translate(-0.07,0.92,-0.13),0xf4d35e)}
@@ -692,10 +693,10 @@ function dressJob(a,job){const J=JOBS[job]||{},add=(geo,col,o)=>{const m=new T3.
   else if(J.hat==='cap'){add(new T3.CylinderGeometry(0.15,0.158,0.09,12).translate(0,0.86,0),0x1f3a6e);add(new T3.BoxGeometry(0.22,0.02,0.12).translate(0,0.83,0.17),0x152a52);add(new T3.SphereGeometry(0.025,6,5).translate(0,0.87,0.155),0xffc93c)}
   else add(new T3.OctahedronGeometry(0.07).translate(0,1.0,0),0xffc93c);
   if(J.tool==='spear'){add(new T3.CylinderGeometry(0.014,0.014,1.15,5).translate(0.23,0.5,0.04),0x7a5236);add(new T3.ConeGeometry(0.035,0.13,5).translate(0.23,1.13,0.04),0x9aa3a8)}}
-function jobFigures(c){const T=Date.now(),list=JOBLIST.filter(j=>j.to===c.id&&j.t<=T),key=list.map(j=>j.job+j.user).join('|')+'/'+c.psc;if(key===c.jobKey)return;c.jobKey=key;
+function jobFigures(c){const T=Date.now(),list=JOBLIST.filter(j=>j.to===c.id&&j.t<=T),key=list.map(j=>j.job+j.user+(j.out?'x':'')).join('|')+'/'+c.psc;if(key===c.jobKey)return;c.jobKey=key;
   if(c.jobG)c.g.remove(c.jobG);c.jobG=new T3.Group();c.g.add(c.jobG);c.jobs=[];
   const last={};list.forEach(j=>last[j.job]=j); // 같은 직업은 가장 나중에 된 사람
-  Object.values(last).slice(-6).forEach((j,i)=>{const an=0.9+i*1.05,x=-0.55+Math.cos(an)*1.35,z=-0.35+Math.sin(an)*1.35,sc=c.psc*1.25,a=mkActor(sc,c.color,SKIN[i%SKIN.length],HAIR[(i*2)%HAIR.length],PANTS[i%PANTS.length]);
+  Object.values(last).filter(j=>!j.out).slice(-6).forEach((j,i)=>{const an=0.9+i*1.05,x=-0.55+Math.cos(an)*1.35,z=-0.35+Math.sin(an)*1.35,sc=c.psc*1.25,a=mkActor(sc,c.color,SKIN[i%SKIN.length],HAIR[(i*2)%HAIR.length],PANTS[i%PANTS.length]);
     const ph=sc*0.8,ped=new T3.Mesh(new T3.CylinderGeometry(0.3*sc,0.36*sc,ph,10).translate(0,ph/2,0),std(0xb9b2a3));ped.position.set(x,GY,z);ped.castShadow=true;c.jobG.add(ped); // 군중 위로 보이게 돌 단 위에 선다
     dressJob(a,j.job);aPose(a,x,z,Math.atan2(x+0.55,z+0.35),{y:ph});c.jobG.add(a.g);c.jobs.push({x,z,h:ph+sc*1.0,job:j.job,user:j.user})})}
 
