@@ -509,11 +509,11 @@ function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.de
 function prevPop(c,T){const target=popAt(c,T);for(let i=HIST.length-1;i>=0;i--){const d=HIST[i][c.id]-(i?HIST[i-1][c.id]:0);
   if(d!==0){if(d>0&&HIST[i].t<=T&&T-HIST[i].t<DAY)return target-d;break}}return target}
 // 새 국민이 배로 들어오는 장면은 숫자가 바뀐 뒤 처음 열 때 한 번만 보여 준다. 새로고침할 때마다 줄었다가 다시 들어오면 안 된다(사용자)
-function applyWorld(first){const T=Date.now();recompute();let seenKey='',newKey=String(HIST.length?HIST[HIST.length-1].t:0);if(first&&!REC){try{seenKey=localStorage.getItem('fk_arrived')||'';localStorage.setItem('fk_arrived',newKey)}catch(e){}}
+// 페이지를 처음 열면 국민은 이미 다 서 있다. 배로 들어오는 장면은 보여 주지 않는다(사용자: "페이지 처음 들어가면 인원이 들어가는거는 표현하지말라니까").
+// 입장 장면은 영상(#rec)에서만 대본으로 쓰고, 페이지를 열어 둔 채 숫자가 새로 늘 때만 그 차이만큼 들어온다
+function applyWorld(first){const T=Date.now();recompute();
   CITIES.forEach(c=>{const f=figTotal(c);
-  if(first){c.prev=Math.min(CAP,prevPop(c,T));layout(c,f);
-    if(REC||!seenKey||seenKey===newKey)c.vis=f;else{ // 입장 장면은 전에 와 본 사람에게, 숫자가 바뀐 뒤 처음 한 번만. 기억이 없으면(처음 왔거나 브라우저가 기억을 지움) 바로 다 서 있는다
-     c.vis=c.prev;if(f>c.prev)startArrive(c,f,Math.min(7,1.5+(f-c.prev)/150))}}
+  if(first){c.prev=Math.min(CAP,prevPop(c,T));layout(c,f);c.vis=f;c.arr=null}
   else if(f>c.fig)startArrive(c,f,Math.min(7,1.5+(f-c.fig)/150));
   else if(f<c.fig){c.arr=null;c.vis=f;layout(c,f)}})}
 let lastRaw=null,ready=false;
