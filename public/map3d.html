@@ -401,9 +401,19 @@ function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json
    왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
 let walk=null;const joy={x:0,y:0},keys={},_wp=new T3.Vector3(),_wq=new T3.Quaternion(),_wq2=new T3.Quaternion(),warpEl=document.getElementById('warp');
 function navMark(n){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}
-function enterWalk(c){const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;walk={c,x:0,z:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick=null;userZoom=1;joy.x=joy.y=0;
+function enterWalk(c){const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;outT=null;walk={c,x:0,z:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick=null;userZoom=1;joy.x=joy.y=0;
   document.body.classList.add('walk');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
-function exitWalk(){if(!walk)return;walk=null;warpEl.style.opacity=0;joy.x=joy.y=0;document.body.classList.remove('walk');if(camera.near!==1){camera.near=1;camera.updateProjectionMatrix()}}
+let outT=null;
+function exitWalk(){if(!walk)return;outT={c:walk.c,t0:now,pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov};walk=null;warpEl.style.opacity=0;joy.x=joy.y=0;document.body.classList.remove('walk')}
+// 나올 때: 들어갈 때의 거꾸로. 섬을 바라보며 빠르게 솟구쳤다가 위에서 보는 자리로 천천히 멈춘다
+function outApply(dt){const o=outT,u=Math.min(1,(now-o.t0)/1.25),sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+  Object.assign(cam,camT);camApply(dt);if(u>=1){outT=null;warpEl.style.opacity=0;if(camera.near!==1){camera.near=1;camera.updateProjectionMatrix()}return}
+  const e=u*u*u*(u*(6*u-15)+10),k=1-Math.pow(1-e,1.6),c=o.c;_wp.copy(camera.position);_wq.copy(camera.quaternion);
+  camera.position.lerpVectors(o.pos,_wp,k);camera.lookAt(c.x,GY+1,c.z);_wq2.copy(camera.quaternion);
+  camera.quaternion.copy(o.q).slerp(_wq2,sm(u/0.28)).slerp(_wq,sm((u-0.7)/0.3));
+  const fov=o.fov+(cam.fov-o.fov)*sm(u/0.5)+10*Math.sin(Math.PI*sm(u/0.45)),near=k<0.1?0.08:1;
+  if(Math.abs(camera.fov-fov)>0.01||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}
+  warpEl.style.opacity=(0.85*Math.pow(Math.sin(Math.PI*Math.pow(1-u,2.2)),2)).toFixed(3)}
 function walkApply(dt){const w=walk,c=w.c,sc=Math.max(0.7,c.psc||1),u=w.from?Math.min(1,(now-w.t0)/1.25):1; // u<1: 섬으로 빨려 들어가는 중
   let mx=u<1?0:joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=u<1?0:-joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l>0.1&&!w.moved){w.moved=1;document.getElementById('hint').style.display='none'}
   const sp=3.4*sc*dt,fx=Math.sin(w.yaw),fz=Math.cos(w.yaw);w.x+=(fx*my-fz*mx)*sp;w.z+=(fz*my+fx*mx)*sp;
@@ -430,7 +440,7 @@ function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.ma
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);ships(c);houses(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
       const f=1+Math.sin(now*9+c.k)*0.12;c.flame.scale.set(1,f,1);c.flame2.scale.set(1,2-f,1);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
   if(!REC||!manual)setShot(shotName,now-shotT0,false);
-  citRing();if(walk)walkApply(dt);else camApply(dt);renderer.render(scene,camera);
+  citRing();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);renderer.render(scene,camera);
   if(REC){octx.setTransform(1,0,0,1,0,0);octx.drawImage(gl,0,0,1080,1920);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
     if(window.kingdomRec.overlay)window.kingdomRec.overlay(octx,1080,1920)}
   else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
