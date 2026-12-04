@@ -39,6 +39,8 @@ body.rec #warp{display:none}
 #zoom button{width:46px;height:46px;padding:0;font-size:18px}
 #zoom a{font:700 13px "Noto Sans KR",sans-serif;background:#fff;color:#0e1a3a;border-radius:12px;text-align:center;padding:9px 0;text-decoration:none}
 @media(max-width:700px){#tip{display:none}}
+/* 첫 화면에 끼워 넣는 모습(?embed): 지도만 보이고 단추는 없다 */
+body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb #stick,body.emb #hint,body.emb #warp{display:none!important}
 </style>
 </head>
 <body>
@@ -53,7 +55,7 @@ body.rec #warp{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script>
 (function(){
-const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0;
+const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
 if(REC)document.body.classList.add('rec');
 /* 섬 자리: 가로 x, 앞뒤 z. 위쪽이 y */
 const CITIES=[
@@ -355,6 +357,7 @@ function fx(c,T){if(c.evHold){c.fx.visible=false;return}const act=evActive(c,T)[
 /* ---------- 카메라 ---------- */
 const cam={tx:0,ty:0,tz:10,d:340,p:0.9,yaw:0,fov:32},camT=Object.assign({},cam);let shotName='all',shotT0=0,userYaw=0,userPitch=0,userZoom=1;
 function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),port=camera.aspect<1;
+  if(EMB){const E=[45,45,9,1.0],d=Math.max(E[0]/Math.tan(hf),E[1]/Math.tan(FOV/2));return {tx:0,ty:0,tz:E[2],d,p:E[3],yaw:0,fov:32}} // 첫 화면에 끼운 모습: 세 섬이 칸에 꽉 차게
   if(!name||name==='all'){const d=Math.max(56/Math.tan(hf),70/Math.tan(FOV/2));return {tx:0,ty:0,tz:port?16:8,d:d*(1-0.004*t),p:0.9,yaw:0,fov:32}}
   if(name==='cit'&&pick){const c=pick.c,P=citPos(c,pick.q);return {tx:c.x+P[0],ty:GY+0.5*c.psc,tz:c.z+P[1],d:Math.max(5.5,9*c.psc),p:0.42,yaw:0.4+0.05*t,fov:40}}
   const kind=name.split('_')[1]||'',c=CITIES.find(x=>x.id===name.split('_')[0])||CITIES[0],d0=Math.max(23.5/Math.tan(hf),30/Math.tan(FOV/2));
@@ -511,7 +514,8 @@ function findCit(raw){const id=normId(raw),say=document.getElementById('say');if
     exitWalk();navMark('');pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;showCard(c,q);return}
   pick=null;add('아직 등록되지 않은 아이디예요. ');add("영상 댓글에 '국민 등록'",1);add('이라고 쓰면 내 캐릭터가 생겨요.')}
 function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
-  if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
+  if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
+  const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
    왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
@@ -556,11 +560,11 @@ function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.ma
   if(ready){uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false)}
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<7;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
       const f=1+Math.sin(now*9+c.k)*0.12;c.flame.scale.set(1,f,1);c.flame2.scale.set(1,2-f,1);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
-  if(!REC||!manual)setShot(shotName,now-shotT0,false);
+  if(!REC||!manual)setShot(shotName,EMB?0:now-shotT0,false);
   citRing();cardTick();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);renderer.render(scene,camera);
   if(REC){octx.setTransform(1,0,0,1,0,0);octx.drawImage(gl,0,0,1080,1920);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
     if(window.kingdomRec.overlay)window.kingdomRec.overlay(octx,1080,1920)}
-  else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
+  else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
   if(!manual)requestAnimationFrame(frame)}
 
 /* ---------- 직업: 그날 직업 댓글 중 좋아요 1등을 한 사람이 그 직업을 갖는다 ----------
@@ -740,6 +744,7 @@ if(!REC){let drag=null;
     const v=new T3.Vector3(x/r.width*2-1,1-y/r.height*2,0.5).unproject(camera).sub(camera.position);if(v.y>=-1e-6)return null;
     const t=(GY-camera.position.y)/v.y,gx=camera.position.x+v.x*t,gz=camera.position.z+v.z*t;let best=null,bd=1.25;
     for(const c of CITIES){const d=Math.hypot((gx-c.x)/RX,(gz-c.z)/RZ);if(d<bd){bd=d;best=c}}return best}
+  window.kingdomAt=(px,py)=>{const c=ready?cityAt(px,py):null;return c?c.id:null}; // 첫 화면이 어느 섬을 눌렀는지 물어볼 때 쓴다
   gl.addEventListener('wheel',e=>{e.preventDefault();userZoom=Math.max(0.15,Math.min(1.6,userZoom*(e.deltaY>0?1.1:0.9)))},{passive:false});
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z)userZoom=Math.max(0.15,Math.min(1.6,userZoom*z));else goAll()}));
@@ -760,6 +765,6 @@ resize();setShot('all',0,true);loadWorld(true);loadCitizens();requestAnimationFr
 })();
 </script>
 <script src="bgm.js"></script>
-<script>if(/^test\./.test(location.hostname)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
+<script>if(/^test\./.test(location.hostname)&&!/[?&]embed/.test(location.search)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
 </body>
 </html>

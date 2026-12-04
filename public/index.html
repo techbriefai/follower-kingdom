@@ -30,6 +30,12 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spa
 .demo{background:var(--gold);color:#1b1500;border-radius:8px;padding:6px 10px;font-weight:700}
 .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a3a5c}
 canvas{display:block;width:100%;height:auto;touch-action:pan-y}
+/* 첫 화면 지도는 3D 지도를 그대로 끼워 넣는다. 누르면 그 나라의 3D 지도로 간다 */
+.stage iframe{display:block;width:100%;aspect-ratio:1000/780;border:0;pointer-events:none;background:#a9dcf3}
+.stage .hit{position:absolute;inset:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.use3d #cv,.use3d #zin,.use3d #zout,.use3d #zall{display:none}
+.use3d .stage .tools{top:auto;bottom:10px}
+@media(max-width:700px){.stage iframe{aspect-ratio:1/1}}
 canvas.zoomed{cursor:grab;touch-action:none}
 canvas.zoomed.drag{cursor:grabbing}
 .city{cursor:pointer}
@@ -241,7 +247,7 @@ function arrivePeople(c,n,dur){if(n<=0)return;const k=Math.min(n,2000);let left=
 function applyWorld(first){
   const T=Date.now();
   /* 입장 장면은 숫자가 바뀐 뒤 처음 열 때 한 번만 */
-  let seen=false;if(first&&!REC&&!DEMO&&!SIM){try{const k=String(HIST.length?HIST[HIST.length-1].t:0);seen=localStorage.getItem('fk_arrived')===k;localStorage.setItem('fk_arrived',k)}catch(e){}}
+  let seen=false;if(USE3D)seen=true;else if(first&&!REC&&!DEMO&&!SIM){try{const k=String(HIST.length?HIST[HIST.length-1].t:0);seen=localStorage.getItem('fk_arrived')===k;localStorage.setItem('fk_arrived',k)}catch(e){}}
   CITIES.forEach(c=>{const target=popAt(c,T);
     if(first){let prev=target;
       if(!seen)for(let i=HIST.length-1;i>=0;i--){const d=HIST[i][c.id]-(i?HIST[i-1][c.id]:0);
@@ -261,6 +267,8 @@ function demoWorld(){const n=Date.now(),d=k=>new Date(n-k*DAY).toISOString();
       {t:d(1.2),to:'ig',type:'build',name:'고양이 동상',text:'베스트 댓글로 뽑힌 건물'},
       {t:d(0.6),to:'yt',type:'build',name:'거대 팝콘 가게'}]}}
 const REC=location.hash.indexOf('#rec')===0,SIM=location.hash==='#sim';const DEMO=location.hash==='#demo'||location.hash==='#rec-demo';
+const USE3D=!REC&&!SIM&&!DEMO; // 보통 때는 평면 그림 대신 3D 지도를 보여 준다(촬영·시연 화면은 예전 평면 그림 그대로)
+
 if(REC)document.documentElement.classList.add('rec');
 let lastRaw='';
 function loadWorld(first){
@@ -322,7 +330,12 @@ function renderDiary(){const c=CITIES[viewCity],today=Math.max(0,dayOf(Date.now(
     :'<li><span>'+(popAt(c,Math.min(Date.now(),DAY0+(n+1)*DAY-1))>0?'아직 조용한 하루입니다':'이날은 아직 국민이 없었습니다')+'</span></li>';
 }
 const stage=document.getElementById('stage');
-document.getElementById('full').addEventListener('click',()=>{
+if(USE3D){document.documentElement.classList.add('use3d');const f=document.createElement('iframe');f.src='map3d.html?embed=1';f.title='세 나라의 섬 지도';f.setAttribute('tabindex','-1');
+  const hit=document.createElement('div');hit.className='hit';hit.setAttribute('role','link');hit.setAttribute('aria-label','3D 지도 열기');
+  hit.addEventListener('click',e=>{let id=null;try{const r=hit.getBoundingClientRect();id=f.contentWindow.kingdomAt(e.clientX-r.left,e.clientY-r.top)}catch(x){}location.href='map3d.html'+(id?'?go='+id:'')});
+  stage.insertBefore(hit,stage.firstChild);stage.insertBefore(f,hit);
+  const fb=document.getElementById('full');fb.textContent='3D로 보기';fb.title='3D 지도 열기'}
+document.getElementById('full').addEventListener('click',()=>{if(USE3D){location.href='map3d.html';return}
   try{if(document.fullscreenElement)document.exitFullscreen();else{const p=stage.requestFullscreen&&stage.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}}catch(e){}});
 
 /* ---------- 지형 ---------- */
@@ -559,6 +572,7 @@ let last=performance.now(),uiT=0,ticks=0,ready=false;
 function frame(t){
   const dt=Math.min(0.05,(t-last)/1000);last=t;now+=dt;
   if(ready){uiT-=dt;if(uiT<=0){uiT=1;recompute();updateUI();ticks++;if(ticks%60===0)renderDiary();if(ticks%300===0)loadWorld(false)}}
+  if(USE3D){if(!manual)requestAnimationFrame(frame);return} // 지도는 끼워 넣은 3D 화면이 그린다
   for(let i=travellers.length-1;i>=0;i--){const p=travellers[i];if(p.delay>0){p.delay-=dt;continue}
     const dx=p.c.x-p.x,dy=p.c.y-p.y,d=Math.hypot(dx,dy);
     if(d<cityR(p.c)*0.5+8){travellers.splice(i,1);p.c.vis+=p.share;p.c.pending-=p.share;
