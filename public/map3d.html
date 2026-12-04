@@ -313,9 +313,11 @@ function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.de
   c.level=(c.pop>0||c.dev>0)?levelOf(CITY_ERAS,c.dev):0;c.era=levelOf(NATION_ERAS,c.dev);if(!c.scn)c.fire.visible=c.tech>=1&&!c.evHold;buildModels(c);jobFigures(c)})}
 function prevPop(c,T){const target=popAt(c,T);for(let i=HIST.length-1;i>=0;i--){const d=HIST[i][c.id]-(i?HIST[i-1][c.id]:0);
   if(d!==0){if(d>0&&HIST[i].t<=T&&T-HIST[i].t<DAY)return target-d;break}}return target}
-function applyWorld(first){const T=Date.now();recompute();CITIES.forEach(c=>{const f=figTotal(c);
+// 새 국민이 배로 들어오는 장면은 숫자가 바뀐 뒤 처음 열 때 한 번만 보여 준다. 새로고침할 때마다 줄었다가 다시 들어오면 안 된다(사용자)
+function applyWorld(first){const T=Date.now();recompute();let seenKey='',newKey=String(HIST.length?HIST[HIST.length-1].t:0);if(first&&!REC){try{seenKey=localStorage.getItem('fk_arrived')||'';localStorage.setItem('fk_arrived',newKey)}catch(e){}}
+  CITIES.forEach(c=>{const f=figTotal(c);
   if(first){c.prev=Math.min(CAP,prevPop(c,T));layout(c,f);
-    if(REC)c.vis=f;else{c.vis=c.prev;if(f>c.prev)startArrive(c,f,Math.min(7,1.5+(f-c.prev)/150))}}
+    if(REC||seenKey===newKey)c.vis=f;else{c.vis=c.prev;if(f>c.prev)startArrive(c,f,Math.min(7,1.5+(f-c.prev)/150))}}
   else if(f>c.fig)startArrive(c,f,Math.min(7,1.5+(f-c.fig)/150));
   else if(f<c.fig){c.arr=null;c.vis=f;layout(c,f)}})}
 let lastRaw=null,ready=false;
