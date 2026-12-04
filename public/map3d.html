@@ -254,7 +254,7 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;
       else{ax=x+(h01(c.k,i,300+n-1)-0.5)*2*R;az=z+(h01(c.k,i,700+n-1)-0.5)*2*R;bx=x+(h01(c.k,i,300+n)-0.5)*2*R;bz=z+(h01(c.k,i,700+n)-0.5)*2*R}
       const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),tw=Math.min(T*0.75,d/(1.05*sc)),u=tw>0?(tt-n)*T/tw:1,g=c.wt0!=null&&i>=c.wn0?Math.min(1,(now-c.wt0)/3):1;
       let px,pz;if(u<1){px=ax+dx*u;pz=az+dz*u;w=u*d*5.5/sc+0.001}else{px=bx;pz=bz}
-      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
+      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;if(c.ox){x+=c.ox[i];z+=c.oz[i]}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
     else y=GY+Math.abs(Math.sin(now*2.2+ry*3))*0.06*sc;
     sy*=c.tall[i];
     const cs=Math.cos(ry)*sc,sn=Math.sin(ry)*sc,o=i*16;
@@ -384,7 +384,25 @@ function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>
   else if(act==='fish')aPose(a,x,z,S.face,{y:S.y1,rx:-1.15+0.06*Math.sin(u*1.7),lx:-0.2});
   else if(act==='wave')aPose(a,x,z,S.face,{rx:0,rz:2.55+0.32*Math.sin(u*9)});
   else if(act==='dance')aPose(a,x,z,S.face+u*3.2,{y:Math.abs(Math.sin(u*6))*0.16*a.sc,rx:-2.7,lx:-2.7,rz:0.35,lz:-0.35});
-  else aPose(a,x,z,S.face,{kneel:true,y:-0.2*a.sc})})}
+  else aPose(a,x,z,S.face,{kneel:true,y:-0.2*a.sc});
+  a.g.position.x+=q.ox||0;a.g.position.z+=q.oz||0})}
+/* 사람끼리 겹치지 않게: 몸이 닿을 만큼 가까운 두 사람을 서로 반대쪽으로 밀어낸다. 밀린 거리는 천천히 제자리로 돌아온다.
+   군중, 등록 국민, 걸어서 보는 나(1인칭)까지 함께 본다. 영상 뽑을 때(REC)는 쓰지 않는다 */
+const SPN=CAP+MAXACT+2,SG=new Int32Array(65536).fill(-1),SN=new Int32Array(SPN),SC=new Int32Array(SPN),SI=new Int32Array(SPN),SX=new Float32Array(SPN),SZ=new Float32Array(SPN);
+function separate(c,dt){if(REC||window.__nosep||!c.parts)return;const ox=c.ox||(c.ox=new Float32Array(CAP)),oz=c.oz||(c.oz=new Float32Array(CAP));
+  const D=0.38*c.psc,D2=D*D,inv=1/D,m=c.arrM,a=c.arr,n0=Math.min(c.parts[0].count,a?a.n0:CAP),k=Math.exp(-dt*0.7),cit=c.cit||[];let n=0;
+  for(let i=0;i<n0;i++){ox[i]*=k;oz[i]*=k;if(c.gone&&c.gone[i])continue;SX[n]=m[i*16+12];SZ[n]=m[i*16+14];SI[n++]=i}
+  for(let j=0;j<cit.length&&n<SPN-1;j++){const q=cit[j];q.ox=(q.ox||0)*k;q.oz=(q.oz||0)*k;if(!q.a||!q.a.g.visible)continue;SX[n]=q.a.g.position.x;SZ[n]=q.a.g.position.z;SI[n++]=CAP+j}
+  for(let p=0;p<n;p++){const g=((Math.floor(SZ[p]*inv)+128)&255)<<8|((Math.floor(SX[p]*inv)+128)&255);SN[p]=SG[g];SG[g]=p;SC[p]=g}
+  const push=(id,x,z)=>{if(id>=CAP){const q=cit[id-CAP];q.ox+=x;q.oz+=z}else{ox[id]+=x;oz[id]+=z}};
+  for(let p=0;p<n;p++){const gx=SC[p]&255,gz=SC[p]>>8;
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){let q=SG[((gz+dz)&255)<<8|((gx+dx)&255)];
+      for(;q>=0;q=SN[q]){if(q<=p)continue;let ex=SX[q]-SX[p],ez=SZ[q]-SZ[p];const d2=ex*ex+ez*ez;if(d2>=D2)continue;let d=Math.sqrt(d2);
+        if(d<1e-4){const th=h01(c.k,SI[p]+1,SI[q]+3)*6.2832;ex=Math.cos(th);ez=Math.sin(th);d=1}
+        const f=(D-Math.min(d,D))*0.5/d;push(SI[p],-ex*f,-ez*f);push(SI[q],ex*f,ez*f)}}}
+  for(let p=0;p<n;p++)SG[SC[p]]=-1;
+  if(walk&&walk.c===c&&!walk.from){const M=D*1.9;for(let p=0;p<n;p++){const ex=SX[p]-walk.x,ez=SZ[p]-walk.z,d=Math.hypot(ex,ez);if(d<M&&d>1e-4){const f=(M-d)*0.9/d;push(SI[p],ex*f,ez*f)}}}} // 걸어서 볼 때는 내 앞 사람들이 길을 비켜 준다
+
 const ring=new T3.Mesh(new T3.TorusGeometry(0.34,0.045,8,28).rotateX(Math.PI/2),new T3.MeshBasicMaterial({color:0xffcd46}));ring.visible=false;scene.add(ring);
 function citRing(){ring.visible=!!pick&&pick.q.slot<pick.c.vis;if(!ring.visible)return;const c=pick.c,P=citPos(c,pick.q);ring.position.set(c.x+P[0],(pick.q.a?pick.q.a.g.position.y:GY)+0.06,c.z+P[1]);ring.scale.setScalar(c.psc*(1+0.12*Math.sin(now*4)))}
 function drawCit(ctx,W,H,k){const close=false; // 이름표는 누른(찾은) 한 사람만 띄운다. 수백 명 이름표가 화면을 덮지 않게(사용자)
@@ -456,7 +474,7 @@ function resize(){if(REC){W=1080;H=1920;renderer.setPixelRatio(1);renderer.setSi
   camera.aspect=W/H;camera.updateProjectionMatrix()}
 function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.max(last,t);now+=dt;
   if(ready){uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false)}
-    const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);ships(c);houses(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
+    const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);houses(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
       const f=1+Math.sin(now*9+c.k)*0.12;c.flame.scale.set(1,f,1);c.flame2.scale.set(1,2-f,1);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
   if(!REC||!manual)setShot(shotName,now-shotT0,false);
   citRing();cardTick();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);renderer.render(scene,camera);
