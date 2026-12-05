@@ -393,7 +393,7 @@ const JOBW={t1:['나무꾼','벌목'],t2:['사냥'],t3:['농부','농사'],t4:['
 function spotFor(c,job){if(!job||!c.jobSpot)return null;const ks=Object.keys(c.jobSpot);for(let i=ks.length-1;i>=0;i--)if(JOBW[ks[i]].some(w=>job.indexOf(w)>=0))return c.jobSpot[ks[i]];return null}
 /* 나라 상점 간판(쿠팡 파트너스): 일하는 자리 옆에 작은 나무 간판. 누르면 바로 넘기지 않고 카드를 먼저 띄운다(실수로 누르는 것 막기, 대가 문구 필수).
    at 은 붙일 일하는 자리 이름(TNAME). 그 자리가 아직 없으면 간판도 없다. 링크는 사용자가 쿠팡 파트너스에서 만든 것만 쓴다 */
-const SHOP={yt:{at:'농사',icon:'🍅',title:'농부의 가게',story:'유튜브국 농부들이 키우는 것',item:'방울토마토 키우기 세트',url:'https://link.coupang.com/a/jetCFcl0SG'}};
+const SHOP={yt:{at:'농사',icon:'🍅',title:'농부의 가게',story:'유튜브국 농부들이 키우는 것',item:'방울토마토 키우기 세트',btn:'🍅 방울토마토 키우기',url:'https://link.coupang.com/a/jetCFcl0SG'}};
 function shopSign(S){const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
   x.fillStyle='#8a5a34';x.fillRect(0,0,256,128);x.fillStyle='#a8723f';x.fillRect(8,8,240,112);x.fillStyle='#fff6dc';x.textAlign='center';x.textBaseline='middle';
   x.font='bold 46px "Noto Sans KR",sans-serif';x.fillText(S.icon,128,40);x.font='bold 30px "Noto Sans KR",sans-serif';x.fillText(S.title,128,92);
@@ -846,9 +846,9 @@ function cardTick(){if(!pick)return;const say=document.getElementById('say');if(
 function shopAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;for(const c of CITIES){if(!c.shopP)continue;const P=c.shopP,q=proj(c.x+P[0],P[1],c.z+P[2],r.width,r.height),t=proj(c.x+P[0],P[1]+0.33,c.z+P[2],r.width,r.height);if(!q||!t)continue;const hh=Math.max(14,(q[1]-t[1])*1.4);if(Math.abs(x-q[0])<hh*2.1&&Math.abs(y-q[1])<hh)return c}return null}
 function showShop(c){const S=SHOP[c.id],say=document.getElementById('say');pick=null;say._shop=1;say.style.display='block';say.textContent='';
   const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
-  el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story);el('span','ln','· '+S.item);
-  const a=el('a','shop','쿠팡에서 보기 ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';
-  el('span','ad','이 간판은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.')}
+  el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story);
+  const a=el('a','shop',(S.btn||S.item)+' ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';
+  el('span','ad','누르면 쿠팡으로 이동해요. 이 간판은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.')}
 function hideCard(){pick=null;document.getElementById('say')._shop=0;document.getElementById('say').style.display='none'}
 // 누른 자리의 사람: 누른 곳이 몸 한가운데에 가장 가까운 사람을 고른다. 크게 보이는(앞에 선) 사람에게 점수를 조금 더 줘서 뒤에 가려진 사람이 잡히지 않게 한다
 function personAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top,W0=r.width,H0=r.height;let best=null,bh=1e9;
