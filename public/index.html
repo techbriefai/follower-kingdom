@@ -93,6 +93,14 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
 @media(max-width:520px){.goods figure{width:31%}.goods em{display:none}.goods b{font-size:12px}.goods iframe{width:100%;max-width:120px}}
 .shop .ad{margin:0;font-size:12px;color:var(--muted)}
 .note{font-size:12px;color:var(--muted);margin:0}
+.join{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.join h3{margin:0;font-family:var(--display);font-weight:400;font-size:17px}.join h3 small{font-family:var(--body);font-size:12px;color:var(--muted);margin-left:6px}
+.joins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.joins a{display:grid;gap:2px;padding:12px 8px;border-radius:12px;background:#0e1a3a;border:2px solid var(--c);color:var(--fg);text-align:center;text-decoration:none}
+.joins a b{font-family:var(--display);font-weight:400;font-size:19px;color:var(--c)}.joins a span{font-size:13px;color:var(--muted)}
+.joins a:hover{background:#14264d}.joins .yt{--c:#ff5a52}.joins .tt{--c:#2fd6c8}.joins .ig{--c:#ff6fae}
+@media(max-width:520px){.joins{grid-template-columns:1fr}.joins a{grid-template-columns:auto 1fr;align-items:baseline;gap:10px;text-align:left;padding:12px 14px}.joins a span{text-align:right}}
+.rec .join{display:none!important}
 .foot{margin:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
 .foot a{color:var(--gold)}
 .rec .foot{display:none!important}
@@ -118,6 +126,16 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
   </div>
 
   <div class="cities" id="cities"></div>
+
+  <!-- 국민 되기: 세 앱의 프로필로 간다(2026-12-05 사용자: "각 프로필을 들어갈 수 있는 링크가 있었으면") -->
+  <section class="join" aria-label="국민 되기">
+    <h3>국민 되기 <small>팔로우(구독)하면 그 나라 국민 1명이 됩니다</small></h3>
+    <div class="joins">
+      <a class="yt" href="https://www.youtube.com/@follower.kingdom-kr" target="_blank" rel="noopener"><b>유튜브국</b><span>구독하러 가기 ▶</span></a>
+      <a class="tt" href="https://www.tiktok.com/@follower.kingdom.kr" target="_blank" rel="noopener"><b>틱톡국</b><span>팔로우하러 가기 ▶</span></a>
+      <a class="ig" href="https://www.instagram.com/follower.kingdom.kr/" target="_blank" rel="noopener"><b>인스타국</b><span>팔로우하러 가기 ▶</span></a>
+    </div>
+  </section>
 
   <!-- 왕국 상점: 쿠팡 파트너스 링크. 그날 영상과 이어지는 물건 2~3개만. 방문자가 직접 눌러야만 이동한다(자동 이동 금지) -->
   <section class="shop" aria-label="왕국 상점">
