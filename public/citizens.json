@@ -1,96 +1,466 @@
 {
-  "ig": [
-    {"id": "dont10v2m2", "job": "똥쟁이"},
-    {"id": "isi_hyong1", "job": "군인 대장"},
-    {"id": "wonsb7777"},
-    {"id": "gjh22026", "job": "과학자"},
-    {"id": "7ihzxx", "job": "의사"},
-    {"id": "dolphin.0120222", "job": "연금술사"},
-    {"id": "cheetah.49516236", "job": "의적"},
-    {"id": "hayoon.1124", "job": "수의사"},
-    {"id": "dlwpdn1234", "job": "선장"},
-    {"id": "s.taeyang._.040106", "job": "야구선수"},
-    {"id": "leeyunui9884", "job": "병사"},
-    {"id": "catholic_andreas", "job": "제사장"},
-    {"id": "yeojunsu_"},
-    {"id": "hyururly", "job": "마법사"},
-    {"id": "hamin_choi12", "job": "테니스선수"},
-    {"id": "y___eden", "job": "밀정"},
-    {"id": "doraji_13", "job": "쉬었음 청년"},
-    {"id": "h_chel.min", "job": "해적"},
-    {"id": "jungmin01294239", "job": "닭"},
-    {"id": "joyeonjun2014", "job": "티라노사우루스"},
-    {"id": "ych_jun", "job": "국무총리"},
-    {"id": "gweondoyeob4783", "job": "경찰관"},
-    {"id": "xoxc123435", "job": "대장장이"},
-    {"id": "ssh28.56", "job": "국방부 장관"},
-    {"id": "zygsjghs", "job": "마법사"},
-    {"id": "dxyunn_xy", "job": "장군"},
-    {"id": "kimmingyu_0516", "job": "제트"},
-    {"id": "juun__j9"},
-    {"id": "hyun_been145"},
-    {"id": "ji00570", "job": "야구선수"},
-    {"id": "jinwoo20130812"},
-    {"id": "elephant.7888621", "job": "대장장이"},
-    {"id": "gunyul1004", "job": "군인"},
-    {"id": "ahy140121", "job": "국회의원"},
-    {"id": "hwang_in_ha", "job": "저격수"},
-    {"id": "fcseoul_lover", "job": "축구선수"},
-    {"id": "gimdoyeong1539", "job": "기사"},
-    {"id": "kiatiger_winner"},
-    {"id": "xavier_chy_175"},
-    {"id": "ejwjar_0611", "job": "격투가"},
-    {"id": "jiyeon65027", "job": "빵집 주인"},
-    {"id": "eun_20.13", "job": "기사"},
-    {"id": "tlaekqls", "job": "스파이"},
-    {"id": "klisoura_sophia", "job": "제사장"},
-    {"id": "iseojin39387"},
-    {"id": "gimseogcan559", "job": "스피노사우르스"},
-    {"id": "_sxlzz0"},
-    {"id": "kangjiho0611"},
-    {"id": "kim_eun_seo1208"},
-    {"id": "teajo_kim", "job": "학교장"},
-    {"id": "myonnbyon"},
-    {"id": "sanjyoon1403", "job": "초능력자"},
-    {"id": "0l_ruga", "job": "국회의원"},
-    {"id": "an_minhyeok00"},
-    {"id": "l.0_uis", "job": "경찰관"},
-    {"id": "hajunlee98xz", "job": "해군대장"},
-    {"id": "oevbzz", "job": "발명가"},
-    {"id": "yeon.lib", "job": "기사단장"},
-    {"id": "kwonwh825", "job": "전기수"},
-    {"id": "ppweleubiy_lroux3471", "job": "마검사"},
-    {"id": "sj._mn1", "job": "유도선수"},
-    {"id": "baghaengbog79", "job": "축구선수"},
-    {"id": "junseo_2024", "job": "해군참모총장"},
-    {"id": "sumixn444", "job": "그림자 경비대"},
-    {"id": "jonghung1234_boy"},
-    {"id": "xp_.jh"},
-    {"id": "kurimanju_lover212"},
-    {"id": "yo_welu", "job": "학생"},
-    {"id": "jyj57273908", "job": "브라키오사우르스"},
-    {"id": "xiu0n_16", "job": "의사"},
-    {"id": "bigjuweoncoejuweon", "job": "가수"},
-    {"id": "igeonming807", "job": "선봉대장군"},
-    {"id": "pororo_lover121", "job": "검사"},
-    {"id": "japanese_koreagroup"},
-    {"id": "se.hyun_15"},
-    {"id": "ain7.28"},
-    {"id": "rlatjwns131115"},
-    {"id": "lyx1z_", "job": "이구아나"},
-    {"id": "taeyul6708", "job": "가수"},
-    {"id": "x.2sa_1", "job": "연금술사"},
-    {"id": "gimgaram891", "job": "국방부 장관"}
-  ],
-  "yt": [
-    {"id": "hsxxyy", "job": "마법사"},
-    {"id": "상담5초전", "job": "장사꾼"},
-    {"id": "천운e"},
-    {"id": "xyouneskn", "job": "국방부 장관"}
-  ],
-  "tt": [
-    {"id": "ㅁㄹ"},
-    {"id": "보로", "job": "티라노사우루스"},
-    {"id": "キエール", "job": "마법사"}
-  ]
+ "ig": [
+  {
+   "id": "dont10v2m2",
+   "job": "똥쟁이"
+  },
+  {
+   "id": "isi_hyong1",
+   "job": "군인 대장"
+  },
+  {
+   "id": "wonsb7777"
+  },
+  {
+   "id": "gjh22026",
+   "job": "과학자"
+  },
+  {
+   "id": "7ihzxx",
+   "job": "의사"
+  },
+  {
+   "id": "dolphin.0120222",
+   "job": "연금술사"
+  },
+  {
+   "id": "cheetah.49516236",
+   "job": "의적"
+  },
+  {
+   "id": "hayoon.1124",
+   "job": "수의사"
+  },
+  {
+   "id": "dlwpdn1234",
+   "job": "선장"
+  },
+  {
+   "id": "s.taeyang._.040106",
+   "job": "야구선수"
+  },
+  {
+   "id": "leeyunui9884",
+   "job": "병사"
+  },
+  {
+   "id": "catholic_andreas",
+   "job": "제사장"
+  },
+  {
+   "id": "yeojunsu_"
+  },
+  {
+   "id": "hyururly",
+   "job": "마법사"
+  },
+  {
+   "id": "hamin_choi12",
+   "job": "테니스선수"
+  },
+  {
+   "id": "y___eden",
+   "job": "밀정"
+  },
+  {
+   "id": "doraji_13",
+   "job": "쉬었음 청년"
+  },
+  {
+   "id": "h_chel.min",
+   "job": "해적"
+  },
+  {
+   "id": "jungmin01294239",
+   "job": "닭"
+  },
+  {
+   "id": "joyeonjun2014",
+   "job": "티라노사우루스"
+  },
+  {
+   "id": "ych_jun",
+   "job": "국무총리"
+  },
+  {
+   "id": "gweondoyeob4783",
+   "job": "경찰관"
+  },
+  {
+   "id": "xoxc123435",
+   "job": "대장장이"
+  },
+  {
+   "id": "ssh28.56",
+   "job": "국방부 장관"
+  },
+  {
+   "id": "zygsjghs",
+   "job": "마법사"
+  },
+  {
+   "id": "dxyunn_xy",
+   "job": "장군"
+  },
+  {
+   "id": "kimmingyu_0516",
+   "job": "제트"
+  },
+  {
+   "id": "juun__j9"
+  },
+  {
+   "id": "hyun_been145"
+  },
+  {
+   "id": "ji00570",
+   "job": "야구선수"
+  },
+  {
+   "id": "jinwoo20130812"
+  },
+  {
+   "id": "elephant.7888621",
+   "job": "대장장이"
+  },
+  {
+   "id": "gunyul1004",
+   "job": "군인"
+  },
+  {
+   "id": "ahy140121",
+   "job": "국회의원"
+  },
+  {
+   "id": "hwang_in_ha",
+   "job": "저격수"
+  },
+  {
+   "id": "fcseoul_lover",
+   "job": "축구선수"
+  },
+  {
+   "id": "gimdoyeong1539",
+   "job": "기사"
+  },
+  {
+   "id": "kiatiger_winner"
+  },
+  {
+   "id": "xavier_chy_175"
+  },
+  {
+   "id": "ejwjar_0611",
+   "job": "격투가"
+  },
+  {
+   "id": "jiyeon65027",
+   "job": "빵집 주인"
+  },
+  {
+   "id": "eun_20.13",
+   "job": "기사"
+  },
+  {
+   "id": "tlaekqls",
+   "job": "스파이"
+  },
+  {
+   "id": "klisoura_sophia",
+   "job": "제사장"
+  },
+  {
+   "id": "iseojin39387"
+  },
+  {
+   "id": "gimseogcan559",
+   "job": "스피노사우르스"
+  },
+  {
+   "id": "_sxlzz0"
+  },
+  {
+   "id": "kangjiho0611"
+  },
+  {
+   "id": "kim_eun_seo1208"
+  },
+  {
+   "id": "teajo_kim",
+   "job": "학교장"
+  },
+  {
+   "id": "myonnbyon"
+  },
+  {
+   "id": "sanjyoon1403",
+   "job": "초능력자"
+  },
+  {
+   "id": "0l_ruga",
+   "job": "국회의원"
+  },
+  {
+   "id": "an_minhyeok00"
+  },
+  {
+   "id": "l.0_uis",
+   "job": "경찰관"
+  },
+  {
+   "id": "hajunlee98xz",
+   "job": "해군대장"
+  },
+  {
+   "id": "oevbzz",
+   "job": "발명가"
+  },
+  {
+   "id": "yeon.lib",
+   "job": "기사단장"
+  },
+  {
+   "id": "kwonwh825",
+   "job": "전기수"
+  },
+  {
+   "id": "ppweleubiy_lroux3471",
+   "job": "마검사"
+  },
+  {
+   "id": "sj._mn1",
+   "job": "유도선수"
+  },
+  {
+   "id": "baghaengbog79",
+   "job": "축구선수"
+  },
+  {
+   "id": "junseo_2024",
+   "job": "해군참모총장"
+  },
+  {
+   "id": "sumixn444",
+   "job": "그림자 경비대"
+  },
+  {
+   "id": "jonghung1234_boy"
+  },
+  {
+   "id": "xp_.jh"
+  },
+  {
+   "id": "kurimanju_lover212"
+  },
+  {
+   "id": "yo_welu",
+   "job": "학생"
+  },
+  {
+   "id": "jyj57273908",
+   "job": "브라키오사우르스"
+  },
+  {
+   "id": "xiu0n_16",
+   "job": "의사"
+  },
+  {
+   "id": "bigjuweoncoejuweon",
+   "job": "가수"
+  },
+  {
+   "id": "igeonming807",
+   "job": "선봉대장군"
+  },
+  {
+   "id": "pororo_lover121",
+   "job": "검사"
+  },
+  {
+   "id": "japanese_koreagroup"
+  },
+  {
+   "id": "se.hyun_15"
+  },
+  {
+   "id": "ain7.28"
+  },
+  {
+   "id": "rlatjwns131115"
+  },
+  {
+   "id": "lyx1z_",
+   "job": "이구아나"
+  },
+  {
+   "id": "taeyul6708",
+   "job": "가수"
+  },
+  {
+   "id": "x.2sa_1",
+   "job": "연금술사"
+  },
+  {
+   "id": "gimgaram891",
+   "job": "국방부 장관"
+  },
+  {
+   "id": "caseungmin92",
+   "job": "판사"
+  },
+  {
+   "id": "korea_hwang_areum",
+   "job": "군인"
+  },
+  {
+   "id": "yeoseonu71",
+   "job": "티라노 사우르스"
+  },
+  {
+   "id": "kmg_mg_208",
+   "job": "칼잡이"
+  },
+  {
+   "id": "hope17155",
+   "job": "의적"
+  },
+  {
+   "id": "hawk.25077",
+   "job": "공룡"
+  },
+  {
+   "id": "6k_jw09"
+  },
+  {
+   "id": "songhanul0710",
+   "job": "서기"
+  },
+  {
+   "id": "kimyujin10404"
+  },
+  {
+   "id": "elly.ahn_85",
+   "job": "스타일리스트"
+  },
+  {
+   "id": "juua_da0.0",
+   "job": "의사"
+  },
+  {
+   "id": "j2.mxng_",
+   "job": "세계 최고 스나이퍼"
+  },
+  {
+   "id": "noala4733",
+   "job": "부엉이"
+  },
+  {
+   "id": "yunsehyeon736",
+   "job": "거지"
+  },
+  {
+   "id": "i_love_lg_but_i_hate_lg",
+   "job": "돼지"
+  },
+  {
+   "id": "t.9yun"
+  },
+  {
+   "id": "jwnseo_",
+   "job": "기마 장군"
+  },
+  {
+   "id": "babanaleulmeogeumyeonnahanteba",
+   "job": "바바나교 교주"
+  },
+  {
+   "id": "nahyeri57",
+   "job": "네일아티스트"
+  },
+  {
+   "id": "gimnina72",
+   "job": "상인"
+  },
+  {
+   "id": "ohyuna131",
+   "job": "운동선수"
+  },
+  {
+   "id": "worl09"
+  },
+  {
+   "id": "axrkhg",
+   "job": "곡예사"
+  },
+  {
+   "id": "ok.__.psy",
+   "job": "지도사"
+  },
+  {
+   "id": "samudoanbadajumsugokkk",
+   "job": "헌터"
+  },
+  {
+   "id": "le.3xs0",
+   "job": "해적"
+  },
+  {
+   "id": "_ansiyun12",
+   "job": "총잡이"
+  },
+  {
+   "id": "yun._p",
+   "job": "요리사"
+  },
+  {
+   "id": "jx._a0n",
+   "job": "의사"
+  },
+  {
+   "id": "joeungyel",
+   "job": "군인"
+  },
+  {
+   "id": "x._.unseok",
+   "job": "마법사"
+  },
+  {
+   "id": "_______juxxsan",
+   "job": "전쟁부장관"
+  },
+  {
+   "id": "kiv8q",
+   "job": "감자판매원"
+  }
+ ],
+ "yt": [
+  {
+   "id": "hsxxyy",
+   "job": "마법사"
+  },
+  {
+   "id": "상담5초전",
+   "job": "장사꾼"
+  },
+  {
+   "id": "천운e"
+  },
+  {
+   "id": "xyouneskn",
+   "job": "국방부 장관"
+  }
+ ],
+ "tt": [
+  {
+   "id": "ㅁㄹ"
+  },
+  {
+   "id": "보로",
+   "job": "티라노사우루스"
+  },
+  {
+   "id": "キエール",
+   "job": "마법사"
+  }
+ ]
 }
