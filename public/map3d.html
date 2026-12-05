@@ -615,8 +615,86 @@ function costumeOf(job){if(!job)return null;
   if(/부엉이|올빼미/.test(job))return {k:'owl',col:'#a57a52',acc:'#f2dfbd'};
   if(/돼지|꿀꿀/.test(job))return {k:'pig',col:'#f7a8bb',acc:'#e9879f'};
   if(/거지|떠돌이|노숙/.test(job))return {k:'beggar',col:'#8c7b5c',leg:'#5d5141',hair:'#3b2f25',face:1}; // 2026-12-05 사용자: "거지 이미지도 거지처럼" → 기운 누더기 옷, 빈 그릇
+  for(const [re,o] of OUTFIT)if(re.test(job))return Object.assign({k:'outfit',face:1,keepHair:1},o);
   return null}
-function costumeLook(L,C){if(!C)return L;return Object.assign({},L,{shirt:C.col,pants:C.leg||C.col,hair:C.hair||C.col,hat:-1})}
+/* 사람 직업은 그 직업다운 옷과 모자를 입는다(2026-12-05 사용자: "나머지 직업들도 그에 맞는 외형으로").
+   col 윗옷(소매 포함), leg 바지, pc 모자·소품 색, p 붙일 것(OPART). 위에서부터 먼저 맞는 줄을 쓴다. 새 직업이 나오면 한 줄 더한다 */
+const OUTFIT=[
+  [/마검사/,{col:'#4a3a8c',leg:'#2f2a5a',pc:'#3b2d80',p:['wizard','armor']}],
+  [/마법|마녀|요정|주술/,{col:'#5b3fa8',leg:'#3b2a6e',pc:'#45308f',p:['wizard','robe']}],
+  [/초능력|히어로|영웅/,{col:'#e63946',leg:'#1d3557',pc:'#c1121f',p:['cape']}],
+  [/의사|간호|약사/,{col:'#f7f7f7',leg:'#8fb3c9',p:['stetho']}],
+  [/연금|과학|발명|박사/,{col:'#f2f2f2',leg:'#55606e',p:['goggles']}],
+  [/제사장|사제|신부|주교|성직|교주|무당|목사/,{col:'#f4efe3',leg:'#f4efe3',pc:'#d9a520',p:['mitre','robe']}],
+  [/대장장이|대장간/,{col:'#8a5a34',leg:'#3d3028',pc:'#4a2c18',p:['apron','headband']}],
+  [/야구/,{col:'#f5f5f5',leg:'#f5f5f5',pc:'#1d4ed8',p:['cap']}],
+  [/축구/,{col:'#e63946',leg:'#f5f5f5',pc:'#ffffff',p:['number']}],
+  [/테니스|배드민턴|탁구/,{col:'#fafafa',leg:'#fafafa',pc:'#2a9d8f',p:['headband']}],
+  [/유도|격투|권투|태권|레슬링|운동선수/,{col:'#fafafa',leg:'#fafafa',pc:'#e63946',p:['belt','headband']}],
+  [/밀정|스파이|그림자|의적|도둑|닌자|암살/,{col:'#23272f',leg:'#1b1f27',pc:'#111317',p:['mask']}],
+  [/해적/,{col:'#c0392b',leg:'#3d2b1f',pc:'#1a1a1a',p:['pirate','eyepatch','belt']}],
+  [/해군|선장|항해|선원/,{col:'#1f3a68',leg:'#1f3a68',pc:'#ffffff',p:['sailor','medal']}],
+  [/저격|스나이퍼|사수|궁수/,{col:'#5b6b3a',leg:'#4a5530',pc:'#4a5530',p:['helmet']}],
+  [/총잡이|카우보이|보안관/,{col:'#9c6b3c',leg:'#3b4a6b',pc:'#6b4423',p:['cowboy','belt']}],
+  [/헌터|사냥/,{col:'#6b5a3a',leg:'#4a3d28',pc:'#3f4a2a',p:['cap']}],
+  [/기사|검사|검객|칼|무사|전사/,{col:'#aab4bf',leg:'#7d8792',pc:'#c1121f',p:['knight','armor']}],
+  [/경찰/,{col:'#1e3a8a',leg:'#1e293b',pc:'#1e3a8a',p:['police','tie']}],
+  [/장군|대장|총장|선봉|국방|장관|사령관/,{col:'#4b5d3a',leg:'#3e4d30',pc:'#3e4d30',p:['officer','medal']}],
+  [/군인|병사|군사|경비|용사/,{col:'#556b2f',leg:'#4b5a2a',pc:'#4b5a2a',p:['helmet']}],
+  [/빵|제빵|요리|셰프|주방/,{col:'#fafafa',leg:'#333a44',pc:'#ffffff',p:['chef','apron']}],
+  [/가수|노래|아이돌|래퍼/,{col:'#ff4fa3',leg:'#22252b',pc:'#c0c0c0',p:['mic','shades']}],
+  [/전기수|이야기|선비/,{col:'#f1e6d0',leg:'#f1e6d0',pc:'#1a1a1a',p:['gat','robe']}],
+  [/판사|재판|법관/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['robe','collar']}],
+  [/국회|총리|의원|정치|외교/,{col:'#2c3e50',leg:'#2c3e50',pc:'#c1121f',p:['tie','medal']}],
+  [/교장|지도사|선생|교사|교수/,{col:'#7a5c3e',leg:'#3b3b3b',pc:'#2b4c7e',p:['tie','glasses']}],
+  [/학생|공부/,{col:'#1f3b5c',leg:'#2f2f2f',pc:'#c1121f',p:['tie','backpack']}],
+  [/스타일리스트|네일|미용|디자이너|패션/,{col:'#1d1d1f',leg:'#1d1d1f',pc:'#ff6fae',p:['beret','scarf']}],
+  [/상인|장사|판매|가게/,{col:'#d98e3c',leg:'#5a4632',pc:'#c9a86a',p:['apron','straw']}],
+  [/서기|작가|시인|기록/,{col:'#c9b48a',leg:'#7a6a4a',pc:'#efe3c4',p:['robe','scroll']}],
+  [/쉬었음|백수/,{col:'#8a8f98',leg:'#3a3f47',pc:'#8a8f98',p:['hood']}],
+  [/똥|거름/,{col:'#7a5a2e',leg:'#7a5a2e',pc:'#c9a86a',p:['straw','bucket']}],
+  [/곡예|서커스|광대/,{col:'#ffd166',leg:'#ef476f',pc:'#ef476f',p:['headband']}],
+  [/농부|농사/,{col:'#6aa84f',leg:'#4a6fa5',pc:'#d8b86a',p:['straw']}],
+  [/나무꾼|벌목/,{col:'#b23a3a',leg:'#3d4a5c',pc:'#7a2a2a',p:['cap']}]];
+/* 옷에 붙이는 것들. 몸: 몸통 y 0.26~0.56(반지름 앞 0.12 쯤), 머리 중심 y 0.72 반지름 0.15, 팔은 a.armL/armR(손은 -0.27) */
+const OPART={
+  wizard:(add,a,C)=>{add(new T3.CylinderGeometry(0.25,0.25,0.02,16).translate(0,0.85,0),C.pc);add(new T3.ConeGeometry(0.15,0.34,14).rotateX(-0.18).translate(0,1.03,-0.03),C.pc);add(new T3.OctahedronGeometry(0.035).translate(0,0.96,0.12),0xffd166)},
+  armor:(add,a,C)=>{[-1,1].forEach(sg=>add(new T3.SphereGeometry(0.07,10,8).scale(1,0.7,1).translate(sg*0.14,0.56,0),0xc9d1d9));add(new T3.BoxGeometry(0.18,0.2,0.02).translate(0,0.44,0.125),0xc9d1d9)},
+  robe:(add,a,C)=>add(new T3.CylinderGeometry(0.13,0.18,0.28,14,1,true).translate(0,0.15,0),C.col),
+  cape:(add,a,C)=>add(new T3.BoxGeometry(0.26,0.36,0.015).rotateX(0.12).translate(0,0.38,-0.14),C.pc),
+  stetho:(add,a,C)=>{add(new T3.TorusGeometry(0.075,0.012,6,14,Math.PI).rotateX(-0.3).rotateZ(Math.PI).translate(0,0.55,0.08),0x2b2b2b);add(new T3.CylinderGeometry(0.025,0.025,0.012,10).rotateX(Math.PI/2).translate(0.03,0.45,0.125),0x9aa3a8)},
+  goggles:(add,a,C)=>{add(new T3.TorusGeometry(0.153,0.012,5,20).rotateX(Math.PI/2).translate(0,0.8,0),0x3a3a3a);[-1,1].forEach(sg=>add(new T3.CylinderGeometry(0.04,0.04,0.03,12).rotateX(Math.PI/2).translate(sg*0.05,0.8,0.135),0x7ee0c3))},
+  mitre:(add,a,C)=>{add(new T3.CylinderGeometry(0.11,0.15,0.2,4).rotateY(Math.PI/4).scale(1,1,0.75).translate(0,0.93,0),C.col);add(new T3.BoxGeometry(0.035,0.19,0.01).translate(0,0.93,0.1),C.pc)},
+  apron:(add,a,C)=>add(new T3.BoxGeometry(0.2,0.3,0.012).translate(0,0.36,0.13),C.pc),
+  headband:(add,a,C)=>add(new T3.TorusGeometry(0.152,0.02,6,20).rotateX(Math.PI/2).translate(0,0.79,0),C.pc),
+  cap:(add,a,C)=>{add(new T3.SphereGeometry(0.163,14,6,0,Math.PI*2,0,Math.PI*0.42).translate(0,0.75,0),C.pc);add(new T3.CylinderGeometry(0.1,0.1,0.02,12).scale(1,1,0.8).translate(0,0.8,0.15),C.pc)},
+  number:(add,a,C)=>{add(new T3.BoxGeometry(0.1,0.12,0.01).translate(0,0.43,-0.125),C.pc);add(new T3.BoxGeometry(0.03,0.08,0.012).translate(0,0.43,-0.13),0x1a1a1a)},
+  belt:(add,a,C)=>add(new T3.TorusGeometry(0.128,0.018,6,20).rotateX(Math.PI/2).translate(0,0.3,0),C.k==='outfit'&&C.col==='#fafafa'?0x1a1a1a:0x3d2b1f),
+  mask:(add,a,C)=>{add(new T3.TorusGeometry(0.151,0.028,6,20).rotateX(Math.PI/2).translate(0,0.73,0),C.pc);[-1,1].forEach(sg=>add(new T3.SphereGeometry(0.022,8,6).translate(sg*0.055,0.73,0.172),0xffffff))},
+  pirate:(add,a,C)=>{add(new T3.CylinderGeometry(0.2,0.2,0.05,3).rotateY(Math.PI/6).translate(0,0.86,0),C.pc);add(new T3.CylinderGeometry(0.12,0.15,0.1,12).translate(0,0.91,0),C.pc);add(new T3.SphereGeometry(0.025,8,6).translate(0,0.9,0.15),0xffffff)},
+  eyepatch:(add,a,C)=>{add(new T3.CylinderGeometry(0.035,0.035,0.012,10).rotateX(Math.PI/2).translate(0.055,0.73,0.15),0x111111);add(new T3.TorusGeometry(0.152,0.006,4,20).rotateZ(0.5).rotateX(Math.PI/2).translate(0,0.76,0),0x111111)},
+  sailor:(add,a,C)=>{add(new T3.CylinderGeometry(0.16,0.15,0.07,14).translate(0,0.86,0),C.pc);add(new T3.TorusGeometry(0.152,0.012,5,20).rotateX(Math.PI/2).translate(0,0.83,0),0x111827);add(new T3.CylinderGeometry(0.09,0.09,0.015,12).scale(1,1,0.6).translate(0,0.83,0.15),0x111111)},
+  medal:(add,a,C)=>[-0.05,-0.01].forEach(x=>add(new T3.CylinderGeometry(0.018,0.018,0.01,10).rotateX(Math.PI/2).translate(x-0.0,0.49,0.125),0xffd166)),
+  helmet:(add,a,C)=>add(new T3.SphereGeometry(0.172,14,8,0,Math.PI*2,0,Math.PI*0.45).translate(0,0.745,0),C.pc),
+  cowboy:(add,a,C)=>{add(new T3.CylinderGeometry(0.26,0.26,0.015,16).scale(1,1,0.85).translate(0,0.85,0),C.pc);add(new T3.CylinderGeometry(0.11,0.13,0.12,12).translate(0,0.91,0),C.pc)},
+  knight:(add,a,C)=>{add(new T3.SphereGeometry(0.172,14,8,0,Math.PI*2,0,Math.PI*0.43).translate(0,0.745,0),0xc9d1d9);add(new T3.BoxGeometry(0.2,0.02,0.02).translate(0,0.8,0.15),0x9aa3ad);add(new T3.ConeGeometry(0.035,0.16,6).rotateX(-0.5).translate(0,0.93,-0.06),C.pc)},
+  police:(add,a,C)=>{add(new T3.CylinderGeometry(0.17,0.15,0.08,14).translate(0,0.86,0),C.pc);add(new T3.CylinderGeometry(0.1,0.1,0.015,12).scale(1,1,0.6).translate(0,0.83,0.15),0x111111);add(new T3.OctahedronGeometry(0.025).translate(0,0.87,0.165),0xffd166)},
+  officer:(add,a,C)=>{add(new T3.CylinderGeometry(0.17,0.15,0.08,14).translate(0,0.86,0),C.pc);add(new T3.TorusGeometry(0.152,0.012,5,20).rotateX(Math.PI/2).translate(0,0.83,0),0xffd166);add(new T3.CylinderGeometry(0.1,0.1,0.015,12).scale(1,1,0.6).translate(0,0.83,0.15),0x111111)},
+  tie:(add,a,C)=>{add(new T3.BoxGeometry(0.035,0.16,0.01).translate(0,0.46,0.125),C.pc);add(new T3.BoxGeometry(0.05,0.03,0.012).translate(0,0.545,0.118),C.pc)},
+  chef:(add,a,C)=>{add(new T3.CylinderGeometry(0.12,0.12,0.13,14).translate(0,0.92,0),C.pc);add(new T3.SphereGeometry(0.15,12,8).scale(1,0.7,1).translate(0,1.02,0),C.pc)},
+  mic:(add,a,C)=>{add(new T3.CylinderGeometry(0.014,0.012,0.12,6).translate(0,-0.33,0.02),0x333333,a.armR);add(new T3.SphereGeometry(0.03,8,6).translate(0,-0.4,0.02),C.pc,a.armR)},
+  shades:(add,a,C)=>add(new T3.BoxGeometry(0.17,0.04,0.02).translate(0,0.73,0.145),0x111111),
+  gat:(add,a,C)=>{add(new T3.CylinderGeometry(0.27,0.27,0.01,18).translate(0,0.86,0),C.pc);add(new T3.CylinderGeometry(0.08,0.09,0.14,12).translate(0,0.93,0),C.pc)},
+  collar:(add,a,C)=>add(new T3.BoxGeometry(0.08,0.06,0.01).translate(0,0.53,0.12),C.pc),
+  glasses:(add,a,C)=>[-1,1].forEach(sg=>add(new T3.TorusGeometry(0.032,0.007,5,12).translate(sg*0.055,0.73,0.15),0x222222)),
+  backpack:(add,a,C)=>add(new T3.BoxGeometry(0.2,0.22,0.09).translate(0,0.42,-0.16),0x3a5a8c),
+  beret:(add,a,C)=>add(new T3.SphereGeometry(0.16,12,8).scale(1,0.35,1).rotateZ(0.2).translate(0.02,0.86,0),C.pc),
+  scarf:(add,a,C)=>add(new T3.TorusGeometry(0.09,0.03,6,14).rotateX(Math.PI/2).translate(0,0.58,0),C.pc),
+  straw:(add,a,C)=>{add(new T3.CylinderGeometry(0.24,0.24,0.015,16).translate(0,0.855,0),C.pc);add(new T3.CylinderGeometry(0.11,0.12,0.08,12).translate(0,0.9,0),C.pc)},
+  scroll:(add,a,C)=>add(new T3.CylinderGeometry(0.025,0.025,0.16,8).rotateZ(Math.PI/2).translate(0,-0.3,0.02),C.pc,a.armL),
+  hood:(add,a,C)=>add(new T3.TorusGeometry(0.1,0.04,6,14,Math.PI).rotateX(Math.PI/2).rotateY(Math.PI).translate(0,0.58,-0.03),C.pc),
+  bucket:(add,a,C)=>add(new T3.CylinderGeometry(0.06,0.05,0.08,10).translate(0,-0.33,0.02),0x8a8f98,a.armL)};
+function costumeLook(L,C){if(!C)return L;return Object.assign({},L,{shirt:C.col,pants:C.leg||C.col,hair:C.keepHair?L.hair:(C.hair||C.col),hat:-1})}
 function dressCostume(a,C){const add=(geo,col,par)=>{const m=new T3.Mesh(geo,std(col,{flatShading:false,roughness:0.75}));m.castShadow=true;(par||a.g).add(m);return m};
   if(!C.face)add(new T3.SphereGeometry(0.175,14,8,0,6.2832,0,Math.PI*0.5).rotateX(-0.32).translate(0,0.735,-0.012),C.col); // 탈 머리(얼굴은 보인다)
   const eyes=(y,z,dx,r)=>[-1,1].forEach(sg=>{add(new T3.SphereGeometry(r,8,6).translate(sg*dx,y,z),0xffffff);add(new T3.SphereGeometry(r*0.5,6,5).translate(sg*dx,y+r*0.15,z+r*0.75),0x1a1a1a)});
@@ -652,8 +730,9 @@ function dressCostume(a,C){const add=(geo,col,par)=>{const m=new T3.Mesh(geo,std
     eyes(0.9,0.12,0.07,0.024);
     [-1,1].forEach(sg=>add(new T3.ConeGeometry(0.045,0.08,3).rotateZ(-sg*0.6).translate(sg*0.12,0.91,0.02),C.acc)); // 귀
     add(new T3.TorusGeometry(0.035,0.012,5,10,Math.PI*1.6).translate(0,0.3,-0.14),C.acc)} // 꼬불 꼬리
+  else if(C.k==='outfit')C.p.forEach(k=>OPART[k]&&OPART[k](add,a,C));
   else if(C.k==='beggar'){
-    [[0.06,0.5,0.105,0xb59d6e],[-0.07,0.4,0.105,0x6f6048],[0.05,0.13,0.06,0x7d6c52],[-0.06,0.56,-0.105,0x9c8a66]].forEach(q=>add(new T3.BoxGeometry(0.06,0.06,0.01).translate(q[0],q[1],q[2]),q[3])); // 기운 자국
+    [[0.06,0.48,0.125,0xb59d6e],[-0.07,0.38,0.128,0x6f6048],[-0.06,0.5,-0.122,0x9c8a66]].forEach(q=>add(new T3.BoxGeometry(0.06,0.06,0.01).translate(q[0],q[1],q[2]),q[3])); // 기운 자국
     add(new T3.TorusGeometry(0.09,0.02,5,14).rotateX(Math.PI/2).translate(0,0.6,0),0xa08d6a); // 목에 두른 헝겊
     if(a.armL){add(new T3.CylinderGeometry(0.06,0.04,0.04,10).translate(0,-0.3,0.03),0x8a6a45,a.armL)}}} // 빈 그릇
 function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.hair,L.pants),add=(geo,col,par)=>{const m=new T3.Mesh(geo,std(col,{flatShading:false,roughness:0.8}));m.castShadow=true;(par||a.g).add(m);return m};
