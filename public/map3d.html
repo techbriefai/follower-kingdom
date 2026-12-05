@@ -129,7 +129,22 @@ const sea=new T3.Mesh(new T3.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),std(0x
 
 function edge(c,th,f){const m=f*(1+0.07*Math.sin(3*th+c.ph)+0.045*Math.sin(5*th+c.ph*2.3)+0.03*Math.sin(8*th+c.ph*1.7));
   return [Math.cos(th)*RX*m,Math.sin(th)*RZ*m]}
-function islandGeo(c){const FR=[0.001,0.3,0.55,0.75,0.88,0.96,1.06,1.17],HH=[GY,GY,GY,GY,GY-0.07,0.42,0.06,-0.7],SEG=56,pos=[],col=[];
+const IFR=[0.001,0.3,0.55,0.75,0.88,0.96,1.06,1.17],IHH=[GY,GY,GY,GY,GY-0.07,0.42,0.06,-0.7];
+/* 섬 위 한 점(섬 기준 x,z)이 섬 가장자리의 몇 배 거리인지(edge 의 f). 바닷가 쪽 경사를 따라 사람 높이를 맞출 때 쓴다 */
+function edgeF(c,x,z){const th=Math.atan2(z/RZ,x/RX),n=1+0.07*Math.sin(3*th+c.ph)+0.045*Math.sin(5*th+c.ph*2.3)+0.03*Math.sin(8*th+c.ph*1.7);return Math.hypot(x/RX,z/RZ)/n}
+// 땅 높이: 광장은 GY, 풀밭 끝에서 모래밭·물가로 내려간다(islandGeo 와 같은 값). 2026-12-05 사용자: "지형에 따라 떠 있기도 하고 땅속으로 들어가기도 해"
+function groundY(c,x,z){const f=edgeF(c,x,z);if(f<=IFR[3])return GY;let y=IHH[IHH.length-1];for(let i=4;i<IFR.length;i++)if(f<=IFR[i]){y=IHH[i-1]+(IHH[i]-IHH[i-1])*(f-IFR[i-1])/(IFR[i]-IFR[i-1]);break}
+  if(c.dirt&&c.dirt.visible&&Math.hypot(x,z)<c.dirt.scale.x)return GY+0.03; // 광장 흙바닥은 평평한 판이라 경사 위로 나와 있다. 그 위에 선다
+  const R=c.road;if(R){const d=x*R.ux+z*R.uz;if(d>R.r1-0.3&&d<R.dl+0.3&&Math.abs(x*R.uz-z*R.ux)<0.65)return GY+0.06} // 포장도로 위
+  return y}
+/* 뚫고 지나가면 안 되는 것들(섬 기준 원): 기념 건물, 도시 건물, 사건으로 지은 집, 가게. 걸어서 보는 나와 등록 국민이 함께 쓴다 */
+function solids(c){const k=[c.mk,c.cityB,c.bpos&&c.bpos.length,c.shopP];if(c._solK&&k.every((v,i)=>v===c._solK[i]))return c._sol;c._solK=k;const L=c._sol=[];
+  (c.mk||[]).forEach(b=>{if(b.r>0)L.push({x:b.x,z:b.z,r:b.r*0.85})});(c.cityB||[]).forEach(b=>L.push({x:b.x,z:b.z,r:b.rad+0.1}));
+  (c.bpos||[]).forEach(b=>L.push({x:b.x,z:b.z,r:1.45}));(c.shopP||[]).forEach(s=>L.push({x:s.p[0],z:s.p[2],r:0.85}));return L}
+// 원 안에 들어간 점을 원 밖 가장 가까운 곳으로 밀어낸다(벽을 따라 미끄러지며 돌아간다). skip 원은 건너뛴다(그 안이 목적지인 일터)
+function pushOut(c,P,pad,skip){const L=solids(c);for(let n=0;n<3;n++)for(const b of L){if(skip&&skip(b))continue;const dx=P[0]-b.x,dz=P[1]-b.z,d=Math.hypot(dx,dz),m=b.r+pad;if(d<m){if(d<1e-4){P[0]=b.x+m;continue}P[0]=b.x+dx/d*m;P[1]=b.z+dz/d*m}}return P}
+function inSolid(c,x,z,pad){return solids(c).some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad)}
+function islandGeo(c){const FR=IFR,HH=IHH,SEG=56,pos=[],col=[];
   const rg=rnd(c.k*977+5),col3=new T3.Color();
   const P=(i,j)=>{const e=edge(c,j/SEG*Math.PI*2,FR[i]);return [e[0],HH[i],e[1]]};
   for(let i=0;i<FR.length-1;i++)for(let j=0;j<SEG;j++){const a=P(i,j),b=P(i+1,j),d=P(i,j+1),e=P(i+1,j+1);
@@ -488,7 +503,7 @@ function shopSign(S,c,G){const g=new T3.Group(),M=(geo,col,basic)=>{const m=new 
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
 function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.t<=T):[],key=[nt,ev.length,c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
-  if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];
+  if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];c.road=null;
   const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
   const place=(kind,name)=>{const D=MARK[kind]||MARK.sign;let a=null;while(si<16&&a==null){const j=si++,t=da+(j%2?-1:1)*(0.42+0.37*(j>>1));if(Math.abs(wrapA(t-PI2))>0.3&&!c.bpos.some(b=>Math.abs(wrapA(Math.atan2(b.z,b.x)-t))<0.4))a=t}if(a==null)return;
     // 사람들이 선 자리와 바닷가 사이에 들어가게 크기를 맞춘다
@@ -508,7 +523,7 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
   if(nt>13){ // 포장도로: 부두에서 광장까지 돌을 깐다
     const D=c.dock.D,dl=Math.hypot(D[0],D[1]),ux=D[0]/dl,uz=D[1]/dl,r1=c.Rc+0.2,pb=PB(),ry=Math.atan2(ux,uz);
     for(let d=r1,i=0;d<dl+0.3;d+=0.62,i++)[-0.33,0.33].forEach((o,j)=>pb.B((i+j)%2?0xb9b4a8:0xa39e92,ux*d-uz*o,0.035,uz*d+ux*o,0.58,0.05,0.58,{ry}));
-    const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
+    const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);c.road={ux,uz,r1,dl};for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
   c.shopP=[];SHOP.forEach(S=>{let M=null;for(const n of S.at){M=c.mk.find(m=>m.name===n&&m.r>0);if(M)break}/* 광장 한가운데 모닥불처럼 크기 없는 자리는 사람들 사이라 건너뛴다 */if(!M)return;
     const D=Math.hypot(M.x,M.z)||1,u=Math.max(0,D-M.r-0.9)/D,o=0.9,sx=M.x*u+M.z/D*o,sz=M.z*u-M.x/D*o,sg=shopSign(S,c,c.mgG);/* 자리 앞(광장 쪽), 일하는 사람 자리와 살짝 비켜서. 모닥불처럼 크기가 없는 자리는 옆으로 */
     sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(-sx,-sz);g.add(sg);c.shopP.push({S,p:[sx,GY+1.25,sz],s:[sx,GY+2.12,sz]});M.shop=1;c.keep.push({x:sx,z:sz,r:1.0})});
@@ -535,7 +550,7 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;if(!c.atF)c.atF=new Uint8Array
   for(let i=0;i<count;i++){if(c.gone&&c.gone[i]){const o=i*16;for(let e=0;e<16;e++)m[o+e]=LA[0][o+e]=LA[1][o+e]=LA[2][o+e]=LA[3][o+e]=0;continue}
     let x=c.sx[i],z=c.sz[i],y=GY,sy=sc,ry=c.ph8[i],w=0,warm=0;
     if(a&&i>=a.n0){const td=a.start+a.dur*(i-a.n0)/n,u=(now-td)/WALK;
-      if(u<1){const d=c.dock,P=d.B[(i-a.n0)%a.nb];if(u<0.24){const q=u/0.24;ry=Math.atan2(d.D[0]-P[0],d.D[1]-P[1]);x=P[0]+(d.D[0]-P[0])*q;z=P[1]+(d.D[1]-P[1])*q;y=0.62+(GY-0.62)*q}else{const q=(u-0.24)/0.76,e=q*(2-q);ry=Math.atan2(c.sx[i]-d.D[0],c.sz[i]-d.D[1]);x=d.D[0]+(x-d.D[0])*e;z=d.D[1]+(z-d.D[1])*e}
+      if(u<1){const d=c.dock,P=d.B[(i-a.n0)%a.nb];if(u<0.24){const q=u/0.24;ry=Math.atan2(d.D[0]-P[0],d.D[1]-P[1]);x=P[0]+(d.D[0]-P[0])*q;z=P[1]+(d.D[1]-P[1])*q;y=0.62+(groundY(c,d.D[0],d.D[1])-0.62)*q}else{const q=(u-0.24)/0.76,e=q*(2-q);ry=Math.atan2(c.sx[i]-d.D[0],c.sz[i]-d.D[1]);x=d.D[0]+(x-d.D[0])*e;z=d.D[1]+(z-d.D[1])*e;y=groundY(c,x,z)}
         w=(now-td)*11;y+=Math.abs(Math.sin(w))*0.07*sc;sy=sc*Math.min(1,u*14)}
       else{const v=(now-td-WALK)/0.28;if(v<1)sy=sc*(1-0.35*Math.sin(v*Math.PI))}}
     else if(!REC){ // 일반 국민도 스스로 돌아다닌다: 몇 초마다 새 자리를 골라 걸어가서 잠깐 머문다. 일곱에 하나는 광장 끝에서 끝까지 다닌다
@@ -721,7 +736,7 @@ const JOBACT=[[/대장장이|대장간/,['hammer']],[/법정|검찰|판사|재�
   [/유도|격투|권투|태권|레슬링|복싱/,['punch','kickair']],[/밀정|스파이|그림자|의적|도둑|닌자|암살|산적/,['sneak']],[/해적/,['spyglass','sword']],
   [/해군|선장|항해|선원/,['spyglass','salute']],[/저격|사수|궁수/,['aim']],[/기사|검사|검객|칼|검\s*달인|검술|용병/,['sword','salute']],[/경찰/,['salute','march']],
   [/장군|장관|군인|병사|대장|총장|국방|경비|군사|사단|국군/,['march','salute']],[/빵|제빵|요리|셰프|국밥|식당/,['knead']],[/가수|노래|아이돌/,['sing']],[/전기수|이야기/,['tell']],
-  [/국회|총리|의원|교장|정치|위원장|노조|외교/,['speech']],[/학생|공부/,['study']],[/쉬었음|백수/,['rest']],[/똥|거름/,['manure']],[/장사|상인/,['sell']],
+  [/국회|총리|의원|교장|정치|위원장|노조|외교/,['speech']],[/학생|공부/,['study']],[/쉬었음|백수/,['rest']],[/똥|거름/,['manure']],[/장사|상인|편의점|마트|슈퍼/,['sell']],
   [/티라노|스피노|랩터|렉스/,['roar']],[/브라키오|브론토|디플로/,['eatleaf']],[/닭|병아리/,['flap','peck']],[/부엉이|올빼미/,['hoot']],[/돼지/,['oink']],[/거지|떠돌이/,['beg','rest']],[/스타일리스트|네일|미용|디자이너|옷집|옷가게/,['style']],[/지도사|선생|교사|교주/,['teach','speech']],[/곡예|서커스/,['flip']],[/운동선수/,['bat','racket']],[/헌터|사냥|총잡이|스나이퍼/,['aim']],[/판매|파는/,['sell']],[/이구아나|도마뱀|카멜레온/,['bask']]];
 function jobActs(job){if(!job)return null;for(const [re,l] of JOBACT)if(re.test(job))return l;return null}
 /* 사람이 아닌 직업(공룡, 닭, 이구아나)은 그 동물 탈을 쓴 귀여운 국민으로 그린다(2026-12-05 사용자: "귀여운 캐릭터로").
@@ -785,6 +800,7 @@ const OUTFIT=[
   [/교장|지도사|선생|교사|교수/,{col:'#7a5c3e',leg:'#3b3b3b',pc:'#2b4c7e',p:['tie','glasses']}],
   [/학생|공부/,{col:'#1f3b5c',leg:'#2f2f2f',pc:'#c1121f',p:['tie','backpack']}],
   [/스타일리스트|네일|미용|디자이너|패션|옷집|옷가게/,{col:'#1d1d1f',leg:'#1d1d1f',pc:'#ff6fae',p:['beret','scarf']}],
+  [/편의점|마트|슈퍼/,{col:'#3a86c8',leg:'#2f3b52',pc:'#f4f4f4',p:['apron']}], // 2026-12-05 편의점 사장(인스타 DM으로 한 번 바꿔 줌): 밀짚모자 없이 파란 셔츠에 흰 앞치마
   [/상인|장사|판매|가게/,{col:'#d98e3c',leg:'#5a4632',pc:'#c9a86a',p:['apron','straw']}],
   [/음유|악사/,{col:'#2a9d8f',leg:'#6b4423',pc:'#e76f51',p:['beret','lute']}],
   [/서기|작가|시인|기록/,{col:'#c9b48a',leg:'#7a6a4a',pc:'#efe3c4',p:['robe','scroll']}],
@@ -910,7 +926,7 @@ function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.h
     else if(P==='ball')m=add(new T3.SphereGeometry(0.065,10,8),0xffffff);
     m.visible=false;a.props[P]=m});
   a.g.visible=false;c.cg.add(a.g);c.gone[q.slot]=1;q.r=rnd(hashStr(q.id)^0x9e3779b9);q.s=null}
-function freePt(c,r,shore){const th=r()*6.2832,e1=edge(c,th,1),re=Math.hypot(e1[0],e1[1]),Rd=(c.dirt.visible?c.dirt.scale.x:2)+1.1,hi=0.86,lo=Math.min(hi-0.04,Rd/re);return edge(c,th,shore?0.905:lo+(hi-lo)*r())}
+function freePt(c,r,shore){let p;for(let t=0;t<8;t++){const th=r()*6.2832,e1=edge(c,th,1),re=Math.hypot(e1[0],e1[1]),Rd=(c.dirt.visible?c.dirt.scale.x:2)+1.1,hi=0.86,lo=Math.min(hi-0.04,Rd/re);p=edge(c,th,shore?0.905:lo+(hi-lo)*r());if(!inSolid(c,p[0],p[1],0.3))break}return p} // 건물 안은 고르지 않는다
 function citPos(c,q){const o=q.slot*16;return q.a&&q.a.g.visible?[q.a.g.position.x,q.a.g.position.z]:[c.arrM[o+12]||c.sx[q.slot],c.arrM[o+14]||c.sz[q.slot]]}
 function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   if(S&&S.act==='walk'&&S.next){q.s={act:S.next,from:here,to:here,start:now,end:now+4+r()*6,face:S.face,y1:S.y1};return}
@@ -921,7 +937,7 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
     if(P&&P.w==='shore'){to=freePt(c,r);fc=Math.atan2(to[0],to[1])}
     else if(P&&P.w==='tree'){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.7*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];fc=Math.atan2(t.x-to[0],t.z-to[1])}}}
   else if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
-  else if(k<0.4){to=freePt(c,r,true);next='fish';fc=Math.atan2(to[0],to[1]);y1=-0.26}
+  else if(k<0.4){to=freePt(c,r,true);next='fish';fc=Math.atan2(to[0],to[1])}
   else if(k<0.54&&c.era>=2)next='farm';else if(k<0.66)next='wave';else if(k<0.76)next='dance';else if(k<0.86)next='rest';
   if(!to){const n=Math.min(c.vis|0,CAP);if(n>8&&r()<0.6){const i=Math.floor(r()*n);to=[c.sx[i],c.sz[i]]}else to=freePt(c,r)} // 열에 여섯은 광장 안쪽(군중이 서는 자리)으로 간다
   // 광장(군중·집)을 가로지르지 않게 섬 둘레를 따라 돌아서 간다: 각도와 중심 거리를 따로 잇는다
@@ -939,7 +955,10 @@ function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>
   else if(act==='wave')aPose(a,x,z,S.face,{rx:0,rz:2.55+0.32*Math.sin(u*9)});
   else if(act==='dance')aPose(a,x,z,S.face+u*3.2,{y:Math.abs(Math.sin(u*6))*0.16*a.sc,rx:-2.7,lx:-2.7,rz:0.35,lz:-0.35});
   else aPose(a,x,z,S.face,{kneel:true,y:-0.2*a.sc});
-  a.g.position.x+=q.ox||0;a.g.position.z+=q.oz||0})}
+  const G=a.g.position,P=[G.x+(q.ox||0),G.z+(q.oz||0)];
+  if(act==='walk'){const T=S.to;pushOut(c,P,0.25*a.sc,b=>Math.hypot(T[0]-b.x,T[1]-b.z)<b.r+0.3)} // 걷는 동안 건물을 뚫지 않고 옆으로 비켜 간다(일터가 건물 안이면 그 건물만 빼고)
+  {const f=edgeF(c,P[0],P[1]);if(f>0.93){P[0]*=0.93/f;P[1]*=0.93/f}} // 물속으로 걸어 들어가지 않는다
+  G.x=P[0];G.z=P[1];G.y+=groundY(c,P[0],P[1])-GY;citFx(c,q,act)})}
 /* 사람끼리 겹치지 않게: 몸이 닿을 만큼 가까운 두 사람을 서로 반대쪽으로 밀어낸다. 밀린 거리는 천천히 제자리로 돌아온다.
    군중, 등록 국민, 걸어서 보는 나(1인칭)까지 함께 본다. 영상 뽑을 때(REC)는 쓰지 않는다 */
 const SPN=CAP+MAXACT+2,SG=new Int32Array(65536).fill(-1),SN=new Int32Array(SPN),SC=new Int32Array(SPN),SI=new Int32Array(SPN),SX=new Float32Array(SPN),SZ=new Float32Array(SPN);
@@ -967,6 +986,29 @@ function drawCit(ctx,W,H,k){const close=false; // 이름표는 누른(찾은) �
 // 사람 정보 카드: 누구인지, 지금 뭘 하는지, 직업이 뭔지. 사람을 누르거나 아이디로 찾으면 뜬다
 function jobOf(c,q){if(!q.id)return '';const T=Date.now(),last={};JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T)last[x.job]=x});let j=q.job||'';for(const k in last)if(!last[k].out&&normId(last[k].user)===q.id)j=k;return j} // 같은 자리는 가장 나중에 된 사람, 탄핵되면 빈다
 function actOf(q,c){return q.say?q.say:q.a&&q.s?ACTS[q.s.act]:c&&c.atF&&c.atF[q.slot]&&!q.a?'불을 쬐는 중':q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
+/* 도트 효과: pixelfx(MIT, github.com/patch-gg/pixelfx, 파일은 vendor/pixelfx). 2026-12-05 사용자: "시험용 주소에 효과 몇 개 붙여봐".
+   효과 하나 = 작은 캔버스에 1초 30장 그려서 3D 지도 안에 늘 나를 보는 판(Sprite)으로 띄운다. 도트가 번지지 않게 NearestFilter.
+   쓰는 곳: 내 국민 찾기 → 꽃가루(confetti), 마법 부리는 중 → 바닥 마법진(rune), 아픈 사람 돌보는 중 → 초록 치유 고리(heal) */
+const PFX={lib:null,p:null,mods:{},live:[]},PFX_LIST={confetti:'ui/confetti',rune:'arcane/rune-circle',heal:'holy/heal-aoe'},PFX_MAX=16;
+function pfxLoad(){if(REC||PFX.p)return PFX.p;const B='./vendor/pixelfx/src/';
+  PFX.p=Promise.all([import(B+'core/index.js'),...Object.entries(PFX_LIST).map(([k,f])=>import(B+'fx/'+f+'.js').then(m=>{PFX.mods[k]=m}))]).then(([L])=>{PFX.lib=L}).catch(()=>{});return PFX.p}
+function pfxSpawn(kind,parent,x,y,z,K,o){if(!PFX.lib||!PFX.mods[kind]||PFX.live.length>=PFX_MAX)return null;
+  const mod=PFX.mods[kind],m=mod.meta,w=m.size[0],h=m.size[1],org=m.origin||[w/2,h],L=PFX.lib;
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d'),tex=new T3.CanvasTexture(cv);
+  tex.magFilter=tex.minFilter=T3.NearestFilter;tex.generateMipmaps=false;tex.encoding=T3.sRGBEncoding;
+  const sp=new T3.Sprite(new T3.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false}));sp.scale.set(w*K,h*K,1);sp.center.set(org[0]/w,1-org[1]/h);sp.position.set(x,y,z);sp.renderOrder=5;parent.add(sp);
+  const e={kind,fx:L.createFx(mod,Object.assign({x:org[0],y:org[1],seed:(Math.random()*1e6)|0},o||{})),frame:L.createFrame(w,h),img:ctx.createImageData(w,h),ctx,tex,sp,parent,acc:1};PFX.live.push(e);return e}
+function pfxTick(dt){const L=PFX.lib;if(!L)return;for(let i=PFX.live.length-1;i>=0;i--){const e=PFX.live[i];e.fx.update(dt);
+  if(e.kill||e.fx.done()){e.parent.remove(e.sp);e.tex.dispose();e.sp.material.dispose();e.gone=1;PFX.live.splice(i,1);continue}
+  if((e.acc+=dt)<1/30)continue;e.acc=0;L.clearFrame(e.frame);e.fx.draw(e.frame);L.composite(e.frame,e.img.data,null);e.ctx.putImageData(e.img,0,0);e.tex.needsUpdate=true}}
+const pfxK=q=>q.a.sc*0.87/26; // 도트 한 칸 크기: 사람 키가 26칸쯤 되게
+function pfxAt(kind,c,q,k){if(!q||!q.a)return;const P=q.a.g.position;pfxSpawn(kind,c.g,P.x,P.y+0.02,P.z,pfxK(q)*(k||1))}
+// 마법사·의사처럼 하는 일에 효과가 있는 등록 국민: 그 일을 하는 동안만, 카메라 가까이 있을 때만 띄운다
+function citFx(c,q,act){const want=REC||!PFX.lib?null:act==='magic'?'rune':act==='heal'?'heal':null,e=q.fxE;
+  if(e&&(e.gone||e.kind!==want)){if(!e.gone)e.fx.stop();q.fxE=null}
+  if(!want||q.fxE)return;const P=q.a.g.position;if(camera.position.distanceTo(_fxv.set(c.x+P.x,P.y,c.z+P.z))>40)return;
+  q.fxE=pfxSpawn(want,c.g,P.x,P.y+0.02,P.z,pfxK(q)*(want==='heal'?0.6:0.75))}
+const _fxv=new T3.Vector3();
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
@@ -997,7 +1039,7 @@ function findCit(raw){const id=normId(raw),say=document.getElementById('say');if
   const add=(t,b)=>{const e=document.createElement(b?'b':'span');e.textContent=t;say.appendChild(e)};
   for(const c of CITIES){const q=(c.cit||[]).find(x=>x.id===id);if(!q)continue;
     if(q.slot>=figTotal(c)){add('@'+q.id,1);add(' 님은 '+c.name+'에 등록됐어요. 아직 섬에 자리가 모자라서, 국민이 더 오면 나타나요.');pick=null;return}
-    exitWalk();navMark('');visitOnce(c);pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;showCard(c,q);return}
+    exitWalk();navMark('');visitOnce(c);pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;showCard(c,q);pfxAt('confetti',c,q);return}
   pick=null;add('아직 등록되지 않은 아이디예요. ');add("영상 댓글에 '국민 등록'",1);add('이라고 쓰면 내 캐릭터가 생겨요. ');add("'국민 등록 농부'",1);add('처럼 하고 싶은 직업을 같이 써도 돼요. 농부, 나무꾼, 사냥꾼, 상인은 예시이고 뭐든 괜찮아요.')}
 loadVisits();
 function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
@@ -1025,9 +1067,8 @@ function walkApply(dt){const w=walk,c=w.c,sc=Math.max(0.7,c.psc||1),u=w.from?Mat
   let mx=u<1?0:joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=u<1?0:-joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l>0.1&&!w.moved){w.moved=1;document.getElementById('hint').style.display='none'}
   const sp=3.4*sc*dt,fx=Math.sin(w.yaw),fz=Math.cos(w.yaw);w.x+=(fx*my-fz*mx)*sp;w.z+=(fz*my+fx*mx)*sp;
   const e=edge(c,Math.atan2(w.z/RZ,w.x/RX),0.9),re=Math.hypot(e[0],e[1]),r=Math.hypot(w.x,w.z);if(r>re){w.x*=re/r;w.z*=re/r}
-  (c.cityB||[]).forEach(b=>{const dx=w.x-b.x,dz=w.z-b.z,d=Math.hypot(dx,dz),m=b.rad+0.3;if(d<m&&d>1e-3){w.x=b.x+dx/d*m;w.z=b.z+dz/d*m}}); // 건물은 뚫고 지나가지 못한다
-  (c.mk||[]).forEach(b=>{const dx=w.x-b.x,dz=w.z-b.z,d=Math.hypot(dx,dz),m=b.r*0.7;if(m&&d<m&&d>1e-3){w.x=b.x+dx/d*m;w.z=b.z+dz/d*m}});
-  const eye=GY+1.5*sc,cp=Math.cos(w.p),X=c.x+w.x,Z=c.z+w.z;
+  {const P=pushOut(c,[w.x,w.z],0.3);w.x=P[0];w.z=P[1]} // 건물(기념 건물, 도시 건물, 집, 가게)은 뚫고 지나가지 못한다
+  const gy=groundY(c,w.x,w.z);w.gy=w.gy==null?gy:w.gy+(gy-w.gy)*Math.min(1,dt*10);const eye=w.gy+1.5*sc,cp=Math.cos(w.p),X=c.x+w.x,Z=c.z+w.z;
   camera.position.set(X,eye,Z);camera.lookAt(X+fx*cp,eye+Math.sin(w.p),Z+fz*cp);clouds.visible=true;let fov=64,near=0.08;
   if(u<1){const e=u*u*u*(u*(6*u-15)+10),k=Math.pow(e,1.6),f=w.from; // 처음엔 천천히, 끝으로 갈수록 빨리 당겨진다
     const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
@@ -1045,7 +1086,7 @@ function resize(){if(REC){W=1080;H=1920;renderer.setPixelRatio(1);renderer.setSi
   else{const r=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;renderer.setPixelRatio(r);renderer.setSize(W,H,false);ui.width=W*r;ui.height=H*r}
   camera.aspect=W/H;camera.updateProjectionMatrix()}
 function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.max(last,t);now+=dt;
-  if(ready){uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false)}
+  if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false)}
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);marks(c);markTick(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<7;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
       const f=1+Math.sin(now*9+c.k)*0.12;c.flame.scale.set(1,f,1);c.flame2.scale.set(1,2-f,1);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
   if(!REC||!manual)setShot(shotName,EMB?0:now-shotT0,false);
@@ -1314,7 +1355,7 @@ function prepScene(c,kind){c.scns=c.scns||{};if(c.scns[kind]){c.scn=c.scns[kind]
   c.rocks.visible=false;c.Rc=0;c.shown=-1;layout(c,c.fig);SCN[kind].upd(c,s,-1,0)}
 
 /* 영상 뽑기(studio/render.html)가 쓰는 손잡이. index.html 의 kingdomRec 과 이름을 맞췄다 */
-window.kingdomRec={_dbg:()=>({walk,personAt,proj,camera,scene,W,H,cam,camT,shotName,userZoom,userYaw,userPitch,now,shotT0}),is3d:true,day:null,overlay:null,canvas:out,cities:CITIES,_t:0,
+window.kingdomRec={_dbg:()=>({walk,groundY,solids,edgeF,personAt,proj,camera,scene,W,H,cam,camT,shotName,userZoom,userYaw,userPitch,now,shotT0}),is3d:true,day:null,overlay:null,canvas:out,cities:CITIES,_t:0,
   shot:(name,t,snap)=>setShot(name,t,snap),cam:()=>{},manual:()=>{manual=true},step:dt=>frame(last+dt*1000),isReady:()=>ready,
   preview:(i,n)=>{const c=CITIES[i];c.extra+=n;startArrive(c,figTotal(c),Math.min(3,0.4+n/100))},
   clearPreview:i=>{const c=CITIES[i];c.extra=0;c.arr=null;c.vis=figTotal(c);c.Rc=0;layout(c,c.vis)},
