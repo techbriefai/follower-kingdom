@@ -425,7 +425,7 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
     for(let d=r1,i=0;d<dl+0.3;d+=0.62,i++)[-0.33,0.33].forEach((o,j)=>pb.B((i+j)%2?0xb9b4a8:0xa39e92,ux*d-uz*o,0.035,uz*d+ux*o,0.58,0.05,0.58,{ry}));
     const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
   c.shopP=null;const S=SHOP[c.id],M=S&&c.mk.find(m=>m.name===S.at);
-  if(M){const a=Math.atan2(M.z,M.x),d=M.r+0.6,sx=M.x-Math.sin(a)*d,sz=M.z+Math.cos(a)*d,sg=shopSign(S);sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP=[sx,GY+1.45,sz];c.keep.push({x:sx,z:sz,r:0.6})}
+  if(M){const D=Math.hypot(M.x,M.z),u=Math.max(0,D-M.r-0.45)/D,sx=M.x*u+M.z/D*0.6,sz=M.z*u-M.x/D*0.6,sg=shopSign(S);/* 밭 앞(광장 쪽), 일하는 농부 자리와 살짝 비켜서 */sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP=[sx,GY+1.45,sz];c.keep.push({x:sx,z:sz,r:0.6})}
   c.Rc=0;c.shown=-1;c.cityKey='';layout(c,c.fig)}
 function markTick(c){if(c.mkU)for(let i=0;i<c.mkU.length;i++)c.mkU[i](now)}
 
