@@ -1,5 +1,13 @@
 {
   "name": "follower-kingdom",
   "pages_build_output_dir": "./public",
-  "compatibility_date": "2026-11-01"
+  "compatibility_date": "2026-11-01",
+  // 매일 방문 기여 저장소(functions/api/visit.js 가 env.DB 로 쓴다). 시험용(test)과 실제(main) 모두 같은 데이터베이스
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "follower-kingdom-visits",
+      "database_id": "0bdfda38-1239-4608-b13f-191ec78d6454"
+    }
+  ]
 }
