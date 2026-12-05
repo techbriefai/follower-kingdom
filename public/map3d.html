@@ -690,7 +690,7 @@ function applyCitizens(data){CITIES.forEach(c=>{
 function citHats(c,count){if(!c.cit||!c.hats)return;const m=c.arrM;c.cit.forEach(q=>{if(!q.hm)return;const A=q.hm.instanceMatrix.array,j=q.hi*16,o=q.slot*16;
   if(q.slot<count)for(let e=0;e<16;e++)A[j+e]=m[o+e];else for(let e=0;e<16;e++)A[j+e]=0});c.hats.forEach(h=>h.instanceMatrix.needsUpdate=true)}
 // 움직이는 등록 국민: 먼저 등록한 MAXACT 명은 군중 자리에 서 있지 않고 섬을 돌아다니며 일을 한다(영상 뽑을 때는 서 있는다)
-const MAXACT=180,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중',hunt:'사냥감 손질하는 중',work:'일터에서 일하는 중'};
+const MAXACT=200,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중',hunt:'사냥감 손질하는 중',work:'일터에서 일하는 중'};
 /* 직업이 있는 국민은 그 직업다운 동작을 한다(2026-12-05 사용자: "직업이 생긴 사람들은 그 직업에 맞는 행동들을 하게 해 줘").
    PERF: 동작 이름 → 이름표 글자(lb), 손에 드는 것(p), 가는 곳(w: shore 바닷가 / tree 나무 옆), 몸짓 f(u 지난 초, a 사람) → aPose 옵션.
    JOBACT: 직업 글자 → 할 수 있는 동작. 위에서부터 먼저 맞는 줄을 쓴다(대장장이가 '대장'보다 먼저). 새 직업이 나오면 한 줄 더한다 */
@@ -731,13 +731,16 @@ const PI=Math.PI,sn=Math.sin,PERF={
   stream:{lb:'방송하는 중',f:u=>({rx:-2.5+0.35*sn(u*5),lx:-0.4,ry:0.35*sn(u*0.7)})},
   hack:{lb:'해킹하는 중',f:u=>({kneel:1,y:-0.2,rx:-1.25+0.08*sn(u*18),lx:-1.25-0.08*sn(u*18),rz:-0.15,lz:0.15})},
   dig:{lb:'곡괭이질 하는 중',f:u=>({rx:-2.6+1.6*Math.max(0,sn(u*3.2)),lx:-2.4+1.5*Math.max(0,sn(u*3.2))})},
+  dribble:{lb:'드리블 연습 중',p:'bball',f:u=>({rx:-0.75+0.4*sn(u*7),lx:-0.25,rz:-0.15,ball:Math.abs(sn(u*3.5))})},
+  card:{lb:'옐로카드 드는 중',p:'card',f:u=>({rx:-2.95+0.08*sn(u*2),lx:-0.2,ry:0.5*sn(u*0.5)})},
+  feedcat:{lb:'고양이 밥 주는 중',f:u=>({kneel:1,y:-0.2,rx:-1.15+0.15*sn(u*3),lx:-0.3})},
   flip:{lb:'재주넘기 연습 중',f:(u,a)=>{const v=(u*0.6)%1;return {rx:-2.9,lx:-2.9,y:(v<0.4?sn(v/0.4*PI):0)*0.3*a.sc,ry:v<0.4?v/0.4*6.283:0}}}};
 Object.keys(PERF).forEach(k=>ACTS[k]=PERF[k].lb);
-const JOBACT=[[/대장장이|대장간/,['hammer']],[/법정|검찰|판사|재판|변호/,['speech']],[/히어로|영웅/,['punch','salute']],[/천하장사|씨름|역도/,['punch','kickair']],[/고양이|야옹/,['beg','rest']],[/레이서|드라이버/,['march','salute']],[/시간여행|여행자|탐험/,['spyglass','tell']],[/천문/,['spyglass','study']],[/수학|연구/,['study','experiment']],[/회사\s*사장|회장|CEO|ceo|사업가|재벌|보스|부자/,['speech','sell']],[/^신$|^신[\s(]|여신|천신|신령|창조신/,['magic','pray']],[/스트리머|유튜버|방송|bj|BJ/,['stream','sing']],[/해커|프로그래머|개발자/,['hack']],[/광부|광산/,['dig']],[/엔지니어|기술자|정비|조선/,['hammer']],[/음유|악사/,['sing','tell']],[/익룡|프테라|케찰|코아틀|코아툴/,['flap']],[/마검사/,['sword','magic']],[/마법|초능력|마녀|요정/,['magic']],[/연금|과학|발명|박사/,['experiment']],
+const JOBACT=[[/대장장이|대장간/,['hammer']],[/집사/,['feedcat','rest']],[/돌고래/,['flip']],[/심판/,['card','march']],[/농구/,['dribble']],[/소방/,['march','salute']],[/방망이/,['bat']],[/법정|검찰|판사|재판|변호/,['speech']],[/히어로|영웅/,['punch','salute']],[/천하장사|씨름|역도|최강/,['punch','kickair']],[/고양이|야옹/,['beg','rest']],[/레이서|드라이버/,['march','salute']],[/시간여행|여행자|탐험/,['spyglass','tell']],[/천문/,['spyglass','study']],[/수학|연구/,['study','experiment']],[/회사\s*사장|회장|CEO|ceo|사업가|재벌|보스|부자/,['speech','sell']],[/^신$|^신[\s(]|여신|천신|신령|창조신/,['magic','pray']],[/스트리머|유튜버|방송|bj|BJ/,['stream','sing']],[/해커|프로그래머|개발자/,['hack']],[/광부|광산/,['dig']],[/엔지니어|기술자|정비|조선/,['hammer']],[/음유|악사/,['sing','tell']],[/익룡|프테라|케찰|코아틀|코아툴/,['flap']],[/마검사/,['sword','magic']],[/마법|초능력|마녀|요정/,['magic']],[/연금|과학|발명|박사/,['experiment']],
   [/의사|간호|약사/,['heal']],[/제사장|사제|신부|목사|스님|주교|성직|무당/,['pray']],[/야구/,['bat']],[/테니스|배드민턴/,['racket']],[/축구/,['kick']],
   [/유도|격투|권투|태권|레슬링|복싱/,['punch','kickair']],[/밀정|스파이|그림자|의적|도둑|닌자|암살|산적/,['sneak']],[/해적/,['spyglass','sword']],
-  [/해군|선장|항해|선원/,['spyglass','salute']],[/저격|사수|궁수/,['aim']],[/기사|검사|검객|칼|검\s*달인|검술|용병/,['sword','salute']],[/경찰/,['salute','march']],
-  [/장군|장관|군인|병사|대장|총장|국방|경비|군사|사단|국군/,['march','salute']],[/빵|제빵|요리|셰프|국밥|식당/,['knead']],[/가수|노래|아이돌/,['sing']],[/전기수|이야기/,['tell']],
+  [/해군|선장|항해|선원/,['spyglass','salute']],[/저격|사수|궁수/,['aim']],[/기사|검사|검객|칼|전사|검\s*달인|검술|용병/,['sword','salute']],[/경찰/,['salute','march']],
+  [/장군|장관|군인|병사|대장|총장|국방|경비|군사|사단|국군/,['march','salute']],[/빵|제빵|요리|셰프|국밥|식당/,['knead']],[/가수|노래|아이돌|래퍼/,['sing']],[/전기수|이야기/,['tell']],
   [/국회|총리|의원|교장|정치|위원장|노조|외교/,['speech']],[/학생|공부/,['study']],[/쉬었음|백수/,['rest']],[/똥|거름/,['manure']],[/장사|상인|편의점|마트|슈퍼/,['sell']],
   [/티라노|스피노|랩터|렉스/,['roar']],[/브라키오|브론토|디플로/,['eatleaf']],[/닭|병아리/,['flap','peck']],[/부엉이|올빼미/,['hoot']],[/돼지/,['oink']],[/거지|떠돌이/,['beg','rest']],[/스타일리스트|네일|미용|디자이너|옷집|옷가게/,['style']],[/지도사|선생|교사|교주/,['teach','speech']],[/곡예|서커스/,['flip']],[/운동선수/,['bat','racket']],[/헌터|사냥|총잡이|스나이퍼/,['aim']],[/판매|파는/,['sell']],[/이구아나|도마뱀|카멜레온/,['bask']]];
 function jobActs(job){if(!job)return null;for(const [re,l] of JOBACT)if(re.test(job))return l;return null}
@@ -752,7 +755,8 @@ function costumeOf(job){if(!job)return null;
   if(/이구아나|도마뱀|카멜레온/.test(job))return {k:'lizard',col:'#57c785',acc:'#2e8b57'};
   if(/부엉이|올빼미/.test(job))return {k:'owl',col:'#a57a52',acc:'#f2dfbd'};
   if(/턱시도/.test(job))return {k:'cat',col:'#2b2b2b',leg:'#2b2b2b',acc:'#ffffff',tux:1}; // 2026-12-05 yuju14_0708 가 키우는 턱시도 고양이(검정·하양, 코에 검은 점)
-  if(/고양이|야옹/.test(job))return {k:'cat',col:'#f4a259',acc:'#fff1e0'}; // 2026-12-05 고구마 나눠주는 고양이
+  if(/돌고래/.test(job))return {k:'dolphin',col:'#6fb7d9',leg:'#6fb7d9',acc:'#eef8fc'}; // 2026-12-06 wcevrhrc
+  if(/고양이|야옹/.test(job)&&!/집사/.test(job))return {k:'cat',col:'#f4a259',acc:'#fff1e0'}; // 2026-12-05 고구마 나눠주는 고양이
   if(/돼지|꿀꿀/.test(job))return {k:'pig',col:'#f7a8bb',acc:'#e9879f'};
   if(/거지|떠돌이|노숙/.test(job))return {k:'beggar',col:'#8c7b5c',leg:'#5d5141',hair:'#3b2f25',face:1}; // 2026-12-05 사용자: "거지 이미지도 거지처럼" → 기운 누더기 옷, 빈 그릇
   for(const [re,o] of OUTFIT)if(re.test(job))return Object.assign({k:'outfit',face:1,keepHair:1},o);
@@ -762,7 +766,12 @@ function costumeOf(job){if(!job)return null;
 const OUTFIT=[
   [/^신$|^신[\s(]|여신|천신|신령|창조신/,{col:'#fffdf5',leg:'#fffdf5',pc:'#ffd166',p:['halo','robe']}],
   [/법정|검찰|변호/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['robe','collar','tie']}],
-  [/천하장사|씨름|역도/,{col:'#fafafa',leg:'#3a5ba0',pc:'#c1121f',p:['belt','headband']}],
+  [/집사/,{col:'#f2c9a0',leg:'#5a4632',pc:'#fff4e6',p:['apron']}], // 2026-12-06 고양이 집사: 고양이 탈이 아니라 사람
+  [/심판/,{col:'#1a1a1a',leg:'#1a1a1a',pc:'#ffd400',p:['number']}],
+  [/농구/,{col:'#f77f00',leg:'#f77f00',pc:'#ffffff',p:['number','headband']}],
+  [/소방/,{col:'#e8641b',leg:'#e8641b',pc:'#ffcd46',p:['helmet','belt']}],
+  [/방망이/,{col:'#b07a45',leg:'#8a5a34',pc:'#6b4423',p:['headband']}],
+  [/천하장사|씨름|역도|최강/,{col:'#fafafa',leg:'#3a5ba0',pc:'#c1121f',p:['belt','headband']}],
   [/레이서|드라이버/,{col:'#e63946',leg:'#e63946',pc:'#f5f5f5',p:['helmet','goggles']}],
   [/시간여행|여행자|탐험/,{col:'#7a5c3e',leg:'#3d4a5c',pc:'#6b4423',p:['goggles','backpack','scarf']}],
   [/스트리머|유튜버|방송|bj|BJ/,{col:'#7b2cbf',leg:'#22252b',pc:'#111111',p:['headset']}],
@@ -900,6 +909,12 @@ function dressParts(a,C,L){const add=(geo,col,par)=>{if(!par){L.push([geo,col]);
   else if(C.k==='ptero'){ // 익룡 탈: 긴 부리, 뒤로 뻗은 볏, 팔에 붙은 날개막
     add(new T3.ConeGeometry(0.035,0.24,6).rotateX(Math.PI/2).translate(0,0.86,0.25),0xf2c14e);add(new T3.ConeGeometry(0.04,0.26,4).rotateX(-Math.PI/2+0.5).translate(0,0.97,-0.13),C.acc);eyes(0.9,0.12,0.075,0.026);
     [a.armL,a.armR].forEach(arm=>{if(arm)add(new T3.BoxGeometry(0.012,0.3,0.24).translate(0,-0.13,-0.12),C.acc,arm)});tail(0.03,0.2,0.3,-0.16,C.col)}
+  else if(C.k==='dolphin'){ // 돌고래 탈: 긴 주둥이, 등지느러미, 흰 배, 꼬리지느러미, 팔 지느러미
+    add(new T3.SphereGeometry(0.05,10,8).scale(0.9,0.7,2.1).translate(0,0.85,0.2),C.col);add(new T3.SphereGeometry(0.04,8,6).scale(0.85,0.35,1.9).translate(0,0.832,0.2),C.acc);eyes(0.9,0.12,0.075,0.024);
+    add(new T3.ConeGeometry(0.07,0.2,4).scale(0.3,1,1).rotateX(-0.5).translate(0,0.58,-0.17),C.col);
+    add(new T3.SphereGeometry(0.1,10,8).scale(0.9,1.2,0.4).translate(0,0.44,0.1),C.acc);
+    tail(0.06,0.3,0.26,-0.2,C.col);[-1,1].forEach(sg=>add(new T3.SphereGeometry(0.07,8,6).scale(1,0.2,0.6).rotateY(sg*0.5).translate(sg*0.07,0.2,-0.42),C.col));
+    [a.armL,a.armR].forEach(arm=>{if(arm)add(new T3.SphereGeometry(0.07,8,6).scale(0.25,1.3,0.9).translate(0,-0.24,-0.03),C.col,arm)})}
   else if(C.k==='pig'){
     add(new T3.CylinderGeometry(0.05,0.055,0.05,12).rotateX(Math.PI/2).translate(0,0.86,0.17),C.acc); // 코
     [-1,1].forEach(sg=>add(new T3.SphereGeometry(0.01,6,5).translate(sg*0.018,0.86,0.197),0x6b2e3a)); // 콧구멍
@@ -926,6 +941,8 @@ function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.h
     else if(P==='flask')m=add(new T3.SphereGeometry(0.05,8,6).translate(0,-0.33,0),0x7ee0c3,a.armR);
     else if(P==='book')m=add(new T3.BoxGeometry(0.16,0.03,0.12).translate(0,-0.32,0.03),0xc0392b,a.armR);
     else if(P==='ball')m=add(new T3.SphereGeometry(0.065,10,8),0xffffff);
+    else if(P==='bball')m=add(new T3.SphereGeometry(0.07,10,8),0xe07a2f);
+    else if(P==='card')m=add(new T3.BoxGeometry(0.075,0.11,0.008).translate(0,-0.37,0),0xffd400,a.armR);
     m.visible=false;a.props[P]=m});
   a.g.visible=false;c.cg.add(a.g);c.gone[q.slot]=1;q.r=rnd(hashStr(q.id)^0x9e3779b9);q.s=null}
 function freePt(c,r,shore){let p;for(let t=0;t<8;t++){const th=r()*6.2832,e1=edge(c,th,1),re=Math.hypot(e1[0],e1[1]),Rd=(c.dirt.visible?c.dirt.scale.x:2)+1.1,hi=0.86,lo=Math.min(hi-0.04,Rd/re);p=edge(c,th,shore?0.905:lo+(hi-lo)*r());if(!inSolid(c,p[0],p[1],0.3))break}return p} // 건물 안은 고르지 않는다
@@ -950,7 +967,7 @@ function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>
   const S=q.s,u=now-S.start,x=S.to[0],z=S.to[1],act=S.act;const PF=PERF[act];a.rod.visible=act==='fish';a.tool.visible=act==='chop'||act==='farm'||!!(PF&&PF.p==='tool');for(const k in a.props)a.props[k].visible=!!(PF&&PF.p===k);
   if(act==='walk'){const v=Math.min(1,u/(S.end-S.start)),w=v*S.len*5.5/a.sc,P=f=>{const th=S.t0+S.dt*f,r=S.r0+(S.r1-S.r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]},A=P(v),B=P(Math.min(1,v+0.02)),C=v>0.98?P(v-0.02):A,D=v>0.98?A:B;
     aPose(a,A[0],A[1],Math.atan2(D[0]-C[0],D[1]-C[1]),{walk:w,y:(S.y0||0)+((S.y1||0)-(S.y0||0))*v+Math.abs(Math.sin(w))*0.05*a.sc})}
-  else if(PF){const o=PF.f(u,a);if(o.kneel&&o.y)o.y*=a.sc;aPose(a,x,z,S.face+(o.ry||0),o);if(a.props.ball)a.props.ball.position.set(0.07,0.065+(o.ball||0)*0.25,0.24+(o.ball||0)*0.5)}
+  else if(PF){const o=PF.f(u,a);if(o.kneel&&o.y)o.y*=a.sc;aPose(a,x,z,S.face+(o.ry||0),o);if(a.props.ball)a.props.ball.position.set(0.07,0.065+(o.ball||0)*0.25,0.24+(o.ball||0)*0.5);if(a.props.bball)a.props.bball.position.set(0.19,0.07+(o.ball||0)*0.3,0.2)}
   else if(act==='chop')aPose(a,x,z,S.face,{rx:-1.5-0.85*Math.cos(u*6.5),lx:-0.4});
   else if(act==='hunt'||act==='work')aPose(a,x,z,S.face,{rx:-1.1+0.25*Math.sin(u*3),lx:-1.1-0.25*Math.sin(u*3)});
   else if(act==='farm')aPose(a,x,z,S.face,{rx:-1.45-0.8*Math.cos(u*4.5),lx:-0.5});

@@ -117,7 +117,8 @@
    "job": "야구선수"
   },
   {
-   "id": "jinwoo20130812"
+   "id": "jinwoo20130812",
+   "job": "전사"
   },
   {
    "id": "elephant.7888621",
@@ -584,7 +585,7 @@
   },
   {
    "id": "h.od4_",
-   "job": "궁수"
+   "job": "래퍼"
   },
   {
    "id": "h4r.xm13",
@@ -664,6 +665,69 @@
   {
    "id": "momopoqpq",
    "job": "해적"
+  },
+  {
+   "id": "zozganzi.13",
+   "job": "헌터"
+  },
+  {
+   "id": "shincrim12",
+   "job": "최강자"
+  },
+  {
+   "id": "i2idnxie8dfi",
+   "job": "스트리머"
+  },
+  {
+   "id": "wcevrhrc",
+   "job": "돌고래"
+  },
+  {
+   "id": "unhappy._clouds",
+   "job": "고양이 집사"
+  },
+  {
+   "id": "siwon_63",
+   "job": "축구 심판"
+  },
+  {
+   "id": "deep_blue_circle",
+   "job": "소방관"
+  },
+  {
+   "id": "wjdalsry_1482",
+   "job": "방망이 파수꾼"
+  },
+  {
+   "id": "shu._.ing15",
+   "job": "국회의장"
+  },
+  {
+   "id": "yuminjong66"
+  },
+  {
+   "id": "iseol_hwa347",
+   "job": "장군"
+  },
+  {
+   "id": "knghs.14",
+   "job": "요리사"
+  },
+  {
+   "id": "p_hsxy.9",
+   "job": "대장장이"
+  },
+  {
+   "id": "ddddd_0720",
+   "job": "스트리머"
+  },
+  {
+   "id": "swishx15",
+   "job": "농구선수"
+  },
+  {
+   "id": "minje_0709",
+   "job": "조선업 마스터"
   }
  ],
  "yt": [
@@ -686,7 +750,8 @@
    "id": "bexxm.s"
   },
   {
-   "id": "B-Beet"
+   "id": "B-Beet",
+   "job": "제사장"
   },
   {
    "id": "뿌리링-h5l",
@@ -721,6 +786,10 @@
   },
   {
    "id": "그래-g5z"
+  },
+  {
+   "id": "shinhu1",
+   "job": "국무총리"
   }
  ],
  "tt": [
