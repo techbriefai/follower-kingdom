@@ -596,10 +596,10 @@ const PI=Math.PI,sn=Math.sin,PERF={
   teach:{lb:'아이들 가르치는 중',f:u=>({rx:-2.2+0.3*sn(u*2.5),lx:-0.3,ry:0.4*sn(u*0.6)})},
   flip:{lb:'재주넘기 연습 중',f:(u,a)=>{const v=(u*0.6)%1;return {rx:-2.9,lx:-2.9,y:(v<0.4?sn(v/0.4*PI):0)*0.3*a.sc,ry:v<0.4?v/0.4*6.283:0}}}};
 Object.keys(PERF).forEach(k=>ACTS[k]=PERF[k].lb);
-const JOBACT=[[/대장장이|대장간/,['hammer']],[/마검사/,['sword','magic']],[/마법|초능력|마녀|요정/,['magic']],[/연금|과학|발명|박사/,['experiment']],
+const JOBACT=[[/대장장이|대장간/,['hammer']],[/법정|검찰|판사|재판/,['speech']],[/히어로|영웅/,['punch','salute']],[/천하장사|씨름|역도/,['punch','kickair']],[/고양이|야옹/,['beg','rest']],[/레이서|드라이버/,['march','salute']],[/시간여행|여행자|탐험/,['spyglass','tell']],[/수학|연구/,['study','experiment']],[/회사\s*사장|회장|CEO|ceo|사업가/,['speech','sell']],[/마검사/,['sword','magic']],[/마법|초능력|마녀|요정/,['magic']],[/연금|과학|발명|박사/,['experiment']],
   [/의사|간호|약사/,['heal']],[/제사장|사제|신부|목사|스님|주교|성직|무당/,['pray']],[/야구/,['bat']],[/테니스|배드민턴/,['racket']],[/축구/,['kick']],
-  [/유도|격투|권투|태권|레슬링|복싱/,['punch','kickair']],[/밀정|스파이|그림자|의적|도둑|닌자|암살/,['sneak']],[/해적/,['spyglass','sword']],
-  [/해군|선장|항해|선원/,['spyglass','salute']],[/저격|사수|궁수/,['aim']],[/기사|검사|검객|칼/,['sword','salute']],[/경찰/,['salute','march']],
+  [/유도|격투|권투|태권|레슬링|복싱/,['punch','kickair']],[/밀정|스파이|그림자|의적|도둑|닌자|암살|산적/,['sneak']],[/해적/,['spyglass','sword']],
+  [/해군|선장|항해|선원/,['spyglass','salute']],[/저격|사수|궁수/,['aim']],[/기사|검사|검객|칼|검\s*달인|검술|용병/,['sword','salute']],[/경찰/,['salute','march']],
   [/장군|장관|군인|병사|대장|총장|국방|경비|군사/,['march','salute']],[/빵|제빵|요리|셰프/,['knead']],[/가수|노래|아이돌/,['sing']],[/전기수|이야기/,['tell']],
   [/국회|총리|의원|교장|정치/,['speech']],[/학생|공부/,['study']],[/쉬었음|백수/,['rest']],[/똥|거름/,['manure']],[/장사|상인/,['sell']],
   [/티라노|스피노|랩터|렉스/,['roar']],[/브라키오|브론토|디플로/,['eatleaf']],[/닭|병아리/,['flap','peck']],[/부엉이|올빼미/,['hoot']],[/돼지/,['oink']],[/거지|떠돌이/,['beg','rest']],[/스타일리스트|네일|미용|디자이너/,['style']],[/지도사|선생|교사|교주/,['teach','speech']],[/곡예|서커스/,['flip']],[/운동선수/,['bat','racket']],[/헌터|사냥|총잡이|스나이퍼/,['aim']],[/판매|파는/,['sell']],[/이구아나|도마뱀|카멜레온/,['bask']]];
@@ -613,6 +613,7 @@ function costumeOf(job){if(!job)return null;
   if(/닭|병아리|치킨/.test(job))return {k:'chick',col:'#fbfbf7',acc:'#ff4d4d',leg:'#ffb703'};
   if(/이구아나|도마뱀|카멜레온/.test(job))return {k:'lizard',col:'#57c785',acc:'#2e8b57'};
   if(/부엉이|올빼미/.test(job))return {k:'owl',col:'#a57a52',acc:'#f2dfbd'};
+  if(/고양이|야옹/.test(job))return {k:'cat',col:'#f4a259',acc:'#fff1e0'}; // 2026-12-05 고구마 나눠주는 고양이
   if(/돼지|꿀꿀/.test(job))return {k:'pig',col:'#f7a8bb',acc:'#e9879f'};
   if(/거지|떠돌이|노숙/.test(job))return {k:'beggar',col:'#8c7b5c',leg:'#5d5141',hair:'#3b2f25',face:1}; // 2026-12-05 사용자: "거지 이미지도 거지처럼" → 기운 누더기 옷, 빈 그릇
   for(const [re,o] of OUTFIT)if(re.test(job))return Object.assign({k:'outfit',face:1,keepHair:1},o);
@@ -620,24 +621,31 @@ function costumeOf(job){if(!job)return null;
 /* 사람 직업은 그 직업다운 옷과 모자를 입는다(2026-12-05 사용자: "나머지 직업들도 그에 맞는 외형으로").
    col 윗옷(소매 포함), leg 바지, pc 모자·소품 색, p 붙일 것(OPART). 위에서부터 먼저 맞는 줄을 쓴다. 새 직업이 나오면 한 줄 더한다 */
 const OUTFIT=[
+  [/법정|검찰/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['robe','collar','tie']}],
+  [/천하장사|씨름|역도/,{col:'#fafafa',leg:'#3a5ba0',pc:'#c1121f',p:['belt','headband']}],
+  [/레이서|드라이버/,{col:'#e63946',leg:'#e63946',pc:'#f5f5f5',p:['helmet','goggles']}],
+  [/시간여행|여행자|탐험/,{col:'#7a5c3e',leg:'#3d4a5c',pc:'#6b4423',p:['goggles','backpack','scarf']}],
+  [/회사\s*사장|회장|CEO|ceo|사업가/,{col:'#22303f',leg:'#22303f',pc:'#c1121f',p:['tie','glasses']}],
   [/마검사/,{col:'#4a3a8c',leg:'#2f2a5a',pc:'#3b2d80',p:['wizard','armor']}],
   [/마법|마녀|요정|주술/,{col:'#5b3fa8',leg:'#3b2a6e',pc:'#45308f',p:['wizard','robe']}],
   [/초능력|히어로|영웅/,{col:'#e63946',leg:'#1d3557',pc:'#c1121f',p:['cape']}],
   [/의사|간호|약사/,{col:'#f7f7f7',leg:'#8fb3c9',p:['stetho']}],
   [/연금|과학|발명|박사/,{col:'#f2f2f2',leg:'#55606e',p:['goggles']}],
+  [/수학|연구|학자/,{col:'#f2f2f2',leg:'#55606e',pc:'#2b4c7e',p:['glasses','scroll']}],
   [/제사장|사제|신부|주교|성직|교주|무당|목사/,{col:'#f4efe3',leg:'#f4efe3',pc:'#d9a520',p:['mitre','robe']}],
   [/대장장이|대장간/,{col:'#8a5a34',leg:'#3d3028',pc:'#4a2c18',p:['apron','headband']}],
   [/야구/,{col:'#f5f5f5',leg:'#f5f5f5',pc:'#1d4ed8',p:['cap']}],
   [/축구/,{col:'#e63946',leg:'#f5f5f5',pc:'#ffffff',p:['number']}],
   [/테니스|배드민턴|탁구/,{col:'#fafafa',leg:'#fafafa',pc:'#2a9d8f',p:['headband']}],
   [/유도|격투|권투|태권|레슬링|운동선수/,{col:'#fafafa',leg:'#fafafa',pc:'#e63946',p:['belt','headband']}],
+  [/산적/,{col:'#6b4a2e',leg:'#3d2b1f',pc:'#1a1a1a',p:['mask','belt']}],
   [/밀정|스파이|그림자|의적|도둑|닌자|암살/,{col:'#23272f',leg:'#1b1f27',pc:'#111317',p:['mask']}],
   [/해적/,{col:'#c0392b',leg:'#3d2b1f',pc:'#1a1a1a',p:['pirate','eyepatch','belt']}],
   [/해군|선장|항해|선원/,{col:'#1f3a68',leg:'#1f3a68',pc:'#ffffff',p:['sailor','medal']}],
   [/저격|스나이퍼|사수|궁수/,{col:'#5b6b3a',leg:'#4a5530',pc:'#4a5530',p:['helmet']}],
   [/총잡이|카우보이|보안관/,{col:'#9c6b3c',leg:'#3b4a6b',pc:'#6b4423',p:['cowboy','belt']}],
   [/헌터|사냥/,{col:'#6b5a3a',leg:'#4a3d28',pc:'#3f4a2a',p:['cap']}],
-  [/기사|검사|검객|칼|무사|전사/,{col:'#aab4bf',leg:'#7d8792',pc:'#c1121f',p:['knight','armor']}],
+  [/기사|검사|검객|칼|무사|전사|검\s*달인|검술|용병/,{col:'#aab4bf',leg:'#7d8792',pc:'#c1121f',p:['knight','armor']}],
   [/경찰/,{col:'#1e3a8a',leg:'#1e293b',pc:'#1e3a8a',p:['police','tie']}],
   [/장군|대장|총장|선봉|국방|장관|사령관/,{col:'#4b5d3a',leg:'#3e4d30',pc:'#3e4d30',p:['officer','medal']}],
   [/군인|병사|군사|경비|용사/,{col:'#556b2f',leg:'#4b5a2a',pc:'#4b5a2a',p:['helmet']}],
@@ -724,6 +732,14 @@ function dressCostume(a,C){const add=(geo,col,par)=>{const m=new T3.Mesh(geo,std
     add(new T3.ConeGeometry(0.022,0.05,4).rotateX(Math.PI).translate(0,0.835,0.17),0xf4a300); // 부리
     add(new T3.SphereGeometry(0.11,10,8).scale(0.9,1.1,0.45).translate(0,0.43,0.09),C.acc); // 가슴 털
     [-1,1].forEach(sg=>add(new T3.SphereGeometry(0.1,8,6).scale(0.35,1.1,0.8).translate(sg*0.14,0.44,-0.01),C.col))} // 날개
+  else if(C.k==='cat'){
+    [-1,1].forEach(sg=>{add(new T3.ConeGeometry(0.05,0.1,4).rotateZ(-sg*0.25).translate(sg*0.09,0.96,0.01),C.col);add(new T3.ConeGeometry(0.028,0.06,4).rotateZ(-sg*0.25).translate(sg*0.09,0.95,0.03),0xffb3c1)}); // 뾰족 귀
+    add(new T3.SphereGeometry(0.05,10,8).scale(1.2,0.8,0.6).translate(0,0.85,0.15),C.acc); // 주둥이
+    add(new T3.SphereGeometry(0.014,6,5).translate(0,0.865,0.18),0xff7a9a); // 코
+    eyes(0.9,0.12,0.07,0.024);
+    [-1,1].forEach(sg=>[0.01,-0.012].forEach(dy=>add(new T3.BoxGeometry(0.09,0.004,0.004).rotateZ(sg*dy*8).translate(sg*0.08,0.85+dy,0.16),0x333333))); // 수염
+    add(new T3.CylinderGeometry(0.018,0.014,0.3,6).rotateX(-0.9).translate(0,0.36,-0.22),C.col); // 꼬리
+    add(new T3.SphereGeometry(0.07,8,6).scale(1,1.1,0.5).translate(0.06,0.4,0.12),0xb5562b)} // 안고 있는 고구마
   else if(C.k==='pig'){
     add(new T3.CylinderGeometry(0.05,0.055,0.05,12).rotateX(Math.PI/2).translate(0,0.86,0.17),C.acc); // 코
     [-1,1].forEach(sg=>add(new T3.SphereGeometry(0.01,6,5).translate(sg*0.018,0.86,0.197),0x6b2e3a)); // 콧구멍
