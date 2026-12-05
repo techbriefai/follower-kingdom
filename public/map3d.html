@@ -35,7 +35,7 @@ body.rec #warp{display:none}
 #say .nm{display:block;font-size:17px;font-weight:700;color:#ffcd46;margin-bottom:2px}
 #say .ln{display:block;text-align:left}
 #say .shop{display:inline-block;margin:8px 0 4px;padding:9px 18px;border-radius:10px;background:#ffcd46;color:#0e1a3a;font-weight:700;text-decoration:none}
-#toast{position:fixed;z-index:6;left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;background:#ffcd46;color:#0e1a3a;font:700 14px "Noto Sans KR",sans-serif;padding:9px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;pointer-events:none;text-align:center}
+#toast{position:fixed;z-index:9;left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;background:#ffcd46;color:#0e1a3a;font:700 14px "Noto Sans KR",sans-serif;padding:9px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;pointer-events:none;text-align:center}
 #vote{position:fixed;z-index:7;left:50%;bottom:92px;transform:translateX(-50%);width:min(92vw,360px);box-sizing:border-box;background:rgba(14,26,58,.94);color:#fff;font:500 13px "Noto Sans KR",sans-serif;padding:12px 14px;border-radius:14px;text-align:center;display:none;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 #vote b{display:block;font-size:16px;color:#ffcd46}#vote .q{display:block;margin:2px 0 9px;color:#cfdcee}
 #vote .row{display:flex;gap:6px}#vote .row button{flex:1;border:0;border-radius:10px;color:#fff;font:700 14px "Noto Sans KR",sans-serif;padding:10px 0;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.35)}
@@ -49,6 +49,30 @@ body.rec #warp{display:none}
 @media(max-width:700px){#tip{display:none}}
 /* 첫 화면에 끼워 넣는 모습(?embed): 지도만 보이고 단추는 없다 */
 body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb #stick,body.emb #hint,body.emb #warp,body.emb #vote,body.emb #toast{display:none!important}
+/* 나라별 채팅방(2026-12-05). 휴대폰에서는 아래에서 올라오는 판 */
+#chatBtn{position:fixed;z-index:3;right:66px;bottom:12px;height:46px;padding:0 14px;border:0;border-radius:12px;background:#ffcd46;color:#0e1a3a;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
+#chat{position:fixed;z-index:8;right:12px;bottom:12px;width:360px;height:min(560px,calc(100vh - 140px));display:none;flex-direction:column;background:#0e1a3a;color:#fff;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:500 14px "Noto Sans KR",sans-serif;overflow:hidden}
+#chat .top{display:flex;gap:6px;padding:10px 10px 6px;align-items:center}
+#chat .tabs{display:flex;gap:5px;flex:1}
+#chat .tabs button{flex:1;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font:700 13px "Noto Sans KR",sans-serif;padding:8px 0;cursor:pointer}
+#chat .tabs button.on{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+#chat .x{border:0;background:none;color:#cfdcee;font-size:20px;width:34px;cursor:pointer}
+#chat .rule{font-size:11px;color:#9fb6d6;padding:0 12px 6px;line-height:1.4}
+#chatList{flex:1;overflow-y:auto;padding:4px 10px;-webkit-user-select:text;user-select:text}
+#chatList .note{color:#9fb6d6;text-align:center;padding:18px 0;font-size:13px}
+#chatList .m{margin:6px 0;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.08)}
+#chatList .m.me{background:rgba(255,205,70,.18)}
+#chatList .h{display:flex;align-items:baseline;gap:5px;font-size:12px;color:#9fb6d6}
+#chatList .h b{color:#ffcd46;font-size:13px}#chatList .h i{font-style:normal}#chatList .h span{margin-left:auto}
+#chatList .rep{border:0;background:none;color:#7f93b3;font:500 11px "Noto Sans KR",sans-serif;cursor:pointer;padding:0 2px;text-decoration:underline}
+#chatList p{margin:2px 0 0;word-break:break-all;line-height:1.45}
+#chatForm{display:flex;gap:5px;padding:8px 10px 10px;border-top:1px solid rgba(255,255,255,.1)}
+#chatForm input{min-width:0;border:0;border-radius:10px;padding:10px;font:500 16px "Noto Sans KR",sans-serif;background:#fff;color:#0e1a3a;outline:none;-webkit-user-select:text;user-select:text}
+#chatName{width:76px;flex:none}#chatText{flex:1}
+#chatForm button{border:0;border-radius:10px;background:#ffcd46;color:#0e1a3a;font:700 14px "Noto Sans KR",sans-serif;padding:0 12px;cursor:pointer;white-space:nowrap}
+@media(max-width:700px){#chat{left:0;right:0;bottom:0;width:auto;height:62vh;border-radius:16px 16px 0 0}}
+body.chatting #chatBtn,body.chatting #stick,body.chatting #hint{display:none!important}
+body.rec #chatBtn,body.rec #chat,body.emb #chatBtn,body.emb #chat{display:none!important}
 </style>
 </head>
 <body>
@@ -59,6 +83,11 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <div id="warp"></div>
 <div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
+<button type="button" id="chatBtn" aria-label="나라 채팅방 열기">💬 채팅</button>
+<div id="chat" role="dialog" aria-label="나라별 채팅방"><div class="top"><div class="tabs"><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div><button type="button" class="x" aria-label="채팅 닫기">✕</button></div>
+<div class="rule">욕설·광고·개인정보(전화번호, 주소, 학교)는 쓰지 마세요 · 세 사람이 신고하면 가려져요 · 글은 7일 뒤 지워져요</div>
+<div id="chatList" aria-live="polite"></div>
+<form id="chatForm"><input id="chatName" maxlength="12" placeholder="별명" autocomplete="off" aria-label="별명"><input id="chatText" maxlength="100" placeholder="한마디" autocomplete="off" aria-label="글"><button>보내기</button></form></div>
 <div id="tip">끌어서 돌리기, 휠로 확대 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script>
@@ -629,6 +658,42 @@ function sendVisit(n){const box=document.getElementById('vote');box.style.displa
     if(d.added)toast('🏗️ '+n.name+' 발전도 +'+VISIT_DEV+' · 지금까지 방문 기여 '+(VISITS[n.id]||0).toLocaleString()+'명');
     else{const o=CITIES.find(x=>x.id===d.nation);toast('오늘은 이미 '+(o?o.name:'다른 나라')+'에 기여했어요. 내일 또 와 주세요')}}).catch(()=>{toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false})}
 function toast(t){const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
+/* ---------- 나라별 채팅방(2026-12-05 사용자: "각 국별로 채팅방을 만들고싶어", 사이트 안에 직접) ----------
+   서버 functions/api/chat.js. 판이 열려 있고 화면이 보일 때만 5초마다 새 글을 받는다(요청 수를 아끼려고). 10분 동안 손대지 않으면 멈춘다.
+   남이 쓴 글은 textContent 로만 넣는다(글이 화면 코드가 되지 않게). 별명 옆 #꼬리표는 서버가 붙인다(같은 별명을 써도 다른 사람인 게 보임) */
+const CHAT={room:null,last:0,timer:0,busy:false,touch:0,mine:'',admin:''};
+const CHAT_ERR={name:'별명을 써 주세요',empty:'글을 써 주세요',bad:'고운 말로 써 주세요. 욕설은 올라가지 않아요',link:'주소·전화번호·다른 채팅방 안내는 쓸 수 없어요',adminname:'운영자로 보이는 별명은 쓸 수 없어요',slow:'조금 천천히 써 주세요(4초에 한 번)',same:'같은 글을 또 쓸 수 없어요',db:'지금은 채팅을 쓸 수 없어요'};
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function chatOpen(n){CHAT.mine=lsGet('fk_chattag');CHAT.admin=lsGet('fk_admin');document.getElementById('chat').style.display='flex';document.body.classList.add('chatting');
+  chatRoom(n||(walk&&walk.c.id)||CHAT.room||lsGet('fk_chatroom')||'ig');
+  const nm=document.getElementById('chatName');if(!nm.value)nm.value=(lsGet('fk_chatname')||(document.getElementById('who').value||'').replace(/^@/,'')).slice(0,12)}
+function chatClose(){document.getElementById('chat').style.display='none';document.body.classList.remove('chatting');clearTimeout(CHAT.timer)}
+function chatRoom(id){if(!CITIES.find(x=>x.id===id))id='ig';CHAT.room=id;CHAT.last=0;lsSet('fk_chatroom',id);const c=CITIES.find(x=>x.id===id);
+  document.querySelectorAll('#chat .tabs button').forEach(b=>{const on=b.dataset.n===id,o=CITIES.find(x=>x.id===b.dataset.n);b.classList.toggle('on',on);b.style.background=on&&o?o.color:''});
+  document.getElementById('chatList').textContent='';chatNote('불러오는 중…');document.getElementById('chatText').placeholder=c.name+'에 한마디';CHAT.touch=Date.now();chatPoll()}
+function chatNote(t){const L=document.getElementById('chatList');let e=L.querySelector('.note');if(!t){if(e)e.remove();return}if(!e){e=document.createElement('div');e.className='note';L.appendChild(e)}e.textContent=t}
+function chatPoll(){clearTimeout(CHAT.timer);if(document.getElementById('chat').style.display!=='flex')return;
+  if(Date.now()-CHAT.touch>600000){chatNote('잠시 쉬는 중이에요. 채팅 판을 누르면 다시 불러와요');return}
+  if(document.visibilityState==='hidden'){CHAT.timer=setTimeout(chatPoll,5000);return}
+  const room=CHAT.room;fetch('/api/chat?n='+room+'&after='+CHAT.last,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(room!==CHAT.room)return;
+    if(!d||!d.ok){chatNote('지금은 채팅을 불러오지 못했어요');return}chatAdd(d.msgs||[]);(d.gone||[]).forEach(id=>{const e=document.querySelector('#chatList [data-id="'+id+'"]');if(e)e.remove()});
+    chatNote(document.querySelector('#chatList .m')?'':'아직 글이 없어요. 첫 마디를 남겨 보세요!')}).catch(()=>chatNote('지금은 채팅을 불러오지 못했어요'))
+    .finally(()=>{if(room===CHAT.room){clearTimeout(CHAT.timer);CHAT.timer=setTimeout(chatPoll,5000)}})}
+function chatAdd(msgs){if(!msgs.length)return;const L=document.getElementById('chatList'),stick=L.scrollHeight-L.scrollTop-L.clientHeight<60,mk=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t!=null)e.textContent=t;return e};
+  msgs.forEach(m=>{if(L.querySelector('[data-id="'+m.id+'"]'))return;CHAT.last=Math.max(CHAT.last,m.id);
+    const e=mk('div','m'+(m.tag===CHAT.mine?' me':''));e.dataset.id=m.id;const h=mk('div','h'),g=mk('i','','#'+m.tag);g.title='같은 꼬리표면 같은 사람이에요';
+    h.append(mk('b','',m.name),g,mk('span','',new Date(m.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})));
+    if(m.tag!==CHAT.mine){const r=mk('button','rep','신고');r.type='button';r.addEventListener('click',()=>chatReport(m.id,r));h.appendChild(r)}
+    if(CHAT.admin){const x=mk('button','rep','가리기');x.type='button';x.addEventListener('click',()=>chatHide(m.id));h.appendChild(x)}
+    e.append(h,mk('p','',m.text));L.insertBefore(e,L.querySelector('.note'))});
+  while(L.querySelectorAll('.m').length>120)L.querySelector('.m').remove();if(stick)L.scrollTop=L.scrollHeight}
+const chatPost=o=>fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(r=>r.json());
+function chatSend(ev){ev.preventDefault();CHAT.touch=Date.now();if(CHAT.busy)return;const nm=document.getElementById('chatName'),tx=document.getElementById('chatText'),name=nm.value.trim(),text=tx.value.trim();
+  if(!name){toast(CHAT_ERR.name);nm.focus();return}if(!text)return;CHAT.busy=true;lsSet('fk_chatname',name);
+  chatPost({n:CHAT.room,name,text}).then(d=>{if(d&&d.ok){tx.value='';if(d.tag){CHAT.mine=d.tag;lsSet('fk_chattag',d.tag)}chatPoll()}else toast(CHAT_ERR[d&&d.error]||'지금은 글을 올리지 못했어요')})
+    .catch(()=>toast('지금은 글을 올리지 못했어요')).finally(()=>{CHAT.busy=false})}
+function chatReport(id,btn){if(!confirm('이 글을 신고할까요? 세 사람이 신고하면 가려져요'))return;btn.disabled=true;btn.textContent='신고함';chatPost({report:id}).catch(()=>{})}
+function chatHide(id){chatPost({admin:CHAT.admin,hide:id}).then(d=>{if(d&&d.ok){const e=document.querySelector('#chatList [data-id="'+id+'"]');if(e)e.remove()}else toast('운영자 열쇠가 맞지 않아요')}).catch(()=>{})}
 function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.dev=devAt(c,T)+(VISITS[c.id]||0)*VISIT_DEV;c.tech=techCount(c.dev);
   c.level=(c.pop>0||c.dev>0)?levelOf(CITY_ERAS,c.dev):0;c.era=c.eraF!=null?c.eraF:levelOf(NATION_ERAS,c.dev);{const r0=c.era>=7?9:c.era>=5?10.2:REC?11.5:10.6;if(r0!==c.rc0){c.rc0=r0;if(c.fig>0){const n=c.fig;c.Rc=0;layout(c,n)}}}if(!c.scn)c.fire.visible=c.tech>=1&&!c.evHold;buildModels(c);jobFigures(c)})}
 function prevPop(c,T){const target=popAt(c,T);for(let i=HIST.length-1;i>=0;i--){const d=HIST[i][c.id]-(i?HIST[i-1][c.id]:0);
@@ -1314,6 +1379,13 @@ if(!REC){let drag=null;
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z)userZoom=Math.max(0.15,Math.min(1.6,userZoom*z));else goAll()}));
   function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;document.getElementById('say').style.display='none'}
   document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{const c=CITIES.find(x=>x.id===b.dataset.n);if(c&&ready)enterWalk(c);else goAll()}));
+  /* 채팅방 단추. 주소 끝이 #admin 이면 운영자 열쇠를 한 번 묻고 이 기기에만 둔다(열쇠는 Cloudflare 환경 변수 CHAT_ADMIN) */
+  document.getElementById('chatBtn').addEventListener('click',()=>{if(document.getElementById('chat').style.display==='flex')chatClose();else chatOpen()});
+  document.querySelector('#chat .x').addEventListener('click',chatClose);
+  document.querySelectorAll('#chat .tabs button').forEach(b=>b.addEventListener('click',()=>chatRoom(b.dataset.n)));
+  document.getElementById('chatForm').addEventListener('submit',chatSend);
+  document.getElementById('chat').addEventListener('pointerdown',()=>{const idle=Date.now()-CHAT.touch>600000;CHAT.touch=Date.now();if(idle)chatPoll()});
+  if(location.hash==='#admin'&&!REC){const k=prompt('운영자 열쇠');if(k)lsSet('fk_admin',k.trim())}
   const stick=document.getElementById('stick'),knob=stick.firstChild;let sid=null;
   const sset=e=>{const r=stick.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/(R*0.72),y=(e.clientY-r.top-R)/(R*0.72);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;knob.style.transform='translate('+x*R*0.6+'px,'+y*R*0.6+'px)'};
   stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);sset(e);e.preventDefault()});
