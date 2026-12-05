@@ -36,6 +36,10 @@ body.rec #warp{display:none}
 #say .ln{display:block;text-align:left}
 #say .shop{display:inline-block;margin:8px 0 4px;padding:9px 18px;border-radius:10px;background:#ffcd46;color:#0e1a3a;font-weight:700;text-decoration:none}
 #toast{position:fixed;z-index:6;left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;background:#ffcd46;color:#0e1a3a;font:700 14px "Noto Sans KR",sans-serif;padding:9px 16px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none;pointer-events:none;text-align:center}
+#vote{position:fixed;z-index:7;left:50%;bottom:92px;transform:translateX(-50%);width:min(92vw,360px);box-sizing:border-box;background:rgba(14,26,58,.94);color:#fff;font:500 13px "Noto Sans KR",sans-serif;padding:12px 14px;border-radius:14px;text-align:center;display:none;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#vote b{display:block;font-size:16px;color:#ffcd46}#vote .q{display:block;margin:2px 0 9px;color:#cfdcee}
+#vote .row{display:flex;gap:6px}#vote .row button{flex:1;border:0;border-radius:10px;color:#fff;font:700 14px "Noto Sans KR",sans-serif;padding:10px 0;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+#vote .later{margin-top:8px;border:0;background:none;color:#9fb6d6;font:500 13px "Noto Sans KR",sans-serif;cursor:pointer;text-decoration:underline}
 #say .jshop{display:block;margin:7px auto 2px;padding:7px 14px;border:0;border-radius:10px;background:#fff3d6;color:#4a2c18;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
 #say .ad{display:block;font-size:11px;color:#9fb6d6;margin-top:4px}
 #say .ln i{font-style:normal;color:#9fb6d6;display:inline-block;min-width:3.2em}
@@ -44,14 +48,14 @@ body.rec #warp{display:none}
 #zoom a{font:700 13px "Noto Sans KR",sans-serif;background:#fff;color:#0e1a3a;border-radius:12px;text-align:center;padding:9px 0;text-decoration:none}
 @media(max-width:700px){#tip{display:none}}
 /* 첫 화면에 끼워 넣는 모습(?embed): 지도만 보이고 단추는 없다 */
-body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb #stick,body.emb #hint,body.emb #warp{display:none!important}
+body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb #stick,body.emb #hint,body.emb #warp,body.emb #vote,body.emb #toast{display:none!important}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="ui"></canvas><canvas id="out" width="1080" height="1920"></canvas>
 <form id="find"><input id="who" placeholder="내 아이디를 넣어 보세요" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" aria-label="내 아이디"><button>내 국민 찾기</button></form>
 <div id="nav"><button type="button" data-n="all" class="on">전체</button><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div>
-<div id="say" role="status"></div><div id="toast" role="status"></div>
+<div id="say" role="status"></div><div id="toast" role="status"></div><div id="vote" role="dialog" aria-label="오늘의 방문 기여"></div>
 <div id="warp"></div>
 <div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
@@ -559,9 +563,18 @@ function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
 function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals)VISITS=d.totals}).catch(()=>{})}
 const KDAY=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-function visitOnce(c){if(REC||!c)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;try{localStorage.setItem('fk_visit',KDAY())}catch(e){}
-  fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n:c.id})}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.ok)return;if(d.totals)VISITS=d.totals;
-    if(d.added)toast('🏗️ 오늘 방문으로 '+c.name+' 발전도 +'+VISIT_DEV+' · 지금까지 방문 기여 '+(VISITS[c.id]||0).toLocaleString()+'명')}).catch(()=>{})}
+/* 기여할 나라는 사람이 직접 고른다(2026-12-05 사용자: "잘못해서 나는 틱톡국인데 인스타국을 누를 수도"). 나라에 들어가거나 내 국민을 찾으면 하루 한 번 고르는 창이 뜬다.
+   '나중에'를 누르면 이 페이지에서는 다시 안 뜬다. 고르면 그날은 바꿀 수 없다(서버가 하루 한 번만 센다) */
+let visitAsked=false;
+function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
+  const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
+  el('b','',"🏗️ 오늘의 방문 기여");el('span','q','어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요');const row=el('div','row','');
+  CITIES.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n.name;b.style.background=n.color;b.addEventListener('click',()=>sendVisit(n));row.appendChild(b)});
+  const x=el('button','later','나중에');x.type='button';x.addEventListener('click',()=>{box.style.display='none'});box.style.display='block'}
+function sendVisit(n){const box=document.getElementById('vote');box.style.display='none';try{localStorage.setItem('fk_visit',KDAY())}catch(e){}
+  fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n:n.id})}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.ok){toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false;return}if(d.totals)VISITS=d.totals;
+    if(d.added)toast('🏗️ '+n.name+' 발전도 +'+VISIT_DEV+' · 지금까지 방문 기여 '+(VISITS[n.id]||0).toLocaleString()+'명');
+    else{const o=CITIES.find(x=>x.id===d.nation);toast('오늘은 이미 '+(o?o.name:'다른 나라')+'에 기여했어요. 내일 또 와 주세요')}}).catch(()=>{toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false})}
 function toast(t){const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
 function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.dev=devAt(c,T)+(VISITS[c.id]||0)*VISIT_DEV;c.tech=techCount(c.dev);
   c.level=(c.pop>0||c.dev>0)?levelOf(CITY_ERAS,c.dev):0;c.era=c.eraF!=null?c.eraF:levelOf(NATION_ERAS,c.dev);{const r0=c.era>=7?9:c.era>=5?10.2:REC?11.5:10.6;if(r0!==c.rc0){c.rc0=r0;if(c.fig>0){const n=c.fig;c.Rc=0;layout(c,n)}}}if(!c.scn)c.fire.visible=c.tech>=1&&!c.evHold;buildModels(c);jobFigures(c)})}
