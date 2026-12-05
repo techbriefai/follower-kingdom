@@ -393,7 +393,20 @@ const JOBW={t1:['나무꾼','벌목'],t2:['사냥'],t3:['농부','농사'],t4:['
 function spotFor(c,job){if(!job||!c.jobSpot)return null;const ks=Object.keys(c.jobSpot);for(let i=ks.length-1;i>=0;i--)if(JOBW[ks[i]].some(w=>job.indexOf(w)>=0))return c.jobSpot[ks[i]];return null}
 /* 나라 상점 간판(쿠팡 파트너스): 일하는 자리 옆에 작은 나무 간판. 누르면 바로 넘기지 않고 카드를 먼저 띄운다(실수로 누르는 것 막기, 대가 문구 필수).
    at 은 붙일 일하는 자리 이름(TNAME). 그 자리가 아직 없으면 간판도 없다. 링크는 사용자가 쿠팡 파트너스에서 만든 것만 쓴다 */
-const SHOP={yt:{at:'농사',icon:'🍅',title:'농부의 가게',story:'유튜브국 농부들이 키우는 것',item:'방울토마토 키우기 세트',btn:'🍅 방울토마토 키우기',url:'https://link.coupang.com/a/jetCFcl0SG'}};
+const SHOP=[ // at: 붙일 자리 이름(앞에 있는 것 먼저). {n} 은 나라 이름. 상표 이름은 간판·버튼에 쓰지 않는다
+  {at:['농사'],icon:'🍅',title:'농부의 가게',story:'{n} 농부들이 키우는 것',btn:'🍅 방울토마토 키우기',url:'https://link.coupang.com/a/jetCFcl0SG'},
+  {at:['첫 불','숯가마'],icon:'🔥',title:'모닥불 가게',story:'{n}이 처음 불을 피운 자리',btn:'🔥 캠핑 화로대',url:'https://link.coupang.com/a/jd6dtFO1vg'},
+  {at:['돌도끼'],icon:'🪚',title:'나무꾼 공방',story:'{n} 나무꾼처럼 나무로 만들기',btn:'🪚 원목 공구함 만들기',url:'https://link.coupang.com/a/jet8wOJsRM'},
+  {at:['사냥'],icon:'🏹',title:'사냥꾼 가게',story:'{n} 사냥꾼들이 쓰는 것',btn:'🏹 장난감 활',url:'https://link.coupang.com/a/jeucjvjfwW'},
+  {at:['토기'],icon:'🏺',title:'도공의 가마',story:'{n}이 처음 그릇을 구운 곳',btn:'🏺 미니 도자기 만들기',url:'https://link.coupang.com/a/jeuf8otxV6'},
+  {at:['가축 기르기'],icon:'🐑',title:'목장 가게',story:'{n} 목장의 동물 친구들',btn:'🐑 동물 피규어 50종',url:'https://link.coupang.com/a/jeuiaDWAEe'},
+  {at:['바퀴'],icon:'🛞',title:'바퀴 공방',story:'{n}이 바퀴를 발명했어요',btn:'🏎️ 나무 레이싱카 만들기',url:'https://link.coupang.com/a/jeulesxhD2'},
+  {at:['문자'],icon:'📜',title:'글자 서점',story:'{n}이 처음 글자를 만든 곳',btn:'📜 상형문자 해독 책',url:'https://link.coupang.com/a/jeupY9szOS'},
+  {at:['철기','청동 도구'],icon:'🛡️',title:'대장간',story:'{n} 대장장이가 만든 기사',btn:'🛡️ 중세 기사 블록 피규어',url:'https://link.coupang.com/a/jeur8MnLBQ'},
+  {at:['달력'],icon:'📅',title:'달력 가게',story:'{n}이 달력을 만들었어요',btn:'📅 2027 탁상 달력',url:'https://link.coupang.com/a/jeut1iGGyq'},
+  {at:['시장과 화폐'],icon:'💰',title:'시장',story:'{n} 시장에서 땅 사고팔기',btn:'💰 땅따먹기 보드게임',url:'https://link.coupang.com/a/jeuvMtrogS'},
+  {at:['법전'],icon:'📚',title:'왕국 서점',story:'{n}이 법을 만들었어요',btn:'📚 세계사 탐험 만화',url:'https://link.coupang.com/a/jeuz6fXWAS'},
+  {at:['전쟁 깃발','무기 걸이'],icon:'⚔️',title:'무기 가게',story:'{n} 군대의 칼과 방패',btn:'⚔️ 블록 칼과 방패 만들기',url:'https://link.coupang.com/a/jeuDNWwi2C'}];
 function shopSign(S){const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
   x.fillStyle='#8a5a34';x.fillRect(0,0,256,128);x.fillStyle='#a8723f';x.fillRect(8,8,240,112);x.fillStyle='#fff6dc';x.textAlign='center';x.textBaseline='middle';
   x.font='bold 46px "Noto Sans KR",sans-serif';x.fillText(S.icon,128,40);x.font='bold 30px "Noto Sans KR",sans-serif';x.fillText(S.title,128,92);
@@ -424,8 +437,9 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
     const D=c.dock.D,dl=Math.hypot(D[0],D[1]),ux=D[0]/dl,uz=D[1]/dl,r1=c.Rc+0.2,pb=PB(),ry=Math.atan2(ux,uz);
     for(let d=r1,i=0;d<dl+0.3;d+=0.62,i++)[-0.33,0.33].forEach((o,j)=>pb.B((i+j)%2?0xb9b4a8:0xa39e92,ux*d-uz*o,0.035,uz*d+ux*o,0.58,0.05,0.58,{ry}));
     const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
-  c.shopP=null;const S=SHOP[c.id],M=S&&c.mk.find(m=>m.name===S.at);
-  if(M){const D=Math.hypot(M.x,M.z),u=Math.max(0,D-M.r-0.45)/D,sx=M.x*u+M.z/D*0.6,sz=M.z*u-M.x/D*0.6,sg=shopSign(S);/* 밭 앞(광장 쪽), 일하는 농부 자리와 살짝 비켜서 */sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP=[sx,GY+1.45,sz];c.keep.push({x:sx,z:sz,r:0.6})}
+  c.shopP=[];SHOP.forEach(S=>{let M=null;for(const n of S.at){M=c.mk.find(m=>m.name===n&&m.r>0);if(M)break}/* 광장 한가운데 모닥불처럼 크기 없는 자리는 사람들 사이라 건너뛴다 */if(!M)return;
+    const D=Math.hypot(M.x,M.z)||1,u=M.r?Math.max(0,D-M.r-0.45)/D:1,o=M.r?0.6:1.8,sx=M.x*u+M.z/D*o,sz=M.z*u-M.x/D*o,sg=shopSign(S);/* 자리 앞(광장 쪽), 일하는 사람 자리와 살짝 비켜서. 모닥불처럼 크기가 없는 자리는 옆으로 */
+    sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP.push({S,p:[sx,GY+1.45,sz]});c.keep.push({x:sx,z:sz,r:0.6})});
   c.Rc=0;c.shown=-1;c.cityKey='';layout(c,c.fig)}
 function markTick(c){if(c.mkU)for(let i=0;i<c.mkU.length;i++)c.mkU[i](now)}
 
@@ -843,10 +857,10 @@ function showCard(c,q){const say=document.getElementById('say');say.style.displa
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
   say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
 function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
-function shopAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;for(const c of CITIES){if(!c.shopP)continue;const P=c.shopP,q=proj(c.x+P[0],P[1],c.z+P[2],r.width,r.height),t=proj(c.x+P[0],P[1]+0.33,c.z+P[2],r.width,r.height);if(!q||!t)continue;const hh=Math.max(14,(q[1]-t[1])*1.4);if(Math.abs(x-q[0])<hh*2.1&&Math.abs(y-q[1])<hh)return c}return null}
-function showShop(c){const S=SHOP[c.id],say=document.getElementById('say');pick=null;say._shop=1;say.style.display='block';say.textContent='';
+function shopAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;let best=null,bd=1e9;for(const c of CITIES)for(const o of c.shopP||[]){const P=o.p,q=proj(c.x+P[0],P[1],c.z+P[2],r.width,r.height),t=proj(c.x+P[0],P[1]+0.33,c.z+P[2],r.width,r.height);if(!q||!t)continue;const hh=Math.max(14,(q[1]-t[1])*1.4),d=Math.hypot((x-q[0])/(hh*2.1),(y-q[1])/hh);if(d<1&&d-0.3*Math.log2(hh)<bd){bd=d-0.3*Math.log2(hh);best={c,S:o.S}}}return best}
+function showShop(h){const c=h.c,S=h.S,say=document.getElementById('say');pick=null;say._shop=1;say.style.display='block';say.textContent='';
   const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
-  el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story);
+  el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story.replace('{n}',c.name));
   const a=el('a','shop',(S.btn||S.item)+' ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';
   el('span','ad','누르면 쿠팡으로 이동해요. 이 간판은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.')}
 function hideCard(){pick=null;document.getElementById('say')._shop=0;document.getElementById('say').style.display='none'}
