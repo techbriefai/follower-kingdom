@@ -34,6 +34,8 @@ body.rec #warp{display:none}
 #say b{color:#ffcd46}
 #say .nm{display:block;font-size:17px;font-weight:700;color:#ffcd46;margin-bottom:2px}
 #say .ln{display:block;text-align:left}
+#say .shop{display:inline-block;margin:8px 0 4px;padding:9px 18px;border-radius:10px;background:#ffcd46;color:#0e1a3a;font-weight:700;text-decoration:none}
+#say .ad{display:block;font-size:11px;color:#9fb6d6;margin-top:4px}
 #say .ln i{font-style:normal;color:#9fb6d6;display:inline-block;min-width:3.2em}
 #zoom{right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:46px;height:46px;padding:0;font-size:18px}
@@ -389,6 +391,15 @@ const MARK={
 const JOBW={t1:['나무꾼','벌목'],t2:['사냥'],t3:['농부','농사'],t4:['도공','도예','옹기'],t5:['목동','양치기','목축'],t6:['수레','마부','짐꾼'],t7:['서기','작가','시인'],t8:['대장장이','대장간'],t9:['천문','점성','달력'],t10:['상인','장사','가게'],t11:['대장장이','대장간'],t12:['판사','재판','법관'],t14:['학자','선생','교사','수학']},
   JOBNEED={t1:'나무꾼',t2:'사냥꾼',t3:'농부'};
 function spotFor(c,job){if(!job||!c.jobSpot)return null;const ks=Object.keys(c.jobSpot);for(let i=ks.length-1;i>=0;i--)if(JOBW[ks[i]].some(w=>job.indexOf(w)>=0))return c.jobSpot[ks[i]];return null}
+/* 나라 상점 간판(쿠팡 파트너스): 일하는 자리 옆에 작은 나무 간판. 누르면 바로 넘기지 않고 카드를 먼저 띄운다(실수로 누르는 것 막기, 대가 문구 필수).
+   at 은 붙일 일하는 자리 이름(TNAME). 그 자리가 아직 없으면 간판도 없다. 링크는 사용자가 쿠팡 파트너스에서 만든 것만 쓴다 */
+const SHOP={yt:{at:'농사',icon:'🍅',title:'농부의 가게',story:'유튜브국 농부들이 키우는 것',item:'방울토마토 키우기 세트',url:'https://link.coupang.com/a/jetCFcl0SG'}};
+function shopSign(S){const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
+  x.fillStyle='#8a5a34';x.fillRect(0,0,256,128);x.fillStyle='#a8723f';x.fillRect(8,8,240,112);x.fillStyle='#fff6dc';x.textAlign='center';x.textBaseline='middle';
+  x.font='bold 46px "Noto Sans KR",sans-serif';x.fillText(S.icon,128,40);x.font='bold 30px "Noto Sans KR",sans-serif';x.fillText(S.title,128,92);
+  const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;const g=new T3.Group();
+  const post=new T3.Mesh(new T3.BoxGeometry(0.12,1.3,0.12).translate(0,0.65,0),std(0x6b4423));post.castShadow=true;g.add(post);
+  [0,Math.PI].forEach(r=>{const bd=new T3.Mesh(new T3.PlaneGeometry(1.3,0.65),new T3.MeshBasicMaterial({map:tx}));bd.position.y=1.45;bd.rotation.y=r;g.add(bd)});return g} // 앞뒤 두 장: 어느 쪽에서 봐도 글자가 바로 보인다
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
 function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.t<=T):[],key=[nt,ev.length,c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
@@ -413,6 +424,8 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
     const D=c.dock.D,dl=Math.hypot(D[0],D[1]),ux=D[0]/dl,uz=D[1]/dl,r1=c.Rc+0.2,pb=PB(),ry=Math.atan2(ux,uz);
     for(let d=r1,i=0;d<dl+0.3;d+=0.62,i++)[-0.33,0.33].forEach((o,j)=>pb.B((i+j)%2?0xb9b4a8:0xa39e92,ux*d-uz*o,0.035,uz*d+ux*o,0.58,0.05,0.58,{ry}));
     const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
+  c.shopP=null;const S=SHOP[c.id],M=S&&c.mk.find(m=>m.name===S.at);
+  if(M){const a=Math.atan2(M.z,M.x),d=M.r+0.6,sx=M.x-Math.sin(a)*d,sz=M.z+Math.cos(a)*d,sg=shopSign(S);sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP=[sx,GY+1.45,sz];c.keep.push({x:sx,z:sz,r:0.6})}
   c.Rc=0;c.shown=-1;c.cityKey='';layout(c,c.fig)}
 function markTick(c){if(c.mkU)for(let i=0;i<c.mkU.length;i++)c.mkU[i](now)}
 
@@ -830,7 +843,13 @@ function showCard(c,q){const say=document.getElementById('say');say.style.displa
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
   say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
 function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
-function hideCard(){pick=null;document.getElementById('say').style.display='none'}
+function shopAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;for(const c of CITIES){if(!c.shopP)continue;const P=c.shopP,q=proj(c.x+P[0],P[1],c.z+P[2],r.width,r.height),t=proj(c.x+P[0],P[1]+0.33,c.z+P[2],r.width,r.height);if(!q||!t)continue;const hh=Math.max(14,(q[1]-t[1])*1.4);if(Math.abs(x-q[0])<hh*2.1&&Math.abs(y-q[1])<hh)return c}return null}
+function showShop(c){const S=SHOP[c.id],say=document.getElementById('say');pick=null;say._shop=1;say.style.display='block';say.textContent='';
+  const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
+  el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story);el('span','ln','· '+S.item);
+  const a=el('a','shop','쿠팡에서 보기 ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';
+  el('span','ad','이 간판은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.')}
+function hideCard(){pick=null;document.getElementById('say')._shop=0;document.getElementById('say').style.display='none'}
 // 누른 자리의 사람: 누른 곳이 몸 한가운데에 가장 가까운 사람을 고른다. 크게 보이는(앞에 선) 사람에게 점수를 조금 더 줘서 뒤에 가려진 사람이 잡히지 않게 한다
 function personAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top,W0=r.width,H0=r.height;let best=null,bh=1e9;
   const tryP=(c,q,X,Y,Z,sc)=>{const f=proj(X,Y,Z,W0,H0);if(!f)return;const f0=f[0],f1=f[1],h=proj(X,Y+0.9*sc,Z,W0,H0);if(!h)return;const hh=f1-h[1];if(hh<6)return;
@@ -1169,7 +1188,7 @@ if(!REC){let drag=null;
   gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};tap={x:e.clientX,y:e.clientY,t:performance.now()};gl.setPointerCapture(e.pointerId)});
   gl.addEventListener('pointermove',e=>{if(!drag)return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
   gl.addEventListener('pointerup',e=>{drag=null;if(!tap||!ready||(walk&&walk.from))return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),dt=performance.now()-tap.t;tap=null;if(moved>10||dt>600)return;
-    if(walk||cam.d*userZoom<70){const h=personAt(e.clientX,e.clientY);if(h){pick=h;showCard(h.c,h.q);return}if(pick){hideCard();return}if(walk)return}
+    if(walk||cam.d*userZoom<70){const sp=shopAt(e.clientX,e.clientY);if(sp){showShop(sp);return}const h=personAt(e.clientX,e.clientY);if(h){pick=h;showCard(h.c,h.q);return}if(pick||document.getElementById('say')._shop){hideCard();return}if(walk)return}
     const c=cityAt(e.clientX,e.clientY);if(c)enterWalk(c)});
   // 위에서 보는 화면에서 섬이나 이름표를 누르면 그 나라로 들어간다
   function cityAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;
