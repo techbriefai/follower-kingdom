@@ -557,6 +557,47 @@ function citHats(c,count){if(!c.cit||!c.hats)return;const m=c.arrM;c.cit.forEach
   if(q.slot<count)for(let e=0;e<16;e++)A[j+e]=m[o+e];else for(let e=0;e<16;e++)A[j+e]=0});c.hats.forEach(h=>h.instanceMatrix.needsUpdate=true)}
 // 움직이는 등록 국민: 먼저 등록한 MAXACT 명은 군중 자리에 서 있지 않고 섬을 돌아다니며 일을 한다(영상 뽑을 때는 서 있는다)
 const MAXACT=80,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중',hunt:'사냥감 손질하는 중',work:'일터에서 일하는 중'};
+/* 직업이 있는 국민은 그 직업다운 동작을 한다(2026-12-05 사용자: "직업이 생긴 사람들은 그 직업에 맞는 행동들을 하게 해 줘").
+   PERF: 동작 이름 → 이름표 글자(lb), 손에 드는 것(p), 가는 곳(w: shore 바닷가 / tree 나무 옆), 몸짓 f(u 지난 초, a 사람) → aPose 옵션.
+   JOBACT: 직업 글자 → 할 수 있는 동작. 위에서부터 먼저 맞는 줄을 쓴다(대장장이가 '대장'보다 먼저). 새 직업이 나오면 한 줄 더한다 */
+const PI=Math.PI,sn=Math.sin,PERF={
+  magic:{lb:'마법 부리는 중',p:'spark',f:(u,a)=>({rx:-1.6+0.25*sn(u*5),lx:-1.6+0.25*sn(u*5+1),rz:0.2,lz:-0.2,y:Math.abs(sn(u*2))*0.04*a.sc})},
+  experiment:{lb:'실험하는 중',p:'flask',f:u=>({kneel:1,y:-0.2,rx:-1.2+0.3*sn(u*6),rz:0.3*Math.cos(u*6),lx:-1.0})},
+  heal:{lb:'아픈 사람 돌보는 중',f:u=>({kneel:1,y:-0.2,rx:-1.0+0.15*sn(u*3),lx:-1.0-0.15*sn(u*3)})},
+  pray:{lb:'기도하는 중',f:u=>({kneel:1,y:-0.2,rx:-2.9+0.15*sn(u*1.5),lx:-2.9+0.15*sn(u*1.5),rz:0.25,lz:-0.25})},
+  bat:{lb:'방망이 휘두르는 중',p:'bat',f:u=>{const v=(u*0.9)%1;return {rx:-1.5,lx:-1.5,rz:-0.3,lz:0.3,ry:v<0.25?1.3-v/0.25*2.6:-1.3+(v-0.25)/0.75*2.6}}},
+  racket:{lb:'라켓 휘두르는 중',p:'racket',f:u=>({rx:-1.5,lx:-0.4,ry:1.1*sn(u*3.2)})},
+  kick:{lb:'공 차는 중',p:'ball',f:u=>{const v=(u*0.8)%1;return {lr:v<0.3?-1.3*sn(v/0.3*PI):0.15,rx:0.5,lx:-0.6,ball:v<0.15?0:Math.sin((v-0.15)/0.85*PI)}}},
+  punch:{lb:'주먹 지르는 중',f:u=>{const v=sn(u*7);return {rx:v>0?-1.57:-0.6,lx:v>0?-0.6:-1.57,ry:0.15*v}}},
+  kickair:{lb:'발차기 연습 중',f:u=>{const v=(u*0.9)%1;return {lr:v<0.35?-1.6*sn(v/0.35*PI):0,rx:-0.9,lx:-0.9,rz:0.5,lz:-0.5}}},
+  salute:{lb:'경례하는 중',f:()=>({rx:-2.5,rz:-0.6,lx:0,lz:-0.05})},
+  march:{lb:'행진 연습 중',f:(u,a)=>{const w=u*6;return {walk:w,rx:sn(w)*1.0,lx:-sn(w)*1.0,y:Math.abs(sn(w))*0.05*a.sc}}},
+  sword:{lb:'칼 연습하는 중',p:'sword',f:u=>({rx:-2.6+1.6*Math.max(0,sn(u*5)),lx:-0.4,ry:0.2*sn(u*2.5)})},
+  aim:{lb:'저격 연습하는 중',p:'gun',f:u=>({kneel:1,y:-0.2,rx:-1.55,lx:-1.45,lz:0.35,ry:0.25*sn(u*0.4)})},
+  spyglass:{lb:'바다 살피는 중',p:'glass',w:'shore',f:u=>({rx:-1.6,lx:-1.5,lz:0.3,ry:0.5*sn(u*0.5)})},
+  hammer:{lb:'망치질하는 중',p:'tool',f:u=>({kneel:1,y:-0.2,rx:-1.5-0.8*Math.cos(u*7),lx:-0.9})},
+  knead:{lb:'빵 반죽하는 중',f:u=>({rx:-1.2+0.3*sn(u*5),lx:-1.2-0.3*sn(u*5),rz:-0.2,lz:0.2})},
+  sing:{lb:'노래하는 중',f:(u,a)=>({rx:-1.9+0.1*sn(u*2),rz:0.6,lx:-0.3,ry:0.25*sn(u*2),y:Math.abs(sn(u*4))*0.03*a.sc})},
+  tell:{lb:'이야기 들려주는 중',f:u=>({rx:-1.3+0.4*sn(u*3),lx:-1.3-0.4*sn(u*3),rz:0.3,lz:-0.3,ry:0.35*sn(u*0.7)})},
+  speech:{lb:'연설하는 중',f:u=>({rx:-2.6+0.4*sn(u*2.5),lx:-0.3,ry:0.3*sn(u*0.6)})},
+  study:{lb:'책 읽는 중',p:'book',f:u=>({kneel:1,y:-0.2,rx:-1.2,lx:-1.2,rz:-0.25,lz:0.25,ry:0.05*sn(u)})},
+  sneak:{lb:'몰래 살피는 중',f:u=>({kneel:1,y:-0.12,rx:-0.4,lx:-0.4,ry:0.9*sn(u*0.9)})},
+  manure:{lb:'거름 주는 중',p:'tool',f:u=>({rx:-1.45-0.8*Math.cos(u*4.5),lx:-0.5})},
+  sell:{lb:'물건 파는 중',f:u=>({rx:-1.4,lx:-1.4,rz:-0.2+0.15*sn(u*3),lz:0.2-0.15*sn(u*3)})},
+  roar:{lb:'어흥 하는 중',f:(u,a)=>{const b=sn(u*1.6)>0.3?1:0;return {rx:-1.3+b*0.15*sn(u*14),lx:-1.3-b*0.15*sn(u*14),rz:0.3,lz:-0.3,y:b*Math.abs(sn(u*14))*0.03*a.sc}}},
+  eatleaf:{lb:'나뭇잎 따 먹는 중',w:'tree',f:u=>({rx:-2.8+0.15*sn(u*3),lx:-2.8-0.15*sn(u*3)})},
+  flap:{lb:'날개 퍼덕이는 중',f:(u,a)=>({rx:0,lx:0,rz:0.4+0.6*Math.abs(sn(u*10)),lz:-0.4-0.6*Math.abs(sn(u*10)),y:Math.abs(sn(u*5))*0.06*a.sc})},
+  peck:{lb:'모이 쪼는 중',f:u=>({kneel:1,y:-0.2+0.06*Math.abs(sn(u*6)),rx:0.3,lx:0.3})},
+  bask:{lb:'햇볕 쬐는 중',f:()=>({kneel:1,y:-0.2,rx:-0.2,lx:-0.2,rz:0.5,lz:-0.5})}};
+Object.keys(PERF).forEach(k=>ACTS[k]=PERF[k].lb);
+const JOBACT=[[/대장장이|대장간/,['hammer']],[/마검사/,['sword','magic']],[/마법|초능력|마녀|요정/,['magic']],[/연금|과학|발명|박사/,['experiment']],
+  [/의사|간호|약사/,['heal']],[/제사장|사제|신부|목사|스님|주교|성직|무당/,['pray']],[/야구/,['bat']],[/테니스|배드민턴/,['racket']],[/축구/,['kick']],
+  [/유도|격투|권투|태권|레슬링|복싱/,['punch','kickair']],[/밀정|스파이|그림자|의적|도둑|닌자|암살/,['sneak']],[/해적/,['spyglass','sword']],
+  [/해군|선장|항해|선원/,['spyglass','salute']],[/저격|사수|궁수/,['aim']],[/기사|검사|검객|칼/,['sword','salute']],[/경찰/,['salute','march']],
+  [/장군|장관|군인|병사|대장|총장|국방|경비|군사/,['march','salute']],[/빵|제빵|요리|셰프/,['knead']],[/가수|노래|아이돌/,['sing']],[/전기수|이야기/,['tell']],
+  [/국회|총리|의원|교장|정치/,['speech']],[/학생|공부/,['study']],[/쉬었음|백수/,['rest']],[/똥|거름/,['manure']],[/장사|상인/,['sell']],
+  [/티라노|스피노|랩터|렉스/,['roar']],[/브라키오|브론토|디플로/,['eatleaf']],[/닭|병아리/,['flap','peck']],[/이구아나|도마뱀|카멜레온/,['bask']]];
+function jobActs(job){if(!job)return null;for(const [re,l] of JOBACT)if(re.test(job))return l;return null}
 /* 사람이 아닌 직업(공룡, 닭, 이구아나)은 그 동물 탈을 쓴 귀여운 국민으로 그린다(2026-12-05 사용자: "귀여운 캐릭터로").
    몸은 사람 그대로라 걷기·낚시·춤을 똑같이 하고, 옷 색과 모자 대신 탈(머리 위 동물 얼굴, 등 가시, 꼬리)을 입는다 */
 function costumeOf(job){if(!job)return null;
@@ -595,6 +636,17 @@ function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.h
   if(q.cos)dressCostume(a,q.cos);
   a.rod=add(new T3.CylinderGeometry(0.012,0.016,1.1,5).translate(0,0.55,0).rotateX(Math.PI*0.72).translate(0,-0.27,0),0x6b4a2b,a.armR);a.rod.visible=false;
   a.tool=add(mergeGeo([new T3.CylinderGeometry(0.015,0.015,0.42,5).translate(0,0.21,0),new T3.BoxGeometry(0.13,0.07,0.035).translate(0.03,0.4,0)]).rotateX(Math.PI/2).translate(0,-0.27,0),0x8f989e,a.armR);a.tool.visible=false;
+  q.jacts=jobActs(q.job);a.props={};(q.jacts||[]).forEach(k=>{const P=PERF[k]&&PERF[k].p;if(!P||P==='tool'||a.props[P])return;let m;
+    if(P==='spark')m=new T3.Mesh(new T3.OctahedronGeometry(0.055).translate(0,-0.34,0),new T3.MeshBasicMaterial({color:0xfff1a0})),a.armR.add(m);
+    else if(P==='sword')m=add(mergeGeo([new T3.CylinderGeometry(0.014,0.02,0.5,5).translate(0,-0.57,0),new T3.BoxGeometry(0.12,0.025,0.03).translate(0,-0.32,0)]),0xd9e1e6,a.armR);
+    else if(P==='bat')m=add(new T3.CylinderGeometry(0.035,0.015,0.6,6).translate(0,-0.58,0),0xb07a45,a.armR);
+    else if(P==='racket')m=add(mergeGeo([new T3.CylinderGeometry(0.012,0.012,0.22,5).translate(0,-0.38,0),new T3.TorusGeometry(0.09,0.012,5,12).translate(0,-0.58,0)]),0x2f80ed,a.armR);
+    else if(P==='gun')m=add(new T3.BoxGeometry(0.04,0.6,0.05).translate(0,-0.5,0),0x3a3f44,a.armR);
+    else if(P==='glass')m=add(new T3.CylinderGeometry(0.03,0.022,0.32,8).translate(0,-0.42,0),0xc9a227,a.armR);
+    else if(P==='flask')m=add(new T3.SphereGeometry(0.05,8,6).translate(0,-0.33,0),0x7ee0c3,a.armR);
+    else if(P==='book')m=add(new T3.BoxGeometry(0.16,0.03,0.12).translate(0,-0.32,0.03),0xc0392b,a.armR);
+    else if(P==='ball')m=add(new T3.SphereGeometry(0.065,10,8),0xffffff);
+    m.visible=false;a.props[P]=m});
   a.g.visible=false;c.cg.add(a.g);c.gone[q.slot]=1;q.r=rnd(hashStr(q.id)^0x9e3779b9);q.s=null}
 function freePt(c,r,shore){const th=r()*6.2832,e1=edge(c,th,1),re=Math.hypot(e1[0],e1[1]),Rd=(c.dirt.visible?c.dirt.scale.x:2)+1.1,hi=0.86,lo=Math.min(hi-0.04,Rd/re);return edge(c,th,shore?0.905:lo+(hi-lo)*r())}
 function citPos(c,q){const o=q.slot*16;return q.a&&q.a.g.visible?[q.a.g.position.x,q.a.g.position.z]:[c.arrM[o+12]||c.sx[q.slot],c.arrM[o+14]||c.sz[q.slot]]}
@@ -603,6 +655,9 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   let to=null,next=null,fc=r()*6.2832,y1=0;const k=r();
   const sp=spotFor(c,jobOf(c,q)); // 직업을 가진 사람은 대부분의 시간을 자기 일터에서 보낸다
   if(sp&&k<0.75){const j=(r()-0.5)*sp.w;to=[sp.p[0]+sp.t[0]*j,sp.p[1]+sp.t[1]*j];next=sp.act;fc=face(to,[sp.look[0]+sp.t[0]*j,sp.look[1]+sp.t[1]*j])}
+  else if(q.jacts&&r()<0.7){next=q.jacts[Math.floor(r()*q.jacts.length)];const P=PERF[next];
+    if(P&&P.w==='shore'){to=freePt(c,r);fc=Math.atan2(to[0],to[1])}
+    else if(P&&P.w==='tree'){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.7*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];fc=Math.atan2(t.x-to[0],t.z-to[1])}}}
   else if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
   else if(k<0.4){to=freePt(c,r,true);next='fish';fc=Math.atan2(to[0],to[1]);y1=-0.26}
   else if(k<0.54&&c.era>=2)next='farm';else if(k<0.66)next='wave';else if(k<0.76)next='dance';else if(k<0.86)next='rest';
@@ -611,9 +666,10 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   const t0=Math.atan2(here[1],here[0]),r0=Math.hypot(here[0],here[1]),r1=Math.hypot(to[0],to[1]);let dt=Math.atan2(to[1],to[0])-t0;dt-=Math.round(dt/6.2832)*6.2832;
   const len=Math.hypot(r1-r0,(r0+r1)/2*dt);q.s={act:'walk',from:here,to,t0,dt,r0,r1,len,start:now,end:now+Math.max(0.6,len/(1.25*a.sc)),next,face:fc,y0:S?S.y1||0:0,y1}}
 function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(!q.s||now>=q.s.end)citNext(c,q);
-  const S=q.s,u=now-S.start,x=S.to[0],z=S.to[1],act=S.act;a.rod.visible=act==='fish';a.tool.visible=act==='chop'||act==='farm';
+  const S=q.s,u=now-S.start,x=S.to[0],z=S.to[1],act=S.act;const PF=PERF[act];a.rod.visible=act==='fish';a.tool.visible=act==='chop'||act==='farm'||!!(PF&&PF.p==='tool');for(const k in a.props)a.props[k].visible=!!(PF&&PF.p===k);
   if(act==='walk'){const v=Math.min(1,u/(S.end-S.start)),w=v*S.len*5.5/a.sc,P=f=>{const th=S.t0+S.dt*f,r=S.r0+(S.r1-S.r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]},A=P(v),B=P(Math.min(1,v+0.02)),C=v>0.98?P(v-0.02):A,D=v>0.98?A:B;
     aPose(a,A[0],A[1],Math.atan2(D[0]-C[0],D[1]-C[1]),{walk:w,y:(S.y0||0)+((S.y1||0)-(S.y0||0))*v+Math.abs(Math.sin(w))*0.05*a.sc})}
+  else if(PF){const o=PF.f(u,a);if(o.kneel&&o.y)o.y*=a.sc;aPose(a,x,z,S.face+(o.ry||0),o);if(a.props.ball)a.props.ball.position.set(0.07,0.065+(o.ball||0)*0.25,0.24+(o.ball||0)*0.5)}
   else if(act==='chop')aPose(a,x,z,S.face,{rx:-1.5-0.85*Math.cos(u*6.5),lx:-0.4});
   else if(act==='hunt'||act==='work')aPose(a,x,z,S.face,{rx:-1.1+0.25*Math.sin(u*3),lx:-1.1-0.25*Math.sin(u*3)});
   else if(act==='farm')aPose(a,x,z,S.face,{rx:-1.45-0.8*Math.cos(u*4.5),lx:-0.5});
@@ -753,7 +809,7 @@ function mkActor(sc,shirt,skin,hair,pants){const g=new T3.Group();g.scale.setSca
   return {g,legL,legR,armL,armR,sc}}
 // 팔: x 를 음수로 돌리면 앞으로 든다(-2.9 는 머리 위). z 는 옆으로 든다(오른팔 +, 왼팔 -)
 function aPose(a,x,z,ry,o){o=o||{};a.g.visible=!o.hide;a.g.position.set(x,GY+(o.y||0),z);a.g.rotation.y=ry;const w=o.walk||0,sw=w?Math.sin(w):0;
-  a.legL.rotation.x=o.kneel?-1.35:sw*0.7;a.legR.rotation.x=o.kneel?-1.35:-sw*0.7;
+  a.legL.rotation.x=o.ll!=null?o.ll:o.kneel?-1.35:sw*0.7;a.legR.rotation.x=o.lr!=null?o.lr:o.kneel?-1.35:-sw*0.7;
   a.armL.rotation.set(o.lx!=null?o.lx:-sw*0.6,0,o.lz!=null?o.lz:-0.1);a.armR.rotation.set(o.rx!=null?o.rx:sw*0.6,0,o.rz!=null?o.rz:0.1);
   a.g.scale.setScalar(a.sc*(o.s==null?1:o.s))}
 function aWalk(a,p,q,v,o){v=Math.max(0,Math.min(1,v));const d=Math.hypot(q[0]-p[0],q[1]-p[1]),w=v>0&&v<1?v*d*5.5/a.sc:0;
