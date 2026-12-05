@@ -282,7 +282,12 @@ CITIES.forEach((c,i)=>{c.k=i;c.vis=0;c.pending=0;c.shown=0;c.walkers=[];c.pop=0;
   const r=rnd(77+i*31);c.spots=[];
   for(let k=0;k<120;k++){const rad=42+Math.sqrt(k)*9.6,a=k*2.39996+r()*0.5;c.spots.push({dx:Math.cos(a)*rad*1.15,dy:Math.sin(a)*rad*0.72,born:0})}});
 const travellers=[],puffs=[];let now=0;
-function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.dev=devAt(c,T);c.tech=techCount(c.dev);
+/* 매일 방문 기여(2026-12-05): 하루 한 번 나라에 들어오면 그 나라 발전도 +VISIT_DEV. 국민 1명이 1시간 일한 만큼이라 아주 작다.
+   서버(functions/api/visit.js)가 없거나 꺼져 있으면 0 으로 두고 그대로 돈다. 영상 녹화(REC)에는 넣지 않는다 */
+let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
+function loadVisits(){fetch('/api/visit',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals)VISITS=d.totals}).catch(()=>{})}
+loadVisits();
+function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.dev=devAt(c,T)+(VISITS[c.id]||0)*VISIT_DEV;c.tech=techCount(c.dev);
   c.level=(c.pop>0||c.dev>0)?levelOf(CITY_ERAS,c.dev):0;c.era=levelOf(NATION_ERAS,c.dev)})}
 function addPeople(c,n){c.pending+=n;const k=Math.min(n,24);let left=n;
   for(let i=0;i<k;i++){const share=i===k-1?left:Math.floor(n/k);left-=share;
