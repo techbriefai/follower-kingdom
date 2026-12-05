@@ -988,8 +988,8 @@ function jobOf(c,q){if(!q.id)return '';const T=Date.now(),last={};JOBLIST.forEac
 function actOf(q,c){return q.say?q.say:q.a&&q.s?ACTS[q.s.act]:c&&c.atF&&c.atF[q.slot]&&!q.a?'불을 쬐는 중':q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
 /* 도트 효과: pixelfx(MIT, github.com/patch-gg/pixelfx, 파일은 vendor/pixelfx). 2026-12-05 사용자: "시험용 주소에 효과 몇 개 붙여봐".
    효과 하나 = 작은 캔버스에 1초 30장 그려서 3D 지도 안에 늘 나를 보는 판(Sprite)으로 띄운다. 도트가 번지지 않게 NearestFilter.
-   쓰는 곳: 내 국민 찾기 → 꽃가루(confetti), 등록 국민 누르기 → 반짝(collect), 마법 부리는 중 → 바닥 마법진(rune), 아픈 사람 돌보는 중 → 초록 치유 고리(heal) */
-const PFX={lib:null,p:null,mods:{},live:[]},PFX_LIST={confetti:'ui/confetti',collect:'pickups/collect-burst',rune:'arcane/rune-circle',heal:'holy/heal-aoe'},PFX_MAX=16;
+   쓰는 곳: 내 국민 찾기 → 꽃가루(confetti), 마법 부리는 중 → 바닥 마법진(rune), 아픈 사람 돌보는 중 → 초록 치유 고리(heal) */
+const PFX={lib:null,p:null,mods:{},live:[]},PFX_LIST={confetti:'ui/confetti',rune:'arcane/rune-circle',heal:'holy/heal-aoe'},PFX_MAX=16;
 function pfxLoad(){if(REC||PFX.p)return PFX.p;const B='./vendor/pixelfx/src/';
   PFX.p=Promise.all([import(B+'core/index.js'),...Object.entries(PFX_LIST).map(([k,f])=>import(B+'fx/'+f+'.js').then(m=>{PFX.mods[k]=m}))]).then(([L])=>{PFX.lib=L}).catch(()=>{});return PFX.p}
 function pfxSpawn(kind,parent,x,y,z,K,o){if(!PFX.lib||!PFX.mods[kind]||PFX.live.length>=PFX_MAX)return null;
@@ -1369,7 +1369,7 @@ if(!REC){let drag=null;
   gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};tap={x:e.clientX,y:e.clientY,t:performance.now()};gl.setPointerCapture(e.pointerId)});
   gl.addEventListener('pointermove',e=>{if(!drag)return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
   gl.addEventListener('pointerup',e=>{drag=null;if(!tap||!ready||(walk&&walk.from))return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),dt=performance.now()-tap.t;tap=null;if(moved>10||dt>600)return;
-    if(walk||cam.d*userZoom<70){const sp=shopAt(e.clientX,e.clientY);if(sp){showShop(sp);return}const h=personAt(e.clientX,e.clientY);if(h){pick=h;showCard(h.c,h.q);if(h.q.a&&!h.q.mk)pfxAt('collect',h.c,h.q,0.8);return}if(pick||document.getElementById('say')._shop){hideCard();return}if(walk)return}
+    if(walk||cam.d*userZoom<70){const sp=shopAt(e.clientX,e.clientY);if(sp){showShop(sp);return}const h=personAt(e.clientX,e.clientY);if(h){pick=h;showCard(h.c,h.q);return}if(pick||document.getElementById('say')._shop){hideCard();return}if(walk)return}
     const c=cityAt(e.clientX,e.clientY);if(c)enterWalk(c)});
   // 위에서 보는 화면에서 섬이나 이름표를 누르면 그 나라로 들어간다
   function cityAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;
