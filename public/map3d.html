@@ -439,7 +439,7 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
     const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
   c.shopP=[];SHOP.forEach(S=>{let M=null;for(const n of S.at){M=c.mk.find(m=>m.name===n&&m.r>0);if(M)break}/* 광장 한가운데 모닥불처럼 크기 없는 자리는 사람들 사이라 건너뛴다 */if(!M)return;
     const D=Math.hypot(M.x,M.z)||1,u=M.r?Math.max(0,D-M.r-0.45)/D:1,o=M.r?0.6:1.8,sx=M.x*u+M.z/D*o,sz=M.z*u-M.x/D*o,sg=shopSign(S);/* 자리 앞(광장 쪽), 일하는 사람 자리와 살짝 비켜서. 모닥불처럼 크기가 없는 자리는 옆으로 */
-    sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP.push({S,p:[sx,GY+1.45,sz]});c.keep.push({x:sx,z:sz,r:0.6})});
+    sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP.push({S,p:[sx,GY+1.45,sz]});M.shop=1;c.keep.push({x:sx,z:sz,r:0.6})});
   c.Rc=0;c.shown=-1;c.cityKey='';layout(c,c.fig)}
 function markTick(c){if(c.mkU)for(let i=0;i<c.mkU.length;i++)c.mkU[i](now)}
 
@@ -523,7 +523,7 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
     if(near&&!c.evHold)c.bpos.forEach(b=>{const k0=k;{k=tight?k0*1.7:k0}const q=proj(c.x+b.x,GY+6.4,c.z+b.z,W,H);if(!q){k=k0;return}ctx.font='700 '+26*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(b.name).width+22*k;
       ctx.fillStyle='rgba(10,24,38,.8)';rr(ctx,q[0]-w/2,q[1]-26*k,w,38*k,9*k);ctx.fill();ctx.fillStyle='#ffd166';ctx.fillText(b.name,q[0],q[1]);k=k0});
     if(!REC&&c.mk&&((walk&&walk.c===c)||(near&&!walk&&(shotName===c.id||(shotName==='cit'&&pick&&pick.c===c)))))c.mk.forEach(b=>{const dx=c.x+b.x-camera.position.x,dz=c.z+b.z-camera.position.z;if(walk&&(Math.hypot(dx,dz)>17||dx*Math.sin(walk.yaw)+dz*Math.cos(walk.yaw)<0.5))return;
-      const q=proj(c.x+b.x,GY+b.h,c.z+b.z,W,H);if(!q)return;const kk=k*(walk?1.2:0.8),nm=b.need&&!(c.cit||[]).some(p=>{const sp=spotFor(c,jobOf(c,p));return sp&&sp.kind===b.need})?b.name+' · '+JOBNEED[b.need]+' 구함':b.name;ctx.font='700 '+22*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(nm).width+18*kk;
+      const q=proj(c.x+b.x,GY+(b.shop?Math.max(b.h,2.6):b.h),c.z+b.z,W,H);if(!q)return;const kk=k*(walk?1.2:0.8),nm=b.need&&!(c.cit||[]).some(p=>{const sp=spotFor(c,jobOf(c,p));return sp&&sp.kind===b.need})?b.name+' · '+JOBNEED[b.need]+' 구함':b.name;ctx.font='700 '+22*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(nm).width+18*kk;
       ctx.fillStyle='rgba(10,24,38,.74)';rr(ctx,q[0]-w/2,q[1]-22*kk,w,31*kk,8*kk);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(nm,q[0],q[1])});
     if(near)(c.jobs||[]).forEach((j,ji)=>{const q=proj(c.x+j.x,GY+j.h+0.35,c.z+j.z,W,H);if(!q)return;const kk=tight?k*1.5:k;q[1]-=ji*46*kk;const t=j.job+(j.user?' · '+j.user:'');ctx.font='700 '+26*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk;
       ctx.fillStyle='#ffd166';rr(ctx,q[0]-w/2,q[1]-27*kk,w,40*kk,20*kk);ctx.fill();ctx.fillStyle='#152033';ctx.fillText(t,q[0],q[1])});
