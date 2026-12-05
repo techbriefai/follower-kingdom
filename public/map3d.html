@@ -661,7 +661,7 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   else if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
   else if(k<0.4){to=freePt(c,r,true);next='fish';fc=Math.atan2(to[0],to[1]);y1=-0.26}
   else if(k<0.54&&c.era>=2)next='farm';else if(k<0.66)next='wave';else if(k<0.76)next='dance';else if(k<0.86)next='rest';
-  if(!to)to=freePt(c,r);
+  if(!to){const n=Math.min(c.vis|0,CAP);if(n>8&&r()<0.6){const i=Math.floor(r()*n);to=[c.sx[i],c.sz[i]]}else to=freePt(c,r)} // 열에 여섯은 광장 안쪽(군중이 서는 자리)으로 간다
   // 광장(군중·집)을 가로지르지 않게 섬 둘레를 따라 돌아서 간다: 각도와 중심 거리를 따로 잇는다
   const t0=Math.atan2(here[1],here[0]),r0=Math.hypot(here[0],here[1]),r1=Math.hypot(to[0],to[1]);let dt=Math.atan2(to[1],to[0])-t0;dt-=Math.round(dt/6.2832)*6.2832;
   const len=Math.hypot(r1-r0,(r0+r1)/2*dt);q.s={act:'walk',from:here,to,t0,dt,r0,r1,len,start:now,end:now+Math.max(0.6,len/(1.25*a.sc)),next,face:fc,y0:S?S.y1||0:0,y1}}
