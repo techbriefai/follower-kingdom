@@ -943,7 +943,8 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   // 광장(군중·집)을 가로지르지 않게 섬 둘레를 따라 돌아서 간다: 각도와 중심 거리를 따로 잇는다
   const t0=Math.atan2(here[1],here[0]),r0=Math.hypot(here[0],here[1]),r1=Math.hypot(to[0],to[1]);let dt=Math.atan2(to[1],to[0])-t0;dt-=Math.round(dt/6.2832)*6.2832;
   const len=Math.hypot(r1-r0,(r0+r1)/2*dt);q.s={act:'walk',from:here,to,t0,dt,r0,r1,len,start:now,end:now+Math.max(0.6,len/(1.25*a.sc)),next,face:fc,y0:S?S.y1||0:0,y1}}
-function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(!q.s||now>=q.s.end)citNext(c,q);
+function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(walk&&walk.q===q){const w=walk;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,w.x,w.z,w.face,{walk:w.mv?w.wph:0,y:w.mv?Math.abs(Math.sin(w.wph))*0.05*a.sc:0});a.g.position.y+=(w.gy==null?groundY(c,w.x,w.z):w.gy)-GY;citFx(c,q,'');return} // 내가 움직이는 국민
+  if(!q.s||now>=q.s.end)citNext(c,q);
   const S=q.s,u=now-S.start,x=S.to[0],z=S.to[1],act=S.act;const PF=PERF[act];a.rod.visible=act==='fish';a.tool.visible=act==='chop'||act==='farm'||!!(PF&&PF.p==='tool');for(const k in a.props)a.props[k].visible=!!(PF&&PF.p===k);
   if(act==='walk'){const v=Math.min(1,u/(S.end-S.start)),w=v*S.len*5.5/a.sc,P=f=>{const th=S.t0+S.dt*f,r=S.r0+(S.r1-S.r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]},A=P(v),B=P(Math.min(1,v+0.02)),C=v>0.98?P(v-0.02):A,D=v>0.98?A:B;
     aPose(a,A[0],A[1],Math.atan2(D[0]-C[0],D[1]-C[1]),{walk:w,y:(S.y0||0)+((S.y1||0)-(S.y0||0))*v+Math.abs(Math.sin(w))*0.05*a.sc})}
@@ -1039,7 +1040,8 @@ function findCit(raw){const id=normId(raw),say=document.getElementById('say');if
   const add=(t,b)=>{const e=document.createElement(b?'b':'span');e.textContent=t;say.appendChild(e)};
   for(const c of CITIES){const q=(c.cit||[]).find(x=>x.id===id);if(!q)continue;
     if(q.slot>=figTotal(c)){add('@'+q.id,1);add(' 님은 '+c.name+'에 등록됐어요. 아직 섬에 자리가 모자라서, 국민이 더 오면 나타나요.');pick=null;return}
-    exitWalk();navMark('');visitOnce(c);pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;showCard(c,q);pfxAt('confetti',c,q);return}
+    exitWalk();navMark('');visitOnce(c);pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;showCard(c,q);pfxAt('confetti',c,q);
+    if(q.a&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop play';b.textContent='🚶 내 캐릭터로 돌아다니기';b.addEventListener('click',()=>playAs(c,q));say.appendChild(b)}return}
   pick=null;add('아직 등록되지 않은 아이디예요. ');add("영상 댓글에 '국민 등록'",1);add('이라고 쓰면 내 캐릭터가 생겨요. ');add("'국민 등록 농부'",1);add('처럼 하고 싶은 직업을 같이 써도 돼요. 농부, 나무꾼, 사냥꾼, 상인은 예시이고 뭐든 괜찮아요.')}
 loadVisits();
 function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
@@ -1052,8 +1054,27 @@ let walk=null;const joy={x:0,y:0},keys={},_wp=new T3.Vector3(),_wq=new T3.Quater
 function navMark(n){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}
 function enterWalk(c){visitOnce(c);const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;outT=null;walk={c,x:0,z:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick=null;userZoom=1;joy.x=joy.y=0;
   document.body.classList.add('walk');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
+/* 내 캐릭터로 돌아다니기(3인칭): 내 국민 찾기로 찾은 등록 국민이 내가 된다. 2026-12-05 사용자: "나를 찾으면 내가 그 사람이 되어 3인칭 시점 머리 위에서 직접 그 사람으로 돌아다닐 수 있도록".
+   걷기 모드(walk)와 같은 조이스틱·키·끌기를 쓰고, walk.q 가 있으면 카메라가 머리 뒤 위에서 따라온다. 그 국민은 스스로 다니지 않고 내 손대로 걷는다(citizens 에서 건너뜀) */
+function playAs(c,q){if(!q.a||REC)return;const P=q.a.g.position,ry=q.a.g.rotation.y;outT=null;
+  walk={c,q,x:P.x,z:P.z,yaw:ry,face:ry,p:-0.42,wph:0,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick={c,q};joy.x=joy.y=0;
+  document.body.classList.add('walk');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
+function tpApply(dt){const w=walk,c=w.c,q=w.q,a=q.a;if(!a||q.slot>=c.vis){exitWalk();return}const sc=a.sc,u=w.from?Math.min(1,(now-w.t0)/1.0):1;
+  let mx=u<1?0:joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=u<1?0:-joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l>0.1&&!w.moved){w.moved=1;document.getElementById('hint').style.display='none'}
+  const fx=Math.sin(w.yaw),fz=Math.cos(w.yaw),sp=2.8*sc*dt,dx=(fx*my-fz*mx)*sp,dz=(fz*my+fx*mx)*sp,ox=w.x,oz=w.z;w.x+=dx;w.z+=dz;
+  {const f=edgeF(c,w.x,w.z);if(f>0.9){w.x*=0.9/f;w.z*=0.9/f}}{const P=pushOut(c,[w.x,w.z],0.22*sc);w.x=P[0];w.z=P[1]} // 물 밖·건물 안으로는 못 간다
+  const mv=Math.hypot(w.x-ox,w.z-oz);w.mv=mv>1e-4;if(w.mv){w.wph+=mv*5.5/sc;let d=Math.atan2(dx,dz)-w.face;d-=Math.round(d/6.2832)*6.2832;w.face+=d*Math.min(1,dt*12)} // 가는 쪽으로 몸을 돌린다
+  const gy=groundY(c,w.x,w.z);w.gy=w.gy==null?gy:w.gy+(gy-w.gy)*Math.min(1,dt*10);
+  w.p=Math.max(-1.25,Math.min(-0.12,w.p));const D=Math.max(2.4,4.2*sc)*(camera.aspect<0.8?1.3:1),cp=Math.cos(w.p),X=c.x+w.x,Z=c.z+w.z,HY=w.gy+0.95*sc;
+  let cy=HY-Math.sin(w.p)*D;const cx=X-fx*cp*D,cz=Z-fz*cp*D,g2=groundY(c,cx-c.x,cz-c.z)+0.4;if(cy<g2)cy=g2;
+  camera.position.set(cx,cy,cz);camera.lookAt(X,HY,Z);clouds.visible=true;let fov=55;
+  if(u<1){const e=u*u*(3-2*u),f=w.from;_wp.copy(camera.position);_wq.copy(camera.quaternion);camera.position.lerpVectors(f.pos,_wp,e);camera.quaternion.copy(f.q).slerp(_wq,e);fov=f.fov+(55-f.fov)*e}
+  else if(w.from)w.from=null;
+  if(Math.abs(camera.fov-fov)>0.01||camera.near!==0.08){camera.fov=fov;camera.near=0.08;camera.updateProjectionMatrix()}
+  cam.tx=X;cam.ty=HY;cam.tz=Z;cam.d=7;cam.fov=55;cam.p=0.3;cam.yaw=w.yaw+Math.PI}
 let outT=null;
-function exitWalk(){if(!walk)return;outT={c:walk.c,t0:now,pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov};walk=null;warpEl.style.opacity=0;joy.x=joy.y=0;document.body.classList.remove('walk')}
+function exitWalk(){if(!walk)return;if(walk.q){const w=walk;w.q.s={act:'rest',from:[w.x,w.z],to:[w.x,w.z],start:now,end:now+3,face:w.face}} // 손을 놓으면 그 자리에서 잠깐 쉬다가 다시 스스로 다닌다
+outT={c:walk.c,t0:now,pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov};walk=null;warpEl.style.opacity=0;joy.x=joy.y=0;document.body.classList.remove('walk')}
 // 나올 때: 들어갈 때의 거꾸로. 섬을 바라보며 빠르게 솟구쳤다가 위에서 보는 자리로 천천히 멈춘다
 function outApply(dt){const o=outT,u=Math.min(1,(now-o.t0)/1.25),sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
   Object.assign(cam,camT);camApply(dt);if(u>=1){outT=null;warpEl.style.opacity=0;if(camera.near!==1){camera.near=1;camera.updateProjectionMatrix()}return}
@@ -1063,7 +1084,7 @@ function outApply(dt){const o=outT,u=Math.min(1,(now-o.t0)/1.25),sm=v=>{v=Math.m
   const fov=o.fov+(cam.fov-o.fov)*sm(u/0.5)+10*Math.sin(Math.PI*sm(u/0.45)),near=k<0.1?0.08:1;
   if(Math.abs(camera.fov-fov)>0.01||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}
   warpEl.style.opacity=(0.85*Math.pow(Math.sin(Math.PI*Math.pow(1-u,2.2)),2)).toFixed(3)}
-function walkApply(dt){const w=walk,c=w.c,sc=Math.max(0.7,c.psc||1),u=w.from?Math.min(1,(now-w.t0)/1.25):1; // u<1: 섬으로 빨려 들어가는 중
+function walkApply(dt){if(walk.q){tpApply(dt);return}const w=walk,c=w.c,sc=Math.max(0.7,c.psc||1),u=w.from?Math.min(1,(now-w.t0)/1.25):1; // u<1: 섬으로 빨려 들어가는 중
   let mx=u<1?0:joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=u<1?0:-joy.y+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}if(l>0.1&&!w.moved){w.moved=1;document.getElementById('hint').style.display='none'}
   const sp=3.4*sc*dt,fx=Math.sin(w.yaw),fz=Math.cos(w.yaw);w.x+=(fx*my-fz*mx)*sp;w.z+=(fz*my+fx*mx)*sp;
   const e=edge(c,Math.atan2(w.z/RZ,w.x/RX),0.9),re=Math.hypot(e[0],e[1]),r=Math.hypot(w.x,w.z);if(r>re){w.x*=re/r;w.z*=re/r}
