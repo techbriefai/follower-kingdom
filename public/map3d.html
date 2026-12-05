@@ -407,13 +407,25 @@ const SHOP=[ // at: 붙일 자리 이름(앞에 있는 것 먼저). {n} 은 나�
   {at:['시장과 화폐'],icon:'💰',title:'시장',story:'{n} 시장에서 땅 사고팔기',btn:'💰 땅따먹기 보드게임',url:'https://link.coupang.com/a/jeuvMtrogS'},
   {at:['법전'],icon:'📚',title:'왕국 서점',story:'{n}이 법을 만들었어요',btn:'📚 세계사 탐험 만화',url:'https://link.coupang.com/a/jeuz6fXWAS'},
   {at:['전쟁 깃발','무기 걸이'],icon:'⚔️',title:'무기 가게',story:'{n} 군대의 칼과 방패',btn:'⚔️ 블록 칼과 방패 만들기',url:'https://link.coupang.com/a/jeuDNWwi2C'}];
-function shopSign(S){const cv=document.createElement('canvas');cv.width=256;cv.height=128;const x=cv.getContext('2d');
-  x.fillStyle='#8a5a34';x.fillRect(0,0,256,128);x.fillStyle='#a8723f';x.fillRect(8,8,240,112);x.fillStyle='#fff6dc';x.textAlign='center';x.textBaseline='middle';
-  x.font='bold 46px "Noto Sans KR",sans-serif';x.fillText(S.icon,128,40);x.font='bold 30px "Noto Sans KR",sans-serif';x.fillText(S.title,128,92);
-  const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;const g=new T3.Group();
-  [-0.58,0.58].forEach(px=>{const post=new T3.Mesh(new T3.BoxGeometry(0.1,1.7,0.1).translate(px,0.85,0),std(0x6b4423));post.castShadow=true;g.add(post)}); // 기둥은 양쪽 끝에: 가운데 기둥이 글자를 가리지 않게
-  const slab=new T3.Mesh(new T3.BoxGeometry(1.3,0.65,0.05),std(0x8a5a34));slab.position.y=1.45;slab.castShadow=true;g.add(slab);
-  [0,Math.PI].forEach(r=>{const bd=new T3.Mesh(new T3.PlaneGeometry(1.3,0.65),new T3.MeshBasicMaterial({map:tx}));bd.position.set(Math.sin(r)*0.03,1.45,Math.cos(r)*0.03);bd.rotation.y=r;g.add(bd)});return g} // 앞뒤 두 장: 어느 쪽에서 봐도 글자가 바로 보인다
+/* 가게 좌판(2026-12-05 사용자: "좀더 퀄리티있게"): 나무 좌판 + 나라 색 줄무늬 차양 + 물건 상자 + 등불, 차양 위에 간판(앞뒤 두 장).
+   앞(+z)이 광장 쪽. 간판 가운데 높이 2.12 */
+function shopSign(S,c,G){const g=new T3.Group(),M=(geo,col,basic)=>{const m=new T3.Mesh(geo,basic?new T3.MeshBasicMaterial({color:col}):std(col));m.castShadow=!basic;g.add(m);G.push(geo);return m};
+  const wood=0x9a6a3c,dark=0x5f3d22,light=0xd2a66a;
+  M(new T3.BoxGeometry(1.5,0.5,0.6).translate(0,0.25,0),wood);M(new T3.BoxGeometry(1.64,0.07,0.74).translate(0,0.535,0),light); // 좌판과 상판
+  [-0.5,0,0.5].forEach(x=>M(new T3.BoxGeometry(0.035,0.44,0.02).translate(x,0.25,0.305),dark)); // 판자 이음
+  [-0.74,0.74].forEach(x=>{M(new T3.CylinderGeometry(0.045,0.055,1.8,6).translate(x,0.9,-0.22),dark);M(new T3.CylinderGeometry(0.035,0.04,1.05,6).translate(x,1.0,0.3),dark)}); // 뒤 기둥(간판까지), 앞 기둥(차양까지)
+  for(let i=0;i<7;i++){const x=-0.72+i*0.24,col=i%2?0xfff6e6:c.color;M(new T3.BoxGeometry(0.24,0.04,0.98).rotateX(0.3).translate(x,1.63,0.1),col);M(new T3.SphereGeometry(0.12,8,6,0,6.2832,Math.PI/2,Math.PI/2).scale(1,0.8,0.18).translate(x,1.49,0.57),col)} // 줄무늬 차양과 물결 끝
+  [[-0.42,[0xe63946,0xffb703,0xe63946]],[0.4,[0x57c785,0xffd166,0x7fb3d5]]].forEach(([x,cols])=>{M(new T3.BoxGeometry(0.4,0.16,0.34).translate(x,0.65,0.04),light);M(new T3.BoxGeometry(0.42,0.03,0.36).translate(x,0.58,0.04),dark);
+    cols.forEach((cl,j)=>M(new T3.SphereGeometry(0.075,8,6).translate(x-0.11+j*0.11,0.76,0.04+(j%2?0.06:-0.04)),cl))}); // 물건 상자 둘
+  M(new T3.BoxGeometry(0.02,0.22,0.02).translate(0.62,1.33,0.42),dark);M(new T3.SphereGeometry(0.075,8,6).translate(0.62,1.18,0.42),0xffd166,1); // 등불
+  M(new T3.BoxGeometry(1.56,0.66,0.07).translate(0,2.12,-0.22),dark); // 간판 틀
+  const cv=document.createElement('canvas');cv.width=512;cv.height=200;const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;tx.anisotropy=4;
+  const draw=()=>{const x=cv.getContext('2d');x.fillStyle='#fff3d6';x.fillRect(0,0,512,200);x.strokeStyle='#c89a5e';x.lineWidth=6;x.strokeRect(10,10,492,180);
+    x.textBaseline='middle';x.textAlign='center';x.font='84px "Noto Sans KR",sans-serif';x.fillText(S.icon,82,104);
+    let fs=70;x.font='400 '+fs+'px Jua,"Noto Sans KR",sans-serif';while(x.measureText(S.title).width>340&&fs>36){fs-=4;x.font='400 '+fs+'px Jua,"Noto Sans KR",sans-serif'}
+    x.fillStyle='#4a2c18';x.fillText(S.title,320,106);tx.needsUpdate=true};
+  draw();if(document.fonts&&document.fonts.load)document.fonts.load('400 70px Jua').then(draw).catch(()=>{}); // 글꼴이 늦게 오면 다시 그린다
+  const pg=new T3.PlaneGeometry(1.44,0.56);G.push(pg);[0,Math.PI].forEach(r=>{const bd=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));bd.position.set(0,2.12,-0.22+Math.cos(r)*0.04);bd.rotation.y=r;g.add(bd)});return g}
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
 function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.t<=T):[],key=[nt,ev.length,c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
@@ -439,8 +451,8 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
     for(let d=r1,i=0;d<dl+0.3;d+=0.62,i++)[-0.33,0.33].forEach((o,j)=>pb.B((i+j)%2?0xb9b4a8:0xa39e92,ux*d-uz*o,0.035,uz*d+ux*o,0.58,0.05,0.58,{ry}));
     const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
   c.shopP=[];SHOP.forEach(S=>{let M=null;for(const n of S.at){M=c.mk.find(m=>m.name===n&&m.r>0);if(M)break}/* 광장 한가운데 모닥불처럼 크기 없는 자리는 사람들 사이라 건너뛴다 */if(!M)return;
-    const D=Math.hypot(M.x,M.z)||1,u=M.r?Math.max(0,D-M.r-0.45)/D:1,o=M.r?0.6:1.8,sx=M.x*u+M.z/D*o,sz=M.z*u-M.x/D*o,sg=shopSign(S);/* 자리 앞(광장 쪽), 일하는 사람 자리와 살짝 비켜서. 모닥불처럼 크기가 없는 자리는 옆으로 */
-    sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(sx,sz);g.add(sg);c.shopP.push({S,p:[sx,GY+1.45,sz]});M.shop=1;c.keep.push({x:sx,z:sz,r:0.6})});
+    const D=Math.hypot(M.x,M.z)||1,u=Math.max(0,D-M.r-0.9)/D,o=0.9,sx=M.x*u+M.z/D*o,sz=M.z*u-M.x/D*o,sg=shopSign(S,c,c.mgG);/* 자리 앞(광장 쪽), 일하는 사람 자리와 살짝 비켜서. 모닥불처럼 크기가 없는 자리는 옆으로 */
+    sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(-sx,-sz);g.add(sg);c.shopP.push({S,p:[sx,GY+1.25,sz],s:[sx,GY+2.12,sz]});M.shop=1;c.keep.push({x:sx,z:sz,r:1.0})});
   c.Rc=0;c.shown=-1;c.cityKey='';layout(c,c.fig)}
 function markTick(c){if(c.mkU)for(let i=0;i<c.mkU.length;i++)c.mkU[i](now)}
 
@@ -523,8 +535,8 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
   CITIES.forEach(c=>{if(tight&&Math.hypot(c.x-cam.tx,c.z-cam.tz)>24)return; // 가까운 장면에서는 그 나라 이름표만
     if(near&&!c.evHold)c.bpos.forEach(b=>{const k0=k;{k=tight?k0*1.7:k0}const q=proj(c.x+b.x,GY+6.4,c.z+b.z,W,H);if(!q){k=k0;return}ctx.font='700 '+26*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(b.name).width+22*k;
       ctx.fillStyle='rgba(10,24,38,.8)';rr(ctx,q[0]-w/2,q[1]-26*k,w,38*k,9*k);ctx.fill();ctx.fillStyle='#ffd166';ctx.fillText(b.name,q[0],q[1]);k=k0});
-    if(!REC&&c.mk&&((walk&&walk.c===c)||(near&&!walk&&(shotName===c.id||(shotName==='cit'&&pick&&pick.c===c))))){const SR=(c.shopP||[]).map(o=>{const P=o.p,a=proj(c.x+P[0],P[1],c.z+P[2],W,H),t=proj(c.x+P[0],P[1]+0.325,c.z+P[2],W,H);return a&&t?[a[0],a[1],Math.abs(a[1]-t[1])]:null}).filter(Boolean);/* 화면에 보이는 간판 자리: 이름표가 간판 글자를 가리면 그 이름표는 그리지 않는다 */c.mk.forEach(b=>{const dx=c.x+b.x-camera.position.x,dz=c.z+b.z-camera.position.z;if(walk&&(Math.hypot(dx,dz)>17||dx*Math.sin(walk.yaw)+dz*Math.cos(walk.yaw)<0.5))return;
-      const q=proj(c.x+b.x,GY+(b.shop?Math.max(b.h,2.6):b.h),c.z+b.z,W,H);if(!q)return;const kk=k*(walk?1.2:0.8),nm=b.need&&!(c.cit||[]).some(p=>{const sp=spotFor(c,jobOf(c,p));return sp&&sp.kind===b.need})?b.name+' · '+JOBNEED[b.need]+' 구함':b.name;ctx.font='700 '+22*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(nm).width+18*kk;if(SR.some(r=>Math.abs(q[0]-r[0])<w/2+r[2]*2.1&&q[1]-22*kk<r[1]+r[2]*1.1&&q[1]+9*kk>r[1]-r[2]*1.1))return;
+    if(!REC&&c.mk&&((walk&&walk.c===c)||(near&&!walk&&(shotName===c.id||(shotName==='cit'&&pick&&pick.c===c))))){const SR=(c.shopP||[]).map(o=>{const P=o.s,a=proj(c.x+P[0],P[1],c.z+P[2],W,H),t=proj(c.x+P[0],P[1]+0.325,c.z+P[2],W,H);return a&&t?[a[0],a[1],Math.abs(a[1]-t[1])]:null}).filter(Boolean);/* 화면에 보이는 간판 자리: 이름표가 간판 글자를 가리면 그 이름표는 그리지 않는다 */c.mk.forEach(b=>{const dx=c.x+b.x-camera.position.x,dz=c.z+b.z-camera.position.z;if(walk&&(Math.hypot(dx,dz)>17||dx*Math.sin(walk.yaw)+dz*Math.cos(walk.yaw)<0.5))return;
+      const q=proj(c.x+b.x,GY+(b.shop?Math.max(b.h,3.0):b.h),c.z+b.z,W,H);if(!q)return;const kk=k*(walk?1.2:0.8),nm=b.need&&!(c.cit||[]).some(p=>{const sp=spotFor(c,jobOf(c,p));return sp&&sp.kind===b.need})?b.name+' · '+JOBNEED[b.need]+' 구함':b.name;ctx.font='700 '+22*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(nm).width+18*kk;if(SR.some(r=>Math.abs(q[0]-r[0])<w/2+r[2]*2.1&&q[1]-22*kk<r[1]+r[2]*1.1&&q[1]+9*kk>r[1]-r[2]*1.1))return;
       ctx.fillStyle='rgba(10,24,38,.74)';rr(ctx,q[0]-w/2,q[1]-22*kk,w,31*kk,8*kk);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(nm,q[0],q[1])})}
     if(near)(c.jobs||[]).forEach((j,ji)=>{const q=proj(c.x+j.x,GY+j.h+0.35,c.z+j.z,W,H);if(!q)return;const kk=tight?k*1.5:k;q[1]-=ji*46*kk;const t=j.job+(j.user?' · '+j.user:'');ctx.font='700 '+26*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk;
       ctx.fillStyle='#ffd166';rr(ctx,q[0]-w/2,q[1]-27*kk,w,40*kk,20*kk);ctx.fill();ctx.fillStyle='#152033';ctx.fillText(t,q[0],q[1])});
@@ -858,7 +870,7 @@ function showCard(c,q){const say=document.getElementById('say');say.style.displa
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
   say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
 function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
-function shopAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;let best=null,bd=1e9;for(const c of CITIES)for(const o of c.shopP||[]){const P=o.p,q=proj(c.x+P[0],P[1],c.z+P[2],r.width,r.height),t=proj(c.x+P[0],P[1]+0.33,c.z+P[2],r.width,r.height);if(!q||!t)continue;const hh=Math.max(14,(q[1]-t[1])*1.4),d=Math.hypot((x-q[0])/(hh*2.1),(y-q[1])/hh);if(d<1&&d-0.3*Math.log2(hh)<bd){bd=d-0.3*Math.log2(hh);best={c,S:o.S}}}return best}
+function shopAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;let best=null,bd=1e9;for(const c of CITIES)for(const o of c.shopP||[]){const P=o.p,q=proj(c.x+P[0],P[1],c.z+P[2],r.width,r.height),t=proj(c.x+P[0],P[1]+1.25,c.z+P[2],r.width,r.height);if(!q||!t)continue;const hh=Math.max(16,q[1]-t[1]),d=Math.hypot((x-q[0])/Math.max(18,hh*0.7),(y-q[1])/hh);if(d<1&&d-0.3*Math.log2(hh)<bd){bd=d-0.3*Math.log2(hh);best={c,S:o.S}}}return best}
 function showShop(h){const c=h.c,S=h.S,say=document.getElementById('say');pick=null;say._shop=1;say.style.display='block';say.textContent='';
   const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
   el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story.replace('{n}',c.name));
