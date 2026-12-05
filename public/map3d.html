@@ -544,8 +544,8 @@ const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수�
 function applyCitizens(data){CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>({id:normId(e&&e.id||e),slot:i,job:e&&e.job&&!LEAD.test(e.job)?e.job:''})).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
-  c.cit.forEach(q=>{const L=q.look=lookOf(q.id),i=q.slot;c.tall[i]=L.tall;
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';return {id:normId(e&&e.id||e),slot:i,job,cos:costumeOf(job)}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
+  c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
     const t=L.hat-2;q.hm=null;if(!REC&&i<MAXACT){mkCit(c,q);return}
@@ -557,8 +557,42 @@ function citHats(c,count){if(!c.cit||!c.hats)return;const m=c.arrM;c.cit.forEach
   if(q.slot<count)for(let e=0;e<16;e++)A[j+e]=m[o+e];else for(let e=0;e<16;e++)A[j+e]=0});c.hats.forEach(h=>h.instanceMatrix.needsUpdate=true)}
 // 움직이는 등록 국민: 먼저 등록한 MAXACT 명은 군중 자리에 서 있지 않고 섬을 돌아다니며 일을 한다(영상 뽑을 때는 서 있는다)
 const MAXACT=80,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중',hunt:'사냥감 손질하는 중',work:'일터에서 일하는 중'};
+/* 사람이 아닌 직업(공룡, 닭, 이구아나)은 그 동물 탈을 쓴 귀여운 국민으로 그린다(2026-12-05 사용자: "귀여운 캐릭터로").
+   몸은 사람 그대로라 걷기·낚시·춤을 똑같이 하고, 옷 색과 모자 대신 탈(머리 위 동물 얼굴, 등 가시, 꼬리)을 입는다 */
+function costumeOf(job){if(!job)return null;
+  if(/티라노|랩터|렉스/.test(job))return {k:'dino',col:'#5cb85c',acc:'#b5e36b',teeth:1};
+  if(/스피노/.test(job))return {k:'dino',col:'#3aa17e',acc:'#ff8a3d',sail:1,teeth:1};
+  if(/브라키오|브론토|디플로|트리케라|스테고|공룡|사우루스|사우르스/.test(job))return {k:'dino',col:'#7fb3d5',acc:'#f6d55c',spots:1};
+  if(/닭|병아리|치킨/.test(job))return {k:'chick',col:'#fbfbf7',acc:'#ff4d4d',leg:'#ffb703'};
+  if(/이구아나|도마뱀|카멜레온/.test(job))return {k:'lizard',col:'#57c785',acc:'#2e8b57'};
+  return null}
+function costumeLook(L,C){if(!C)return L;return Object.assign({},L,{shirt:C.col,pants:C.leg||C.col,hair:C.col,hat:-1})}
+function dressCostume(a,C){const add=(geo,col)=>{const m=new T3.Mesh(geo,std(col,{flatShading:false,roughness:0.75}));m.castShadow=true;a.g.add(m);return m};
+  add(new T3.SphereGeometry(0.175,14,8,0,6.2832,0,Math.PI*0.5).rotateX(-0.32).translate(0,0.735,-0.012),C.col); // 탈 머리(얼굴은 보인다)
+  const eyes=(y,z,dx,r)=>[-1,1].forEach(sg=>{add(new T3.SphereGeometry(r,8,6).translate(sg*dx,y,z),0xffffff);add(new T3.SphereGeometry(r*0.5,6,5).translate(sg*dx,y+r*0.15,z+r*0.75),0x1a1a1a)});
+  const spikes=(pts,r,h,col)=>pts.forEach(p=>add(new T3.ConeGeometry(r,h,4).rotateX(-1.15).translate(0,p[0],p[1]),col));
+  const tail=(r,h,y,z,col)=>add(new T3.ConeGeometry(r,h,8).rotateX(-Math.PI/2-0.3).translate(0,y,z),col);
+  if(C.k==='dino'){
+    add(new T3.BoxGeometry(0.2,0.09,0.17).translate(0,0.865,0.1),C.col);eyes(0.905,0.05,0.075,0.034); // 머리 위 공룡 얼굴
+    if(C.teeth)for(let i=0;i<4;i++)add(new T3.ConeGeometry(0.013,0.035,4).rotateX(Math.PI).translate(-0.06+i*0.04,0.81,0.175),0xffffff);
+    spikes([[0.93,-0.05],[0.85,-0.14],[0.72,-0.18]],0.035,0.08,C.acc);
+    if(C.sail)add(new T3.SphereGeometry(0.17,12,8).scale(0.12,1,0.9).translate(0,0.5,-0.15),C.acc);else spikes([[0.52,-0.12],[0.42,-0.13],[0.32,-0.135]],0.035,0.08,C.acc);
+    if(C.spots)[[0.07,0.48,0.1],[-0.08,0.38,0.11],[0.03,0.34,-0.12],[-0.06,0.5,-0.09]].forEach(p=>add(new T3.SphereGeometry(0.03,6,5).scale(1,1,0.4).translate(p[0],p[1],p[2]),C.acc));
+    tail(0.085,0.42,0.27,-0.3,C.col)}
+  else if(C.k==='chick'){
+    [[0.935,0.05],[0.955,-0.01],[0.935,-0.07]].forEach(p=>add(new T3.SphereGeometry(0.035,8,6).translate(0,p[0],p[1]),C.acc)); // 볏
+    add(new T3.ConeGeometry(0.04,0.09,6).rotateX(Math.PI/2).translate(0,0.85,0.2),0xffb703);add(new T3.SphereGeometry(0.025,6,5).scale(1,1.4,1).translate(0,0.81,0.18),C.acc); // 부리, 턱볏
+    eyes(0.885,0.13,0.07,0.028);
+    [-1,1].forEach(sg=>add(new T3.SphereGeometry(0.09,8,6).scale(0.35,1,0.8).translate(sg*0.135,0.43,-0.01),C.col)); // 날개
+    [-0.05,0,0.05].forEach((x,i)=>add(new T3.ConeGeometry(0.03,0.14,5).rotateX(-0.6).rotateZ(x*4).translate(x,0.47+(i===1?0.03:0),-0.17),C.col))} // 꽁지깃
+  else if(C.k==='lizard'){
+    add(new T3.BoxGeometry(0.17,0.055,0.2).translate(0,0.85,0.11),C.col);eyes(0.89,0.06,0.08,0.03);
+    spikes([[0.95,-0.02],[0.9,-0.1],[0.81,-0.16],[0.7,-0.18],[0.55,-0.12],[0.47,-0.125],[0.39,-0.13],[0.31,-0.135]],0.022,0.06,C.acc);
+    add(new T3.SphereGeometry(0.05,8,6).scale(0.4,1,1).translate(0,0.79,0.12),0xff8a3d); // 목 주머니
+    tail(0.06,0.62,0.22,-0.4,C.col)}}
 function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.hair,L.pants),add=(geo,col,par)=>{const m=new T3.Mesh(geo,std(col,{flatShading:false,roughness:0.8}));m.castShadow=true;(par||a.g).add(m);return m};
   if(L.hat===2)add(CAPGEO,L.hatc);else if(L.hat===3)add(BUNGEO,L.hair);else if(L.hat===4)add(RIBGEO,L.hatc);
+  if(q.cos)dressCostume(a,q.cos);
   a.rod=add(new T3.CylinderGeometry(0.012,0.016,1.1,5).translate(0,0.55,0).rotateX(Math.PI*0.72).translate(0,-0.27,0),0x6b4a2b,a.armR);a.rod.visible=false;
   a.tool=add(mergeGeo([new T3.CylinderGeometry(0.015,0.015,0.42,5).translate(0,0.21,0),new T3.BoxGeometry(0.13,0.07,0.035).translate(0.03,0.4,0)]).rotateX(Math.PI/2).translate(0,-0.27,0),0x8f989e,a.armR);a.tool.visible=false;
   a.g.visible=false;c.cg.add(a.g);c.gone[q.slot]=1;q.r=rnd(hashStr(q.id)^0x9e3779b9);q.s=null}
