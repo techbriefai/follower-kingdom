@@ -61,7 +61,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <div id="warp"></div>
 <button type="button" id="quit">✕ 그만 걷기</button><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
-<div id="tip">끌어서 돌리기, 휠로 확대 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
+<div id="tip">끌어서 옮기기, 휠로 확대, 오른쪽 버튼으로 돌리기 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script>
 (function(){
@@ -803,10 +803,11 @@ function camApply(dt){const k=1-Math.exp(-dt*4.2);for(const key in camT)cam[key]
   camera.position.set(TX+d*Math.cos(p)*Math.sin(y),cam.ty+d*Math.sin(p),TZ+d*Math.cos(p)*Math.cos(y));camera.lookAt(TX,cam.ty,TZ)}
 /* 2026-12-06 사용자: 전체에서 확대하면 인스타국 쪽으로만 가니, 내가 보고 싶은 곳으로 확대되게. 가리킨 땅이 화면에서 그 자리에 그대로 있도록 보는 자리를 옮긴다 */
 const ZRC=new T3.Raycaster(),ZV=new T3.Vector2();
-function zoomAt(px,py,f){const z0=userZoom,z1=Math.max(0.15,Math.min(1.6,z0*f));if(z1===z0)return;userZoom=z1;if(walk||px==null)return;
-  const r=gl.getBoundingClientRect();ZV.set((px-r.left)/r.width*2-1,-((py-r.top)/r.height)*2+1);ZRC.setFromCamera(ZV,camera);const o=ZRC.ray.origin,v=ZRC.ray.direction;if(v.y>-0.02)return;
-  const t=(GY-o.y)/v.y,gx=o.x+v.x*t,gz=o.z+v.z*t,k=z1/z0,tx=cam.tx+userPX,tz=cam.tz+userPZ;userPX+=(gx-tx)*(1-k);userPZ+=(gz-tz)*(1-k);
-  const L=Math.max(0,1-userZoom)*150,m=Math.hypot(userPX,userPZ);if(m>L){userPX*=L/m||0;userPZ*=L/m||0}}
+function groundPt(px,py){const r=gl.getBoundingClientRect();ZV.set((px-r.left)/r.width*2-1,-((py-r.top)/r.height)*2+1);ZRC.setFromCamera(ZV,camera);const o=ZRC.ray.origin,v=ZRC.ray.direction;if(v.y>-0.02)return null;const t=(GY-o.y)/v.y;return [o.x+v.x*t,o.z+v.z*t]}
+function panClamp(){const m=Math.hypot(userPX,userPZ),L=90;if(m>L){userPX*=L/m;userPZ*=L/m}}
+function panBy(ax,ay,bx,by){const g0=groundPt(ax,ay),g1=groundPt(bx,by);if(!g0||!g1)return;userPX+=g0[0]-g1[0];userPZ+=g0[1]-g1[1];panClamp()} // 손가락 밑 땅이 손가락을 따라오게
+function zoomAt(px,py,f){const z0=userZoom,z1=Math.max(0.15,Math.min(1.6,z0*f));if(z1===z0)return;userZoom=z1;if(walk||px==null)return;const g=groundPt(px,py);if(!g)return;
+  const k=z1/z0,tx=cam.tx+userPX,tz=cam.tz+userPZ;userPX+=(g[0]-tx)*(1-k);userPZ+=(g[1]-tz)*(1-k);panClamp()}
 
 /* ---------- 글자(이름표, 위쪽 띠): 3D 그림 위에 평면으로 ---------- */
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -1711,8 +1712,9 @@ window.kingdomRec={_dbg:()=>({walk,groundY,solids,edgeF,personAt,proj,camera,sce
   arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)}};
 if(!REC){let drag=null;
   let tap=null;
-  gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};tap={x:e.clientX,y:e.clientY,t:performance.now()};gl.setPointerCapture(e.pointerId)});
-  gl.addEventListener('pointermove',e=>{if(!drag||(window._PT&&window._PT.size>1))return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
+  gl.addEventListener('contextmenu',e=>e.preventDefault());
+  gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rot:e.button===2||e.shiftKey};tap={x:e.clientX,y:e.clientY,t:performance.now()};gl.setPointerCapture(e.pointerId)});
+  gl.addEventListener('pointermove',e=>{if(!drag||(window._PT&&window._PT.size>1))return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}if(drag.rot){userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004))}else panBy(drag.x,drag.y,e.clientX,e.clientY);drag.x=e.clientX;drag.y=e.clientY});
   gl.addEventListener('pointerup',e=>{drag=null;if(!tap||!ready||(walk&&walk.from))return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),dt=performance.now()-tap.t;tap=null;if(moved>10||dt>600)return;
     if(walk||cam.d*userZoom<70){const sp=shopAt(e.clientX,e.clientY);if(sp){showShop(sp);return}const jb=jobAt(e.clientX,e.clientY);if(jb){showJob(jb);return}const h=personAt(e.clientX,e.clientY);if(h){pick=h;showCard(h.c,h.q);return}if(pick||document.getElementById('say')._shop){hideCard();return}if(walk)return}
     const c=cityAt(e.clientX,e.clientY);if(c)enterWalk(c)});
@@ -1724,10 +1726,12 @@ if(!REC){let drag=null;
     for(const c of CITIES){const d=Math.hypot((gx-c.x)/RX,(gz-c.z)/RZ)/(c.isc||1);if(d<bd){bd=d;best=c}}return best}
   window.kingdomAt=(px,py)=>{const c=ready?cityAt(px,py):null;return c?c.id:null}; // 첫 화면이 어느 섬을 눌렀는지 물어볼 때 쓴다
   gl.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.1:0.9)},{passive:false});
-  {const PT=new Map();let pd=0;window._PT=PT; // 두 손가락으로 벌리고 오므리면 두 손가락 가운데로 확대·축소
-    gl.addEventListener('pointerdown',e=>{PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size===2){const [a,b]=[...PT.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null;tap=null}});
-    gl.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size!==2||walk)return;const [a,b]=[...PT.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>10&&d>10)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pd/d);pd=d});
-    const up=e=>{PT.delete(e.pointerId);if(PT.size<2)pd=0};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up)}
+  {const PT=new Map();let pd=0,pa=0,pm=null;window._PT=PT; // 2026-12-06 사용자: 한 손가락은 옮기기, 두 손가락은 벌리면 확대, 비틀면 돌리기
+    const two=()=>{const [a,b]=[...PT.values()];return {d:Math.hypot(a[0]-b[0],a[1]-b[1]),a:Math.atan2(b[1]-a[1],b[0]-a[0]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}};
+    gl.addEventListener('pointerdown',e=>{PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size===2){const T=two();pd=T.d;pa=T.a;pm=T.m;drag=null;tap=null}});
+    gl.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size!==2||walk)return;const T=two();
+      if(pm)panBy(pm[0],pm[1],T.m[0],T.m[1]);if(pd>10&&T.d>10)zoomAt(T.m[0],T.m[1],pd/T.d);let da=T.a-pa;da-=Math.round(da/6.2832)*6.2832;if(pd>40)userYaw+=da;pd=T.d;pa=T.a;pm=T.m});
+    const up=e=>{PT.delete(e.pointerId);if(PT.size<2){pd=0;pm=null}};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up)}
   document.getElementById('quit').addEventListener('click',quitWalk);
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z){const r=gl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,z)}else goAll()}));
