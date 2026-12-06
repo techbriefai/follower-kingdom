@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>팔로워 왕국 직업 목록 · 나라별로 어떤 직업이 몇 명인가</title>
+<meta name="description" content="팔로워 왕국 세 나라에 지금 어떤 직업이 몇 명 있는지 보여 줍니다. 국민 등록 댓글이 반영될 때마다 바뀝니다.">
+<link rel="canonical" href="https://followerkingdom.com/jobs.html">
+<meta property="og:title" content="팔로워 왕국 직업 목록">
+<meta property="og:description" content="나라별로 어떤 직업이 몇 명 있는지.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="pages.css">
+<style>
+.find{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit}
+.find::placeholder{color:var(--muted)}
+.sum{color:var(--muted);font-size:14px;margin:0 0 10px}
+.jobs{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:8px 0}
+.jobs li{margin:0;padding:5px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.jobs li b{color:var(--gold);font-weight:700;margin-left:6px;font-variant-numeric:tabular-nums}
+.jobs li.top{border-color:var(--gold)}
+.none{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="home" href="/">팔로워 왕국</a>
+    <nav><a href="/">지도</a><a href="rules.html">규칙</a><a href="log.html">왕국 기록</a><a href="jobs.html" aria-current="page">직업 목록</a><a href="map3d.html">내 국민 찾기</a></nav>
+  </div>
+
+  <h1>팔로워 왕국 직업 목록</h1>
+  <p class="lead">세 나라에 지금 어떤 직업이 몇 명 있는지 보여 줍니다. 국민 등록 댓글이 반영될 때마다 바뀝니다.</p>
+
+  <input class="find" id="find" type="search" placeholder="직업 찾기 (예: 의사)" aria-label="직업 찾기" autocomplete="off">
+
+  <div id="list"><p class="none">불러오는 중…</p></div>
+
+  <div class="card">
+    <h3>직업은 어떻게 얻나요</h3>
+    <p>팔로우한 뒤 영상에 "국민 등록 (직업)"이라고 댓글을 달면 됩니다. 정해진 목록은 없어서 원하는 직업을 적으면 되고, 넣기 어려운 직업은 비슷한 것으로 바꿔 드립니다. 왕 같은 우두머리 자리는 좋아요 1등 댓글로만 정해집니다.</p>
+  </div>
+
+  <a class="go" href="map3d.html">내 국민 찾으러 가기 ▶</a>
+
+  <footer>
+    <a href="/">지도</a><a href="rules.html">규칙</a><a href="log.html">왕국 기록</a><a href="jobs.html">직업 목록</a><a href="privacy.html">개인정보 처리방침</a>
+    <span>인스타그램·틱톡 @follower.kingdom.kr</span>
+  </footer>
+</div>
+<script>
+// 지도(map3d.html)와 같은 규칙: 우두머리 자리는 스스로 고른 직업으로 치지 않는다
+const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수령/;
+const NATIONS=[['yt','유튜브국'],['tt','틱톡국'],['ig','인스타국']];
+const list=document.getElementById('list'),find=document.getElementById('find');
+let DATA=null;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+function count(rows,chosen){
+  const m=new Map();
+  rows.forEach(r=>{const j=r&&r.job&&!LEAD.test(r.job)?String(r.job).trim():'';if(j)m.set(j,(m.get(j)||0)+1)});
+  chosen.forEach(j=>m.set(j.job,(m.get(j.job)||0)+1));
+  return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'));
+}
+function draw(){
+  if(!DATA)return;
+  const q=find.value.trim();
+  list.textContent='';
+  NATIONS.forEach(([id,name])=>{
+    const rows=DATA.cit[id]||[],chosen=DATA.jobs.filter(j=>j.to===id&&j.job);
+    const all=count(rows,chosen),people=all.reduce((s,x)=>s+x[1],0);
+    const shown=q?all.filter(x=>x[0].includes(q)):all;
+    list.appendChild(el('h2','',name));
+    list.appendChild(el('p','sum','직업 '+all.length+'가지 · 직업 있는 국민 '+people+'명 · 등록한 국민 '+rows.length+'명'));
+    if(!shown.length){list.appendChild(el('p','none',q?'"'+q+'" 직업은 아직 없습니다.':'아직 직업을 가진 국민이 없습니다.'));return}
+    const ul=el('ul','jobs');
+    shown.forEach(([job,n])=>{const li=el('li',chosen.some(j=>j.job===job)?'top':'',job);li.appendChild(el('b','',n+'명'));ul.appendChild(li)});
+    list.appendChild(ul);
+  });
+}
+Promise.all([fetch('citizens.json').then(r=>r.json()),fetch('world.json').then(r=>r.json())])
+  .then(([cit,w])=>{DATA={cit,jobs:(w.jobs||[]).filter(j=>Date.parse(j.t)<=Date.now())};draw()})
+  .catch(()=>{list.textContent='';list.appendChild(el('p','none','목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'))});
+find.addEventListener('input',draw);
+</script>
+</body>
+</html>
