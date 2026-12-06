@@ -142,10 +142,14 @@ function groundY(c,x,z){const f=edgeF(c,x,z);if(f<=IFR[3])return GY;let y=IHH[IH
 /* 뚫고 지나가면 안 되는 것들(섬 기준 원): 기념 건물, 도시 건물, 사건으로 지은 집, 가게. 걸어서 보는 나와 등록 국민이 함께 쓴다 */
 function solids(c){const k=[c.mk,c.cityB,c.bpos&&c.bpos.length,c.shopP];if(c._solK&&k.every((v,i)=>v===c._solK[i]))return c._sol;c._solK=k;const L=c._sol=[];
   (c.mk||[]).forEach(b=>{if(b.r>0)L.push({x:b.x,z:b.z,r:b.r*0.85})});(c.cityB||[]).forEach(b=>L.push({x:b.x,z:b.z,r:b.rad+0.1}));
-  (c.bpos||[]).forEach(b=>L.push({x:b.x,z:b.z,r:1.45}));(c.shopP||[]).forEach(s=>L.push({x:s.p[0],z:s.p[2],r:0.85}));return L}
+  (c.bpos||[]).forEach(b=>L.push({x:b.x,z:b.z,r:2.5,hx:1.95,hz:1.65,cs:Math.cos(b.ry||0),sn:Math.sin(b.ry||0)}));(c.shopP||[]).forEach(s=>L.push({x:s.p[0],z:s.p[2],r:0.85}));return L} // 기념 건물은 네모(3.7×3.0)라 원 대신 네모(hx,hz)로 막는다
 // 원 안에 들어간 점을 원 밖 가장 가까운 곳으로 밀어낸다(벽을 따라 미끄러지며 돌아간다). skip 원은 건너뛴다(그 안이 목적지인 일터)
-function pushOut(c,P,pad,skip){const L=solids(c);for(let n=0;n<3;n++)for(const b of L){if(skip&&skip(b))continue;const dx=P[0]-b.x,dz=P[1]-b.z,d=Math.hypot(dx,dz),m=b.r+pad;if(d<m){if(d<1e-4){P[0]=b.x+m;continue}P[0]=b.x+dx/d*m;P[1]=b.z+dz/d*m}}return P}
-function inSolid(c,x,z,pad){return solids(c).some(b=>Math.hypot(x-b.x,z-b.z)<b.r+pad)}
+function inB(b,x,z,pad){const dx=x-b.x,dz=z-b.z;if(b.hx==null)return Math.hypot(dx,dz)<b.r+pad;const lx=dx*b.cs-dz*b.sn,lz=dx*b.sn+dz*b.cs;return Math.abs(lx)<b.hx+pad&&Math.abs(lz)<b.hz+pad}
+function pushOut(c,P,pad,skip){const L=solids(c);for(let n=0;n<3;n++)for(const b of L){if(skip&&skip(b))continue;const dx=P[0]-b.x,dz=P[1]-b.z;
+    if(b.hx!=null){let lx=dx*b.cs-dz*b.sn,lz=dx*b.sn+dz*b.cs;const ex=b.hx+pad,ez=b.hz+pad;if(Math.abs(lx)>=ex||Math.abs(lz)>=ez)continue;
+      if(Math.abs(lx)+Math.abs(lz)<1e-4)lx=ex;else{const t=Math.min(Math.abs(lx)>1e-4?ex/Math.abs(lx):1e9,Math.abs(lz)>1e-4?ez/Math.abs(lz):1e9);lx*=t;lz*=t}P[0]=b.x+lx*b.cs+lz*b.sn;P[1]=b.z-lx*b.sn+lz*b.cs;continue}
+    const d=Math.hypot(dx,dz),m=b.r+pad;if(d<m){if(d<1e-4){P[0]=b.x+m;continue}P[0]=b.x+dx/d*m;P[1]=b.z+dz/d*m}}return P}
+function inSolid(c,x,z,pad){return solids(c).some(b=>inB(b,x,z,pad))}
 function islandGeo(c){const FR=IFR,HH=IHH,SEG=56,pos=[],col=[];
   const rg=rnd(c.k*977+5),col3=new T3.Color();
   const P=(i,j)=>{const e=edge(c,j/SEG*Math.PI*2,FR[i]);return [e[0],HH[i],e[1]]};
@@ -329,7 +333,7 @@ function buildModels(c){const T=Date.now(),list=c.builds.filter(e=>e.t<=T);if(li
   while(c.bgroup.children.length)c.bgroup.remove(c.bgroup.children[0]);c.bpos=[];
   list.forEach((e,j)=>{const a=-2.2+j*0.75,r=Math.min(15,Math.max(8,c.Rc+5.2)),x=Math.cos(a)*r,z=Math.sin(a)*r,h=new T3.Group();h.position.set(x,GY,z);h.rotation.y=-a+Math.PI/2;h.scale.setScalar(1.6);
     const w=new T3.Mesh(new T3.BoxGeometry(2.3,1.6,1.9).translate(0,0.8,0),std(0xb07a47)),rf=new T3.Mesh(new T3.ConeGeometry(2.0,1.3,4).rotateY(Math.PI/4).translate(0,2.25,0),std(0x7a4a22));
-    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)});c.bgroup.add(h);c.bpos.push({x,z,name:e.name})});
+    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)});c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y})});
   c.Rc=0;layout(c,c.fig)}
 
 /* ---------- 일지의 흔적: 나라 일지에 "알아냈습니다 / 일어났습니다"라고 적힌 일은 마을에 실제로 보여야 한다(사용자) ----------
@@ -994,7 +998,18 @@ function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.h
   a.g.visible=false;c.cg.add(a.g);c.gone[q.slot]=1;q.r=rnd(hashStr(q.id)^0x9e3779b9);q.s=null}
 function freePt(c,r,shore){let p;for(let t=0;t<8;t++){const th=r()*6.2832,e1=edge(c,th,1),re=Math.hypot(e1[0],e1[1]),Rd=(c.dirt.visible?c.dirt.scale.x:2)+1.1,hi=0.86,lo=Math.min(hi-0.04,Rd/re);p=edge(c,th,shore?0.905:lo+(hi-lo)*r());if(!inSolid(c,p[0],p[1],0.3))break}return p} // 건물 안은 고르지 않는다
 function citPos(c,q){const o=q.slot*16;return q.a&&q.a.g.visible?[q.a.g.position.x,q.a.g.position.z]:[c.arrM[o+12]||c.sx[q.slot],c.arrM[o+14]||c.sz[q.slot]]}
+// 걷는 길: 섬 가운데를 기준으로 각도와 거리를 따로 이어 광장을 가로지르지 않는다
+function wPt(A,B,f){const t0=Math.atan2(A[1],A[0]),r0=Math.hypot(A[0],A[1]),r1=Math.hypot(B[0],B[1]);let dt=Math.atan2(B[1],B[0])-t0;dt-=Math.round(dt/6.2832)*6.2832;const th=t0+dt*f,r=r0+(r1-r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]}
+function wSeg(A,B,a){const t0=Math.atan2(A[1],A[0]),r0=Math.hypot(A[0],A[1]),r1=Math.hypot(B[0],B[1]);let dt=Math.atan2(B[1],B[0])-t0;dt-=Math.round(dt/6.2832)*6.2832;
+  const len=Math.hypot(r1-r0,(r0+r1)/2*dt);return {act:'walk',from:A,to:B,t0,dt,r0,r1,len,start:now,end:now+Math.max(0.6,len/(1.25*a.sc))}}
+// 네모난 건물(기념 건물)을 길이 가로지르면 모서리를 돌아서 가는 길목을 돌려준다. 2026-12-06 사용자: "틱톡국의 첫나무집을 사람들이 그냥 통과해서 다녀"
+function detour(c,A,B){const hit=(b,P,Q,pad)=>{for(let i=1;i<16;i++){const p=wPt(P,Q,i/16);if(inB(b,p[0],p[1],pad))return true}return false};
+  for(const b of solids(c)){if(b.hx==null||!hit(b,A,B,0.2))continue;const ex=b.hx+0.55,ez=b.hz+0.55,K=[[ex,ez],[-ex,ez],[-ex,-ez],[ex,-ez]].map(l=>[b.x+l[0]*b.cs+l[1]*b.sn,b.z-l[0]*b.sn+l[1]*b.cs]);
+    const D=(P,Q)=>Math.hypot(P[0]-Q[0],P[1]-Q[1]),R=[];for(let i=0;i<4;i++){R.push([K[i]]);R.push([K[i],K[(i+1)%4]]);R.push([K[i],K[(i+3)%4]])}
+    let best=null,bl=1e9;for(const w of R){const P=[A].concat(w,[B]);let ok=true,l=0;for(let i=0;i+1<P.length;i++){if(hit(b,P[i],P[i+1],0.1)){ok=false;break}l+=D(P[i],P[i+1])}if(ok&&l<bl){bl=l;best=w}}
+    return best||[]}return []}
 function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
+  if(S&&S.act==='walk'&&S.via&&S.via.length){const v=S.via;q.s=Object.assign(wSeg(here,v[0],a),{via:v.slice(1),next:S.next,face:S.face,y0:S.y0,y1:v.length>1?S.y0:S.fy,fy:S.fy});return} // 건물 모서리를 돌아 다음 길목으로
   if(S&&S.act==='walk'&&S.next){q.s={act:S.next,from:here,to:here,start:now,end:now+4+r()*6,face:S.face,y1:S.y1};return}
   let to=null,next=null,fc=r()*6.2832,y1=0;const k=r();
   const sp=spotFor(c,jobOf(c,q)); // 직업을 가진 사람은 대부분의 시간을 자기 일터에서 보낸다
@@ -1005,10 +1020,10 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   else if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
   else if(k<0.4){to=freePt(c,r,true);next='fish';fc=Math.atan2(to[0],to[1])}
   else if(k<0.54&&c.era>=2)next='farm';else if(k<0.66)next='wave';else if(k<0.76)next='dance';else if(k<0.86)next='rest';
-  if(!to){const n=Math.min(c.vis|0,CAP);if(n>8&&r()<0.6){const i=Math.floor(r()*n);to=[c.sx[i],c.sz[i]]}else to=freePt(c,r)} // 열에 여섯은 광장 안쪽(군중이 서는 자리)으로 간다
+  if(!to){const n=Math.min(c.vis|0,CAP);if(n>8&&r()<0.6){const i=Math.floor(r()*n);to=[c.sx[i],c.sz[i]];if(inSolid(c,to[0],to[1],0.3))to=freePt(c,r)}else to=freePt(c,r)} // 열에 여섯은 광장 안쪽(군중이 서는 자리)으로 간다
   // 광장(군중·집)을 가로지르지 않게 섬 둘레를 따라 돌아서 간다: 각도와 중심 거리를 따로 잇는다
-  const t0=Math.atan2(here[1],here[0]),r0=Math.hypot(here[0],here[1]),r1=Math.hypot(to[0],to[1]);let dt=Math.atan2(to[1],to[0])-t0;dt-=Math.round(dt/6.2832)*6.2832;
-  const len=Math.hypot(r1-r0,(r0+r1)/2*dt);q.s={act:'walk',from:here,to,t0,dt,r0,r1,len,start:now,end:now+Math.max(0.6,len/(1.25*a.sc)),next,face:fc,y0:S?S.y1||0:0,y1}}
+  const way=detour(c,here,to),y0=S?S.y1||0:0;
+  q.s=Object.assign(wSeg(here,way.length?way[0]:to,a),{via:way.length?way.slice(1).concat([to]):null,next,face:fc,y0,y1:way.length?y0:y1,fy:y1})}
 function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(walk&&walk.q===q){const w=walk;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,w.x,w.z,w.face,{walk:w.mv?w.wph:0,y:w.mv?Math.abs(Math.sin(w.wph))*0.05*a.sc:0});a.g.position.y+=(w.gy==null?groundY(c,w.x,w.z):w.gy)-GY;citFx(c,q,'');return} // 내가 움직이는 국민
   if(!q.s||now>=q.s.end)citNext(c,q);
   const S=q.s,u=now-S.start,x=S.to[0],z=S.to[1],act=S.act;const PF=PERF[act];a.rod.visible=act==='fish';a.tool.visible=act==='chop'||act==='farm'||!!(PF&&PF.p==='tool');for(const k in a.props)a.props[k].visible=!!(PF&&PF.p===k);
@@ -1023,7 +1038,7 @@ function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>
   else if(act==='dance')aPose(a,x,z,S.face+u*3.2,{y:Math.abs(Math.sin(u*6))*0.16*a.sc,rx:-2.7,lx:-2.7,rz:0.35,lz:-0.35});
   else aPose(a,x,z,S.face,{kneel:true,y:-0.2*a.sc});
   const G=a.g.position,P=[G.x+(q.ox||0),G.z+(q.oz||0)];
-  if(act==='walk'){const T=S.to;pushOut(c,P,0.25*a.sc,b=>Math.hypot(T[0]-b.x,T[1]-b.z)<b.r+0.3)} // 걷는 동안 건물을 뚫지 않고 옆으로 비켜 간다(일터가 건물 안이면 그 건물만 빼고)
+  if(act==='walk'){const T=S.to;pushOut(c,P,0.25*a.sc,b=>inB(b,T[0],T[1],0.3))}else pushOut(c,P,0.2*a.sc,b=>b.hx==null) // 서 있을 때도 기념 건물 벽 안으로 밀려 들어가지 않는다 // 걷는 동안 건물을 뚫지 않고 옆으로 비켜 간다(일터가 건물 안이면 그 건물만 빼고)
   {const f=edgeF(c,P[0],P[1]);if(f>0.93){P[0]*=0.93/f;P[1]*=0.93/f}} // 물속으로 걸어 들어가지 않는다
   G.x=P[0];G.z=P[1];G.y+=groundY(c,P[0],P[1])-GY;citFx(c,q,act)})}
 /* 사람끼리 겹치지 않게: 몸이 닿을 만큼 가까운 두 사람을 서로 반대쪽으로 밀어낸다. 밀린 거리는 천천히 제자리로 돌아온다.
