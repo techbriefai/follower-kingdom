@@ -916,13 +916,13 @@ function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
 function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals)VISITS=d.totals}).catch(()=>{})}
 /* 실시간 접속자(2026-12-06 사용자: "실시간 접속자 적용해줘", 참고 thevisl.com/xmas 의 "지금 75명이 함께 있어요").
-   30초마다 functions/api/online.js 에 "아직 있어요"를 보내고, 최근 75초 안에 신호를 보낸 창 수를 왼쪽 아래에 띄운다. 나 말고 1명 이상 있을 때(2명부터)만 보인다.
+   30초마다 functions/api/online.js 에 "아직 있어요"를 보내고, 최근 75초 안에 신호를 보낸 창 수를 왼쪽 아래에 띄운다. 나 혼자여도 보인다(2026-12-06 사용자: "3d 지도에도 지금 몇명있는지 보고싶은데", 1명이면 "(나)").
    창을 가리거나 10분 동안 손대지 않으면 신호를 멈춘다(무료 한도). 첫 화면에 끼워진 지도(?embed)와 영상 녹화(REC)는 보내지 않는다(첫 화면은 index.html 이 따로 보낸다) */
 const liveNation=()=>{const n=walk?walk.c.id:shotName==='cit'&&pick?pick.c.id:shotName;return ['yt','tt','ig'].includes(n)?n:''};let liveT=0,liveTouch=Date.now(),liveBusy=0;
 const LIVE_SID=(()=>{try{let s=sessionStorage.getItem('fk_sid');if(!s){s=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('fk_sid',s)}return s}catch(e){return Math.random().toString(36).slice(2,14)+Date.now().toString(36)}})();
-function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)return;if(d.n<2){el.style.display='none';return}
+function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)return;if(d.n<1){el.style.display='none';return}
   const nm={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},N=liveNation(),here=N&&d.by[N]>1?' · '+nm[N]+'에 '+d.by[N]+'명':'';
-  el.innerHTML='<i></i>지금 <b>'+d.n+'명</b>이 왕국에 있어요'+here;el.style.display='flex'}
+  el.innerHTML=d.n===1?'<i></i>지금 <b>1명</b>(나)이 왕국에 있어요':'<i></i>지금 <b>'+d.n+'명</b>이 왕국에 있어요'+here;el.style.display='flex'}
 function livePing(){if(REC||EMB||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
   fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation()})}).then(r=>r.ok?r.json():null).then(liveShow).catch(()=>{}).finally(()=>{liveBusy=0})}
 if(!REC&&!EMB){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
