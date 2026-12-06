@@ -31,6 +31,11 @@ h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spa
 @keyframes livep{0%{box-shadow:0 0 0 0 rgba(61,220,132,.7)}70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
 .nation .tot{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700}
 .demo{background:var(--gold);color:#1b1500;border-radius:8px;padding:6px 10px;font-weight:700}
+/* 주간 사건 수비대(2026-12-07): 지도 위 붉은 띠. 누르면 3D 지도로 간다 */
+.guard{display:block;background:#3a0e14;border:1px solid #8a2f3a;color:#fff;border-radius:12px;padding:10px 14px;text-decoration:none}.guard[hidden]{display:none}.rec .guard{display:none!important}
+.guard strong{display:block;font-family:var(--display);font-weight:400;font-size:19px;color:var(--gold)}.guard b{color:var(--gold);font-variant-numeric:tabular-nums}
+.guard .bar{display:block;height:8px;margin:7px 0 5px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}.guard .bar i{display:block;height:100%;background:var(--gold);border-radius:4px}
+.guard small{display:block;color:#e9c8cc;font-size:13px}.guard .go{display:inline-block;margin-top:7px;background:var(--gold);color:#1b1500;font-weight:700;border-radius:9px;padding:6px 12px}
 .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a3a5c}
 canvas{display:block;width:100%;height:auto;touch-action:pan-y}
 /* 첫 화면 지도는 3D 지도를 그대로 끼워 넣는다. 누르면 그 나라의 3D 지도로 간다 */
@@ -125,6 +130,7 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
     </div>
   </header>
   <nav class="topnav" aria-label="메뉴"><a href="rules.html">규칙 보기</a><a href="log.html">왕국 기록</a><a href="map3d.html">내 국민 찾기 ▶</a></nav>
+  <a class="guard" id="guard" href="map3d.html" hidden></a>
   <div class="demo" id="demo" hidden>시연용 숫자입니다. 실제 나라는 주소 끝의 #demo 를 지우면 보입니다.</div>
 
   <div class="stage" id="stage">
@@ -249,7 +255,7 @@ function renderShop(evs){const box=document.getElementById('goods');if(!box)retu
     em.textContent=(c?c.name+' · ':'')+e.label;b.textContent=e.S[2];cap.append(em,b);f.append(cap);
     if(e.S[4]){const fr=document.createElement('iframe');fr.src='https://coupa.ng/'+e.S[4];fr.width=120;fr.height=240;fr.setAttribute('frameborder','0');fr.setAttribute('scrolling','no');fr.referrerPolicy='unsafe-url';fr.loading='lazy';fr.title='쿠팡 상품: '+e.S[2];f.append(fr)} // 사용자가 보낸 쿠팡 위젯(사진 상자)
     else{ic.className='gi';ic.textContent=e.S[0];a.className='gbtn';a.href=e.S[3];a.target='_blank';a.rel='noopener sponsored nofollow';a.textContent=e.S[2];f.append(ic,a)}box.append(f)})}
-function setWorld(w){renderShop(w.events);
+function setWorld(w){renderShop(w.events);setGuard(w.guard);
   EVENTS=(w.events||[]).map(e=>({t:Date.parse(e.t),to:e.to||'all',type:e.type||'news',text:e.text||'',name:e.name||'기념 건물',
     boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
   HIST=(w.history||[]).map(h=>({t:Date.parse(h.t),yt:+h.yt||0,tt:+h.tt||0,ig:+h.ig||0})).filter(h=>isFinite(h.t)).sort((a,b)=>a.t-b.t);
@@ -297,7 +303,24 @@ const travellers=[],puffs=[];let now=0;
 /* 매일 방문 기여(2026-12-05): 하루 한 번 나라에 들어오면 그 나라 발전도 +VISIT_DEV. 국민 1명이 1시간 일한 만큼이라 아주 작다.
    서버(functions/api/visit.js)가 없거나 꺼져 있으면 0 으로 두고 그대로 돈다. 영상 녹화(REC)에는 넣지 않는다 */
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
-function loadVisits(){fetch('/api/visit',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals)VISITS=d.totals}).catch(()=>{})}
+function loadVisits(){fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow()}}).catch(()=>{})}
+/* 주간 사건 "수비대"(2026-12-07 사용자: "이번주에는 어떤 조건을 달성하지 못하면 외국이 쳐들어오는걸로"). map3d.html 과 같은 계산:
+   수비대 수 = world.json guard.start 뒤로 들어온 방문 기여 = 지금 합계 - guard.base - 마감 뒤에 들어온 것(서버 late). 시작 전과 영상 녹화·#demo·#sim 에서는 안 보인다 */
+let GUARD=null,LATE={yt:0,tt:0,ig:0},gdTxt='';const GQ=new URLSearchParams(location.search).get('guard'); // ?guard=437 을 붙이면 그 숫자로 미리 본다
+const hourKey=t=>new Date(t+KST).toISOString().slice(0,13),WDK=['일','월','화','수','목','금','토'];
+function whenK(t){const d=new Date(t+KST),h=d.getUTCHours();return WDK[d.getUTCDay()]+'요일 '+(h===0?'0시':h<6?'새벽 '+h+'시':h<12?'아침 '+h+'시':h===12?'낮 12시':h<18?'오후 '+(h-12)+'시':'밤 '+(h-12)+'시')}
+function leftK(ms){const m=Math.ceil(ms/60000);return m>=2880?Math.floor(m/1440)+'일 남음':m>=120?Math.floor(m/60)+'시간 남음':Math.max(1,m)+'분 남음'}
+function setGuard(g){const G0=GUARD,e=g?Date.parse(g.end):NaN;GUARD=g&&isFinite(e)?{foe:g.foe||'바다 건너 제국',start:Date.parse(g.start)||0,end:e,raid:Date.parse(g.raid)||e+86400000,goal:Math.max(1,+g.goal||1000),ships:Math.max(1,+g.ships||10),base:g.base||{}}:null;
+  if(GUARD&&(!G0||G0.end!==GUARD.end))loadVisits();guardShow()}
+function guardShow(){const el=document.getElementById('guard'),g=GUARD,T=Date.now();if(!el)return;
+  const pv=GQ!=null?Math.max(0,+GQ||0):-1;if(!g||(pv<0&&T<g.start)||document.documentElement.classList.contains('rec')||/#(rec|demo|sim)/.test(location.hash)){if(gdTxt){gdTxt='';el.hidden=true}return}
+  const N=x=>x.toLocaleString('ko-KR'),nm={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},by={};let n=0;['yt','tt','ig'].forEach((k,i)=>{n+=by[k]=pv>=0?Math.round(pv*[0.16,0.14,0.7][i]):Math.max(0,(VISITS[k]||0)-(g.base[k]||0)-(LATE[k]||0))});
+  const over=pv<0&&T>=g.end,rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일',
+    t='<strong>⚔️ '+g.foe+'이 오고 있어요</strong>'+(over?'마감됐어요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 수비대를 모으면 막아 내요.')+
+    '<span class="bar"><i style="width:'+Math.min(100,n/g.goal*100).toFixed(1)+'%"></i></span>🛡️ 수비대 <b>'+N(n)+'</b> / '+N(g.goal)+'명'+(over?' · 마감':' · '+leftK(g.end-T))+
+    '<small>'+['yt','tt','ig'].map(k=>nm[k]+' '+N(by[k])+'명').join(' · ')+'</small>'+(over?'':'<span class="go">나라에 들어가 수비병 되기 ▶</span>');
+  if(t!==gdTxt){gdTxt=t;el.innerHTML=t;el.hidden=false}}
+setInterval(()=>{guardShow();if(GUARD&&!document.hidden&&Date.now()>=GUARD.start&&Date.now()-(loadVisits.t||0)>120000){loadVisits.t=Date.now();loadVisits()}},20000);
 loadVisits();
 /* 실시간 접속자(2026-12-06, functions/api/online.js): map3d.html 과 같은 방식. 30초마다 "아직 있어요", 나 혼자여도 머리글에 보인다.
    영상 녹화(.rec)와 #demo 에서는 보내지 않는다. 끼워진 지도(map3d?embed)는 따로 안 보내므로 한 사람은 한 번만 센다 */
@@ -408,7 +431,7 @@ function renderDiary(){const c=CITIES[viewCity],today=Math.max(0,dayOf(Date.now(
     :'<li><span>'+(popAt(c,Math.min(Date.now(),DAY0+(n+1)*DAY-1))>0?'아직 조용한 하루입니다':'이날은 아직 국민이 없었습니다')+'</span></li>';
 }
 const stage=document.getElementById('stage');
-if(USE3D){document.documentElement.classList.add('use3d');const f=document.createElement('iframe');f.src='map3d.html?embed=1';f.title='세 나라의 섬 지도';f.setAttribute('tabindex','-1');
+if(USE3D){document.documentElement.classList.add('use3d');const f=document.createElement('iframe');f.src='map3d.html?embed=1'+(GQ!=null?'&guard='+encodeURIComponent(GQ):'');f.title='세 나라의 섬 지도';f.setAttribute('tabindex','-1');
   const hit=document.createElement('div');hit.className='hit';hit.setAttribute('role','link');hit.setAttribute('aria-label','3D 지도 열기');
   hit.addEventListener('click',e=>{let id=null;try{const r=hit.getBoundingClientRect();id=f.contentWindow.kingdomAt(e.clientX-r.left,e.clientY-r.top)}catch(x){}location.href='map3d.html'+(id?'?go='+id:'')});
   stage.insertBefore(hit,stage.firstChild);stage.insertBefore(f,hit);

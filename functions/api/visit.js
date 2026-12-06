@@ -4,6 +4,9 @@
 const NATIONS = ['yt', 'tt', 'ig'];
 const KST = 9 * 3600 * 1000;
 const dayOf = (t) => new Date(t + KST).toISOString().slice(0, 10);
+// 시간별 방문 수(2026-12-07 주간 사건 "수비대"): 마감 시각 뒤에 들어온 방문을 빼려고 한국 시간 '2026-12-11T21' 같은 시간 칸마다 센다.
+const hourOf = (t) => new Date(t + KST).toISOString().slice(0, 13);
+const HOUR_SQL = 'CREATE TABLE IF NOT EXISTS visit_hour (h TEXT NOT NULL, nation TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (h, nation))';
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 async function setup(db) {
@@ -18,6 +21,23 @@ async function totals(db) {
   for (const r of results || []) if (NATIONS.includes(r.nation)) o[r.nation] = r.n;
   return o;
 }
+// 표가 아직 없으면 만들고 한 번 더 한다. 여기서 실패해도 방문 기여 자체는 그대로 저장된다.
+async function bumpHour(db, h, nation) {
+  const q = () => db.prepare('INSERT INTO visit_hour (h, nation, n) VALUES (?, ?, 1) ON CONFLICT(h, nation) DO UPDATE SET n = n + 1').bind(h, nation).run();
+  try { await q(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message))) return;
+    try { await db.prepare(HOUR_SQL).run(); await q(); } catch (e2) {}
+  }
+}
+// since(한국 시간 'YYYY-MM-DDTHH') 부터 들어온 방문 수. 표가 없으면 0.
+async function lateFrom(db, since) {
+  const o = { yt: 0, tt: 0, ig: 0 };
+  try {
+    const { results } = await db.prepare('SELECT nation, SUM(n) AS k FROM visit_hour WHERE h >= ? GROUP BY nation').bind(since).all();
+    for (const r of results || []) if (NATIONS.includes(r.nation)) o[r.nation] = r.k || 0;
+  } catch (e) {}
+  return o;
+}
 async function withTables(db, fn) {
   try { return await fn(); } catch (e) {
     if (!/no such table/i.test(String(e && e.message))) throw e;
@@ -29,9 +49,12 @@ async function hashOf(s) {
   return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ ok: false, totals: { yt: 0, tt: 0, ig: 0 } });
-  return json({ ok: true, totals: await withTables(env.DB, () => totals(env.DB)) });
+  const out = { ok: true, totals: await withTables(env.DB, () => totals(env.DB)) };
+  const since = new URL(request.url).searchParams.get('since') || '';
+  if (/^\d{4}-\d\d-\d\dT\d\d$/.test(since)) out.late = await lateFrom(env.DB, since);
+  return json(out);
 }
 
 export async function onRequestPost({ request, env }) {
@@ -52,8 +75,12 @@ export async function onRequestPost({ request, env }) {
         db.prepare('INSERT INTO visit_total (nation, n) VALUES (?, 1) ON CONFLICT(nation) DO UPDATE SET n = n + 1').bind(nation),
         db.prepare('DELETE FROM visit_day WHERE day < ?').bind(old),
       ]);
+      await bumpHour(db, hourOf(now), nation);
     }
     const prev = added ? null : await db.prepare('SELECT nation FROM visit_day WHERE day = ? AND who = ?').bind(day, who).first();
-    return json({ ok: true, added, nation: added ? nation : prev && prev.nation, totals: await totals(db) });
+    const out = { ok: true, added, nation: added ? nation : prev && prev.nation, totals: await totals(db) };
+    const since = String(body.since || '');
+    if (/^\d{4}-\d\d-\d\dT\d\d$/.test(since)) out.late = await lateFrom(db, since);
+    return json(out);
   });
 }
