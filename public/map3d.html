@@ -453,7 +453,12 @@ const SHOP=[ // at: 붙일 자리 이름(앞에 있는 것 먼저). {n} 은 나�
   {at:['달력'],gd:['calendar','calendar'],icon:'📅',title:'달력 가게',story:'{n}이 달력을 만들었어요',btn:'📅 2027 탁상 달력',url:'https://link.coupang.com/a/jeut1iGGyq'},
   {at:['시장과 화폐'],gd:['coins','boardgame'],icon:'💰',title:'시장',story:'{n} 시장에서 땅 사고팔기',btn:'💰 땅따먹기 보드게임',url:'https://link.coupang.com/a/jeuvMtrogS'},
   {at:['법전'],gd:['books','openbook'],icon:'📚',title:'왕국 서점',story:'{n}이 법을 만들었어요',btn:'📚 세계사 탐험 만화',url:'https://link.coupang.com/a/jeuz6fXWAS'},
-  {at:['전쟁 깃발','무기 걸이'],gd:['swords','shield'],icon:'⚔️',title:'무기 가게',story:'{n} 군대의 칼과 방패',btn:'⚔️ 블록 칼과 방패 만들기',url:'https://link.coupang.com/a/jeuDNWwi2C'}];
+  {at:['전쟁 깃발','무기 걸이'],gd:['swords','shield'],icon:'⚔️',title:'무기 가게',story:'{n} 군대의 칼과 방패',btn:'⚔️ 블록 칼과 방패 만들기',url:'https://link.coupang.com/a/jeuDNWwi2C'},
+  /* 2026-12-06 사용자가 준 링크 4개: 4일차까지 새로 생긴 자리 */
+  {at:['수학'],gd:['abacus','numblocks'],icon:'🧮',title:'셈 공부방',story:'{n}이 셈을 배우기 시작했어요',btn:'🧮 주판·수학 보드게임',url:'https://link.coupang.com/a/jfFdMBqPFQ'},
+  {at:['투석기'],gd:['minicata','rockbasket'],icon:'🪨',title:'공성 무기 공방',story:'{n}이 투석기를 만들었어요',btn:'🪨 나무 투석기 만들기',url:'https://link.coupang.com/a/jfFOLIwQLs'},
+  {at:['돌아온 기습대'],gd:['tent','spearrack'],icon:'⛺',title:'병사 쉼터',story:'{n} 기습대가 돌아와 쉬는 곳',btn:'⛺ 캠핑 의자·텐트',url:'https://link.coupang.com/a/jfFQDF3ZBs'},
+  {at:['동맹 제안 깃발'],gd:['flags','scrolls'],icon:'🚩',title:'깃발 가게',story:'{n}이 동맹을 제안하고 답신을 기다려요',btn:'🚩 만국기·깃발 만들기',url:'https://link.coupang.com/a/jfFR5smp9E'}];
 /* 좌판 물건(2026-12-05 사용자: "가게에 맞게끔 상품을 바꿔줄래"). SHOP 의 gd: [왼쪽 상자, 오른쪽 상자]. (M, 상자 가운데 x, 상자 윗면 y, z) */
 const GHP=Math.PI/2;
 const GOODS={
@@ -499,7 +504,18 @@ const GOODS={
   boardgame:(M,x,y,z)=>{M(new T3.BoxGeometry(0.32,0.04,0.24).translate(x,y+0.02,z),0x2a9d8f);for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j)%2)M(new T3.BoxGeometry(0.07,0.004,0.07).translate(x-0.105+i*0.07,y+0.042,z-0.07+j*0.07),0xa8e6cf);
     [[-0.08,0.03,0xe63946],[0.07,-0.04,0x3a6ea5],[0.1,0.06,0xffb703]].forEach(([a,c,col])=>{M(new T3.ConeGeometry(0.025,0.06,8).translate(x+a,y+0.07,z+c),col);M(new T3.SphereGeometry(0.018,8,6).translate(x+a,y+0.105,z+c),col)})},
   swords:(M,x,y,z)=>[[-0.35,-0.03,0],[0.35,0.04,0.02]].forEach(([r,c,h])=>{const T=g=>g.rotateY(r).translate(x,y+0.015+h,z+c);M(T(new T3.BoxGeometry(0.26,0.012,0.04).translate(-0.04,0,0)),0xd0d6dc);M(T(new T3.ConeGeometry(0.02,0.04,4).rotateZ(GHP).translate(-0.19,0,0)),0xd0d6dc);
-    M(T(new T3.BoxGeometry(0.02,0.022,0.12).translate(0.1,0,0)),0xf2c14e);M(T(new T3.BoxGeometry(0.06,0.02,0.025).translate(0.14,0,0)),0x5f3d22);M(T(new T3.SphereGeometry(0.018,8,6).translate(0.18,0,0)),0xf2c14e)})};
+    M(T(new T3.BoxGeometry(0.02,0.022,0.12).translate(0.1,0,0)),0xf2c14e);M(T(new T3.BoxGeometry(0.06,0.02,0.025).translate(0.14,0,0)),0x5f3d22);M(T(new T3.SphereGeometry(0.018,8,6).translate(0.18,0,0)),0xf2c14e)}),
+  abacus:(M,x,y,z)=>{[-0.15,0.15].forEach(a=>M(new T3.BoxGeometry(0.025,0.2,0.04).translate(x+a,y+0.1,z),0x8b5a2b));[0.015,0.185].forEach(b=>M(new T3.BoxGeometry(0.325,0.025,0.04).translate(x,y+b,z),0x8b5a2b));
+    [0.06,0.1,0.14].forEach((b,r)=>{M(new T3.CylinderGeometry(0.004,0.004,0.28,4).rotateZ(GHP).translate(x,y+b,z),0x5f3d22);for(let k=0;k<5;k++)M(new T3.SphereGeometry(0.017,8,6).scale(1,0.8,1).translate(x-0.1+k*0.035+(r%2)*0.04,y+b,z),[0xe63946,0xffb703,0x2a9d8f][r])})},
+  numblocks:(M,x,y,z)=>[[-0.08,0,0,0xe63946],[0.05,0,0.02,0x3a6ea5],[-0.02,0.075,0.01,0xffb703],[0.1,0,-0.06,0x52b74f]].forEach(([a,b,c,col])=>{M(new T3.BoxGeometry(0.075,0.075,0.075).rotateY(a*3).translate(x+a,y+0.0375+b,z+c),col);M(new T3.BoxGeometry(0.03,0.006,0.03).rotateY(a*3).translate(x+a,y+0.078+b,z+c),0xffffff)}),
+  minicata:(M,x,y,z)=>{[-0.06,0.06].forEach(c=>{M(new T3.BoxGeometry(0.26,0.025,0.025).translate(x,y+0.03,z+c),0x8b5a2b);M(new T3.BoxGeometry(0.025,0.13,0.025).translate(x+0.02,y+0.09,z+c),0x8b5a2b);[-0.1,0.1].forEach(a=>M(new T3.CylinderGeometry(0.03,0.03,0.015,10).rotateX(GHP).translate(x+a,y+0.03,z+c*1.25),0x5f3d22))});
+    M(new T3.BoxGeometry(0.025,0.025,0.15).translate(x+0.02,y+0.15,z),0x7a4a26);M(new T3.BoxGeometry(0.24,0.02,0.02).rotateZ(-0.6).translate(x-0.02,y+0.19,z),0xb07a45);M(new T3.CylinderGeometry(0.035,0.025,0.025,8).translate(x-0.11,y+0.265,z),0x5f3d22);M(new T3.SphereGeometry(0.025,8,6).translate(x-0.11,y+0.29,z),0x8d8579)},
+  rockbasket:(M,x,y,z)=>{M(new T3.CylinderGeometry(0.12,0.09,0.1,12).translate(x,y+0.05,z),0xc49a5a);M(new T3.TorusGeometry(0.12,0.01,6,14).rotateX(GHP).translate(x,y+0.1,z),0x9a6a3c);
+    [[-0.05,0.03],[0.04,-0.03],[0.05,0.05],[-0.03,-0.05],[0,0]].forEach(([a,c],i)=>M(new T3.DodecahedronGeometry(0.045+(i%2)*0.01).translate(x+a,y+0.11+(i==4?0.03:0),z+c),i%2?0x9a948a:0x7d776e))},
+  tent:(M,x,y,z)=>{M(new T3.ConeGeometry(0.17,0.24,4).rotateY(Math.PI/4).translate(x,y+0.12,z),0x6b8f5e);M(new T3.BoxGeometry(0.07,0.11,0.01).translate(x,y+0.055,z+0.12),0x3d5a33);M(new T3.CylinderGeometry(0.006,0.006,0.08,4).translate(x,y+0.27,z),0x5f3d22);M(new T3.BoxGeometry(0.06,0.035,0.004).translate(x+0.03,y+0.29,z),0xe63946)},
+  spearrack:(M,x,y,z)=>{[-0.13,0.13].forEach(a=>M(new T3.BoxGeometry(0.025,0.16,0.025).translate(x+a,y+0.08,z-0.03),0x8b5a2b));M(new T3.BoxGeometry(0.3,0.02,0.025).translate(x,y+0.15,z-0.03),0x8b5a2b);
+    [-0.07,0,0.07].forEach(a=>{M(new T3.CylinderGeometry(0.007,0.007,0.3,5).rotateX(-0.15).translate(x+a,y+0.15,z),0xb07a45);M(new T3.ConeGeometry(0.018,0.05,4).rotateX(-0.15).translate(x+a,y+0.32,z-0.025),0xd0d6dc)})},
+  flags:(M,x,y,z)=>[[-0.09,0xe5484d],[0,0xffffff],[0.09,0x10b8a6]].forEach(([a,col],i)=>{M(new T3.CylinderGeometry(0.006,0.006,0.28,5).translate(x+a,y+0.14,z-0.02+i*0.02),0x5f3d22);M(new T3.SphereGeometry(0.012,6,5).translate(x+a,y+0.285,z-0.02+i*0.02),0xffc93c);M(new T3.BoxGeometry(0.08,0.055,0.006).translate(x+a+0.043,y+0.24,z-0.02+i*0.02),col)})};
 /* 물건 조각을 색칠한 한 덩어리로 합친다(가게마다 그리기 한 번) */
 function mergeGoods(list,keep){let n=0;const L=list.map(([g0,col])=>{const g=g0.index?g0.toNonIndexed():g0;if(g!==g0&&!keep)g0.dispose();n+=g.attributes.position.count;return [g,col,g!==g0||!keep]});
   const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),cl=new T3.Color();let o=0;
