@@ -649,6 +649,24 @@ const MARK={
     m.Cy(0xb9b2a3,0,0,0,1.15,0.2);[-0.6,0.6].forEach(x=>{m.Cy(0x5b3a1e,x,0.2,-0.3,0.07,2.5);m.Sp(0xffc93c,x,2.74,-0.3,0.13)});
     m.B(0xe5484d,-1.12,1.95,-0.3,0.95,0.62,0.05);m.B(0xffffff,-1.12,2.14,-0.26,0.3,0.22,0.03);m.B(0x10b8a6,1.12,1.95,-0.3,0.95,0.62,0.05);m.B(0xffffff,1.12,2.14,-0.26,0.3,0.22,0.03);
     const a=m.act(0,0.8,[0,3]);m.up(t=>{aPose(a,a.p[0],a.p[1],a.ry,{rx:-2.6+0.3*Math.sin(t*4)})})}},
+  mine:{say:'광석을 캐는 중',r:2.0,h:2.6,f(m){ // 2026-12-07 유튜브 4일차 1등 댓글: 광산 개발
+    m.Co(0x7d7a74,0,0,-0.7,3.2,2.3);m.Co(0x6f6c66,-1.1,0,-0.4,1.7,1.4);m.Co(0x8a877f,1.1,0,-0.5,1.8,1.6);
+    m.B(0x1c1a18,0,0,0.2,0.9,1.0,0.5);[-0.52,0.52].forEach(x=>m.B(0x7a5236,x,0,0.5,0.14,1.12,0.14));m.B(0x7a5236,0,1.08,0.5,1.3,0.14,0.16);
+    [-0.14,0.14].forEach(x=>m.B(0x6b6b6b,x,0,1.0,0.05,0.04,1.3));[0.7,1.0,1.3].forEach(z=>m.B(0x6b4423,0,0,z,0.5,0.03,0.08));
+    m.B(0x5b4636,0,0.14,1.25,0.52,0.3,0.6);[[-0.1,0xd9a441],[0.1,0x9fb7c9],[0,0xe8d66b]].forEach((q,i)=>m.B(q[1],q[0],0.44+(i===2?0.1:0),1.2+i*0.06,0.17,0.14,0.17));
+    [[1.25,0.9,0xd9a441],[1.5,1.15,0x9fb7c9],[1.2,1.3,0x8a877f]].forEach(q=>m.B(q[2],q[0],0,q[1],0.24,0.2,0.22));
+    const a=m.act(-0.95,1.0,[-0.6,0],0x8f989e);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,hamr(t*0.6)))}},
+  allied:{say:'동맹을 축하하는 중',r:1.8,h:2.9,f(m){ // 2026-12-07 유튜브국이 4일차 댓글로 틱톡국의 동맹 제안을 받아들임. 두 나라에 같은 깃발
+    m.Cy(0xb9b2a3,0,0,0,1.15,0.2);[-0.6,0.6].forEach(x=>{m.Cy(0x5b3a1e,x,0.2,-0.3,0.07,2.5);m.Sp(0xffc93c,x,2.74,-0.3,0.13)});
+    m.B(0xe5484d,-1.12,1.95,-0.3,0.95,0.62,0.05);m.B(0xffffff,-1.12,2.14,-0.26,0.3,0.22,0.03);m.B(0x10b8a6,1.12,1.95,-0.3,0.95,0.62,0.05);m.B(0xffffff,1.12,2.14,-0.26,0.3,0.22,0.03);
+    m.B(0xffd166,0,1.2,-0.3,1.1,0.1,0.05);const a=m.act(-0.45,0.9,[0.45,0.9]),b=m.act(0.45,0.9,[-0.45,0.9]);
+    m.up(t=>{aPose(a,a.p[0],a.p[1],a.ry,{rx:-2.6+0.3*Math.sin(t*4)});aPose(b,b.p[0],b.p[1],b.ry,{rx:-2.6+0.3*Math.sin(t*4+1.5)})})}},
+  armory:{say:'새 무기를 손질하는 중',r:1.8,h:2.4,f(m){ // 2026-12-07 틱톡 4일차 1등 댓글: 무기만들기(돌창에 이어 두 번째)
+    [[-0.95,-0.6],[0.95,-0.6],[-0.95,0.3],[0.95,0.3]].forEach(q=>m.Cy(0x7a5236,q[0],0,q[1],0.1,1.5));m.B(0x8a5a33,0,1.5,-0.15,2.3,0.12,1.4);
+    [-0.6,-0.3,0,0.3,0.6].forEach(x=>{m.Cy(0x6b4a2b,x,0,-0.35,0.05,1.3,{rx:-0.12});m.Co(0x8f989e,x,1.27,-0.51,0.12,0.24,{rx:-0.12})});
+    [[-0.5,0xc1121f],[0.5,0x10b8a6]].forEach(q=>{m.Cy(q[1],q[0],0.5,0.32,0.56,0.07,{rx:PI2});m.Cy(0xffd166,q[0],0.5,0.39,0.16,0.05,{rx:PI2})});
+    m.B(0x6b4423,0,0,0.75,0.6,0.28,0.4);[-0.15,0.15].forEach(x=>m.B(0x8f989e,x,0.28,0.75,0.08,0.05,0.34));
+    const a=m.act(1.35,0.9,[0,0.2],0x8f989e);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,hamr(t*0.6)))}},
   catapult:{say:'투석기를 시험하는 중',r:2.3,h:3.2,f(m){ // 2026-12-06 인스타 3일차: 1등(티라노사우루스)은 직업 신청이라 2등 "투석기만들기"가 사건(사용자)
     if(!(MDL.catapult&&m.glb('catapult',0,0,0.1,3.0,1.95/MDL.catapult.h))){ // 3D 모델은 팔 없는 틀(바퀴·기둥·가로대). 던지는 팔과 돌은 아래 그대로 움직인다
     [-0.6,0.6].forEach(x=>{m.B(0x7a5236,x,0.28,0,0.18,0.18,3.0);m.B(0x7a5236,x,0.4,0.2,0.16,1.5,0.16);[-1.1,1.1].forEach(z=>m.Cy(0x5b3a1e,x*1.3,0.02,z,0.34,0.14,{rz:PI2}))});
@@ -777,7 +795,7 @@ function shopSign(S,c,G){const g=new T3.Group(),M=(geo,col,basic)=>{const m=new 
   draw();if(document.fonts&&document.fonts.load)document.fonts.load('400 70px Jua',S.title).then(draw).catch(()=>{}); /* 글꼴이 늦게 오면 다시 그린다. 한글 글꼴은 글자 묶음별로 따로 받으므로 간판 글자를 같이 넘겨야 그 글자가 다 온다(안 넘기면 몇 글자만 다른 글꼴로 나옴) */
   const pg=new T3.PlaneGeometry(1.44,0.56);G.push(pg);[0,Math.PI].forEach(r=>{const bd=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));bd.position.set(0,2.12,SZ+Math.cos(r)*0.04);bd.rotation.y=r;g.add(bd)});return g}
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
-function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.t<=T):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
+function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.mark!=='aura'&&e.t<=T).filter((e,i,L)=>!(e.mark==='ally'&&L.some(x=>x.mark==='allied'))):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
   if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];c.road=null;
   const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
@@ -857,6 +875,10 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;if(!c.atF)c.atF=new Uint8Array
   c.parts.forEach(m=>m.count=count);c.body.instanceMatrix.needsUpdate=true;c.limbs.forEach(m=>m.instanceMatrix.needsUpdate=true);citHats(c,count)}
 // 팔다리 하나: 몸의 자리·방향에 어깨(엉덩이) 자리 (px,py) 와 앞뒤로 흔드는 각 t 를 더한다. cs, sn 은 이미 크기가 곱해진 값
 function limbMat(m,o,x,y,z,cs,sn,sc,sy,px,py,t){const c=Math.cos(t),s=Math.sin(t);m[o]=cs;m[o+1]=0;m[o+2]=-sn;m[o+3]=0;m[o+4]=s*sn;m[o+5]=c*sy;m[o+6]=s*cs;m[o+7]=0;m[o+8]=c*sn;m[o+9]=-s*sc;m[o+10]=c*cs;m[o+11]=0;m[o+12]=x+px*cs;m[o+13]=y+sy*py;m[o+14]=z-px*sn;m[o+15]=1}
+/* 아우라(2026-12-07 인스타 4일차 댓글 "아우라 2배", 사용자: 렉 걸릴 것 같으니 하루만): 그 나라 국민 색에 금빛을 더할 뿐, 새로 그리는 것이 없다 */
+function auraTick(c,T){const on=evActive(c,T).some(e=>e.mark==='aura'),n=on?c.cit.length:0;if(on===!!c.auraOn&&n===(c.auraN||0))return;c.auraOn=on;c.auraN=n;
+  const set=m=>{if(m&&m.emissive){m.emissive.setHex(on?0xffb22e:0);m.emissiveIntensity=on?0.2:1}};
+  c.parts.forEach(p=>{if(p!==c.eyes)set(p.material)});c.hats.forEach(h=>set(h.material));c.cit.forEach(q=>{if(q.a)q.a.g.traverse(o=>set(o.material))})}
 function fx(c,T){if(c.evHold){c.fx.visible=false;return}const act=evActive(c,T)[0],type=act?act.type:'';c.fx.visible=!!type&&type!=='news';if(!c.fx.visible)return;
   const p=c.fx.geometry.attributes.position.array,col=c.fx.geometry.attributes.color.array,N=p.length/3;
   if(type!==c.fxType){c.fxType=type;const pal=type==='festival'?['#ffd166',c.color,'#ffffff','#7bdff2']:type==='storm'?['#5a7184','#8fa9bd']:type==='meteor'?['#ff7b3a','#ffd166']:['#ffe27a','#fff6c9'];
@@ -1594,7 +1616,7 @@ function resize(){if(REC){W=1080;H=1920;renderer.setPixelRatio(1);renderer.setSi
   else{const r=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;renderer.setPixelRatio(r);renderer.setSize(W,H,false);ui.width=W*r;ui.height=H*r}
   camera.aspect=W/H;camera.updateProjectionMatrix()}
 function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.max(last,t);now+=dt;
-  if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false);if(!REC){guardTick();guardShow();if(GUARD&&ticks%120===0&&!document.hidden&&guardNow())loadVisits()}}
+  if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false);if(!REC){guardTick();guardShow();{const T1=Date.now();CITIES.forEach(c=>auraTick(c,T1))}if(GUARD&&ticks%120===0&&!document.hidden&&guardNow())loadVisits()}}
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);marks(c);markTick(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<7;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
       if(c.fire.visible)c.flame.userData.up(now);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22});if(!REC)fleetTick()}
   if(!REC||!manual)setShot(shotName,EMB?0:now-shotT0,false);
