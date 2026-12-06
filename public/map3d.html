@@ -53,6 +53,10 @@ body.rec #warp{display:none}
 #live b{color:#ffcd46}#live i{flex:none;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.7);animation:livep 2s infinite}
 @keyframes livep{70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
 #tip{bottom:52px}body.walk #live{bottom:168px}body.rec #live,body.emb #live{display:none!important}
+/* 주간 사건 수비대 게이지(2026-12-07): 왼쪽 아래 접속자 알약 바로 위. 누르면 설명 카드 */
+#guard{position:fixed;z-index:3;left:12px;bottom:46px;display:none;max-width:calc(100vw - 90px);box-sizing:border-box;background:rgba(74,16,24,.92);color:#fff;font:500 13px "Noto Sans KR",sans-serif;padding:7px 12px 9px;border:0;border-radius:14px;text-align:left;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#guard b{color:#ffcd46}#guard .bar{display:block;height:5px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}#guard .bar i{display:block;height:100%;background:#ffcd46;border-radius:3px}
+body.walk #guard{bottom:202px}body.rec #guard,body.emb #guard{display:none!important}body.gd #tip{bottom:100px}
 /* 첫 화면에 끼워 넣는 모습(?embed): 지도만 보이고 단추는 없다 */
 body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb #stick,body.emb #hint,body.emb #warp,body.emb #vote,body.emb #toast{display:none!important}
 </style>
@@ -65,6 +69,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <div id="warp"></div>
 <button type="button" id="quit">✕ 그만 걷기</button><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
+<button type="button" id="guard" aria-label="수비대 현황"></button>
 <div id="live" role="status" aria-live="polite"></div>
 <div id="tip">끌어서 옮기기, 휠로 확대, 오른쪽 버튼으로 돌리기 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
@@ -101,6 +106,8 @@ function popAt(c,T){let p=0;for(const h of HIST){if(h.t<=T)p=h[c.id];else break}
 function devAt(c,T){let d=0;for(const s of c.segs){if(s.a>T)break;d=Math.max(0,d+s.jump);d+=s.rate*(Math.min(T,s.b)-s.a)}return d}
 let JOBLIST=[];
 function setWorld(w){
+  {const g=w.guard,G0=GUARD,e=g?Date.parse(g.end):NaN;GUARD=g&&isFinite(e)?{foe:g.foe||'바다 건너 제국',start:Date.parse(g.start)||0,end:e,raid:Date.parse(g.raid)||e+DAY,goal:Math.max(1,+g.goal||1000),ships:Math.max(1,Math.min(20,+g.ships||10)),per:Math.max(1,+g.per||4),base:g.base||{}}:null;
+    if(GUARD&&!REC&&(!G0||G0.end!==GUARD.end))loadVisits()} // 주간 사건 수비대: 마감 시각을 알아야 마감 뒤 방문을 뺄 수 있다
   JOBLIST=(w.jobs||[]).map(j=>({t:Date.parse(j.t),to:j.to,job:j.job||'',user:j.user||'',out:!!j.out})).filter(j=>isFinite(j.t)&&j.job).sort((a,b)=>a.t-b.t); // out:true 는 탄핵(그 자리를 비운다)
   EVENTS=(w.events||[]).map(e=>({t:Date.parse(e.t),to:e.to||'all',type:e.type||'news',text:e.text||'',name:e.name||'기념 건물',mark:e.mark||'',label:e.label||'',
     boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
@@ -914,7 +921,61 @@ function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)
 /* 매일 방문 기여(2026-12-05): 하루 한 번 나라에 들어오면 그 나라 발전도 +VISIT_DEV. 국민 1명이 1시간 일한 만큼이라 아주 작다.
    서버(functions/api/visit.js)가 없거나 꺼져 있으면 0 으로 두고 그대로 돈다. 영상 녹화(REC)에는 넣지 않는다 */
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
-function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals)VISITS=d.totals}).catch(()=>{})}
+function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow()}}).catch(()=>{})}
+/* ---------- 주간 사건 "수비대"(2026-12-07 사용자: "이번주에는 어떤 조건을 달성하지 못하면 외국이 쳐들어오는걸로", "금요일까지로 하고 토요일에 쳐들어오는걸로") ----------
+   world.json 의 guard {foe 적 이름, start, end 마감, goal 목표, ships 배 수, per, base}. 수비대 수 = start 뒤로 들어온 방문 기여 = 지금 합계 - base(start 때 합계) - 마감 뒤에 들어온 것(서버 late).
+   지도에는 per 명마다 수비병 한 명만 세운다. 가만히 서 있는 한 묶음 그림이라 가볍다(사용자: "페이지에 렉이 안걸릴까" → 그림은 조금만, 숫자는 게이지로). 다 합쳐 GMAX 명까지.
+   돌 성벽이 있는 나라는 성벽 위 흉벽 사이와 바닷가에 번갈아, 나머지는 바닷가에 부두 양옆으로 세 줄. 적 배는 마감이 가까울수록 섬 뒤쪽 바다에서 다가온다.
+   주소에 ?guard=437 을 붙이면 그 숫자로 미리 본다(&gk=0~1 은 배가 다가온 정도). 영상 녹화(REC)에는 넣지 않는다(영상은 장면을 따로 만든다) */
+let GUARD=null,LATE={yt:0,tt:0,ig:0},gdTxt='',fleet=null;const GQ=REC?null:new URLSearchParams(location.search).get('guard'),GK=REC?null:new URLSearchParams(location.search).get('gk'),GMAX=300;
+const hourKey=t=>new Date(t+KST).toISOString().slice(0,13),WDK=['일','월','화','수','목','금','토'];
+function whenK(t){const d=new Date(t+KST),h=d.getUTCHours();return WDK[d.getUTCDay()]+'요일 '+(h===0?'0시':h<6?'새벽 '+h+'시':h<12?'아침 '+h+'시':h===12?'낮 12시':h<18?'오후 '+(h-12)+'시':'밤 '+(h-12)+'시')}
+function leftK(ms){const m=Math.ceil(ms/60000);return m>=2880?Math.floor(m/1440)+'일 남음':m>=120?Math.floor(m/60)+'시간 남음':Math.max(1,m)+'분 남음'}
+function guardNow(){const g=GUARD;if(!g||REC)return null;const T=Date.now(),pv=GQ!=null?Math.max(0,+GQ||0):-1;if(pv<0&&T<g.start)return null;
+  const by={};let n=0;CITIES.forEach((c,i)=>{const v=pv>=0?Math.round(pv*[0.16,0.14,0.7][i]):Math.max(0,(VISITS[c.id]||0)-(g.base[c.id]||0)-(LATE[c.id]||0));by[c.id]=v;n+=v});
+  return {g,by,n,over:pv<0&&T>=g.end,k:GK!=null?Math.max(0,Math.min(1,+GK||0)):Math.max(0,Math.min(1,(T-g.start)/Math.max(1,g.end-g.start)))}}
+function guardShow(){const el=document.getElementById('guard'),s=guardNow();if(!el)return;if(!s||EMB){if(gdTxt){gdTxt='';el.style.display='none';document.body.classList.remove('gd')}return}
+  const N=x=>x.toLocaleString('ko-KR'),t='🛡️ 수비대 <b>'+N(s.n)+'</b> / '+N(s.g.goal)+'명 · '+(s.over?'마감':leftK(s.g.end-Date.now()))+'<span class="bar"><i style="width:'+Math.min(100,s.n/s.g.goal*100).toFixed(1)+'%"></i></span>';
+  if(t!==gdTxt){gdTxt=t;el.innerHTML=t;el.style.display='block';document.body.classList.add('gd')}}
+function guardCard(){const s=guardNow(),say=document.getElementById('say');if(!s)return;pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';const g=s.g,N=x=>x.toLocaleString('ko-KR'),rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일';
+  const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};
+  el('nm','⚔️ '+g.foe+'이 오고 있어요');
+  el('ln',s.over?'마감됐어요. 수비대 '+N(s.n)+'명이 '+g.foe+' '+N(g.goal)+'명을 맞아요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 세 나라가 수비대 '+N(g.goal)+'명을 모으면 막아 내요. 모자라면 모자란 만큼 뚫려요.');
+  el('ln',CITIES.map(c=>c.name+' '+N(s.by[c.id])+'명').join(' · '));
+  el('ln','하루 한 번 방문 기여를 하면 수비병 1명이 늘어요. 지도에는 '+g.per+'명마다 한 명이 서 있어요.')}
+// 색이 섞인 조각들을 한 덩어리로(수비병·적 배 한 묶음 그림용)
+function mergeCol(list){const P=[],Nn=[],Cc=[],k=new T3.Color();list.forEach(([g,col])=>{const n=g.index?g.toNonIndexed():g,a=n.attributes.position.array,b=n.attributes.normal.array;k.set(col);for(let i=0;i<a.length;i+=3){P.push(a[i],a[i+1],a[i+2]);Nn.push(b[i],b[i+1],b[i+2]);Cc.push(k.r,k.g,k.b)}});
+  const o=new T3.BufferGeometry();o.setAttribute('position',new T3.Float32BufferAttribute(P,3));o.setAttribute('normal',new T3.Float32BufferAttribute(Nn,3));o.setAttribute('color',new T3.Float32BufferAttribute(Cc,3));return o}
+// 수비병 한 명(키는 국민과 같다): 투구, 갑옷, 오른손에 세운 창. 방패와 투구 깃은 나라 색이라 따로 묶는다. 앞은 +z
+let GDG=null;
+function guardGeo(){if(GDG)return GDG;const st='#aeb7c2',lg='#3a4150',cyl=(r0,r1,h,n)=>new T3.CylinderGeometry(r0,r1,h,n);
+  const A=mergeCol([[cyl(0.105,0.13,0.3,8).translate(0,0.41,0),st],[cyl(0.05,0.045,0.27,6).translate(-0.065,0.135,0),lg],[cyl(0.05,0.045,0.27,6).translate(0.065,0.135,0),lg],
+    [cyl(0.04,0.038,0.25,6).translate(0,-0.125,0).rotateX(-0.5).rotateZ(-0.12).translate(-0.16,0.54,0),st],[cyl(0.04,0.038,0.25,6).translate(0,-0.125,0).rotateX(-0.75).rotateZ(0.12).translate(0.16,0.54,0),st],
+    [new T3.SphereGeometry(0.15,8,6).translate(0,0.72,0),'#eebf98'],[new T3.SphereGeometry(0.02,4,3).translate(-0.055,0.715,0.139),'#1a1a1a'],[new T3.SphereGeometry(0.02,4,3).translate(0.055,0.715,0.139),'#1a1a1a'],
+    [new T3.SphereGeometry(0.168,8,4,0,6.2832,0,Math.PI*0.5).translate(0,0.74,0),'#d5dbe3'],[cyl(0.17,0.17,0.03,8).translate(0,0.745,0),'#b9c1cb'],
+    [cyl(0.014,0.014,1.3,5).translate(0.2,0.65,0.17),'#6b4a30'],[new T3.ConeGeometry(0.04,0.14,5).translate(0.2,1.37,0.17),'#e6ecf2']]),
+    B=mergeGeo([cyl(0.15,0.15,0.03,10).rotateX(Math.PI/2).translate(-0.2,0.42,0.14),new T3.ConeGeometry(0.04,0.18,5).translate(0,0.97,0)]);return GDG={A,B}}
+function guardInit(c){const G=guardGeo();c.gdA=inst(G.A,new T3.MeshStandardMaterial({vertexColors:true,roughness:0.85,flatShading:true}),GMAX);c.gdB=inst(G.B,std(c.color),GMAX,false);c.gdB.instanceMatrix=c.gdA.instanceMatrix;c.gdA.count=c.gdB.count=0;c.g.add(c.gdA,c.gdB)}
+function guardSpots(c,n,sc){const da=Math.atan2(c.dock.D[1],c.dock.D[0]),P=cityOn(c)?cityPlan(c):null,Wl=[],L=[];
+  if(P&&P.wall&&P.sty>=4){const K=128;for(let i=0;i<K;i++){if(i%11===0||i%11===10)continue;const a=(i+0.5)/K*6.2832;if(P.rad.some(g=>angD(a,g.a)*g.rw<2.1))continue;const r=wallAt(c,a);Wl.push({x:Math.cos(a)*r,y:GY+1.35,z:Math.sin(a)*r,ry:Math.atan2(Math.cos(a),Math.sin(a)),d:angD(a,da)})}Wl.sort((u,v)=>u.d-v.d)}
+  const sp=0.8*sc,B=[];for(let col=0;col<400&&B.length<n;col++){const side=col%2?-1:1,kc=Math.floor(col/2),th0=da,e0=edge(c,Math.atan2(Math.sin(th0)/RZ,Math.cos(th0)/RX),0.95),R0=Math.hypot(e0[0],e0[1]),a=da+side*(1.5+(kc+0.5)*sp)/R0;if(Math.abs(a-da)>2.6)break;
+    const e=edge(c,Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),0.95),R=Math.hypot(e[0],e[1]);for(let row=0;row<3;row++){const r=R-row*sp*1.05,x=Math.cos(a)*r,z=Math.sin(a)*r;B.push({x,y:groundY(c,x,z),z,ry:Math.atan2(Math.cos(a),Math.sin(a))})}}
+  let wi=0,bi=0;for(let i=0;i<n;i++){const w=i%2===0&&wi<Wl.length;if(w)L.push(Wl[wi++]);else if(bi<B.length)L.push(B[bi++]);else if(wi<Wl.length)L.push(Wl[wi++]);else break}return L}
+function guardTick(){const s=guardNow(),want={};let tot=0;if(s){CITIES.forEach(c=>{tot+=want[c.id]=Math.floor(s.by[c.id]/s.g.per)});if(tot>GMAX)CITIES.forEach(c=>want[c.id]=Math.floor(want[c.id]*GMAX/tot))}
+  CITIES.forEach(c=>{const n=s&&c.vis>0?want[c.id]:0,sc=Math.max(0.55,Math.min(1.2,(c.psc||1)*1.05)),key=[n,c.isc,c.era,cityOn(c)?1:0,sc.toFixed(2)].join('|');if(key===c.gdKey)return;c.gdKey=key;if(!c.gdA){if(!n)return;guardInit(c)}
+    const L=guardSpots(c,n,sc);L.forEach((p,i)=>put(c.gdA,i,p.x,p.y,p.z,p.ry,sc));c.gdA.count=c.gdB.count=L.length;c.gdA.instanceMatrix.needsUpdate=true})}
+// 적 배: 쐐기 꼴로 줄지어, 세 섬 뒤쪽(화면 위쪽) 먼바다에서 마감까지 다가온다
+function fleetTick(){const s=guardNow();if(!s){if(fleet)fleet.visible=false;return}
+  if(!fleet){const hull='#2e211b',geo=mergeCol([[new T3.CylinderGeometry(0.9,0.5,0.75,6).scale(1,1,2.2).translate(0,0.1,0),hull],[new T3.BoxGeometry(1.1,0.08,3.0).translate(0,0.5,0),'#5a4334'],[new T3.CylinderGeometry(0.06,0.07,2.7,5).translate(0,1.8,0.2),'#2a1c12'],
+      [new T3.BoxGeometry(1.7,1.5,0.07).translate(0,2.2,0.3),'#1f1826'],[new T3.BoxGeometry(1.72,0.32,0.09).translate(0,2.2,0.3),'#e23b3b'],[new T3.BoxGeometry(0.5,0.3,0.04).translate(0.27,3.3,0.2),'#e23b3b']]);
+    fleet=inst(geo,new T3.MeshStandardMaterial({vertexColors:true,roughness:0.9,flatShading:true}),20,false);fleet.receiveShadow=false;scene.add(fleet)}
+  let z0=1e9,i=0;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17));const n=s.g.ships,zc=z0-12-(1-s.k)*18,SC=2.8;fleet.visible=true;fleet.count=n;
+  for(let r=0;i<n;r++)for(let j=0;j<=r&&i<n;j++,i++){Q.setFromAxisAngle(YAX,Math.sin(now*0.9+i*2)*0.06);M4.compose(V.set((j-r/2)*9,-0.3+Math.sin(now*2+i*1.7)*0.1,zc-r*8),Q,S.set(SC,SC,SC));fleet.setMatrixAt(i,M4)}
+  fleet.instanceMatrix.needsUpdate=true;fleet.at=[0,zc-30]}
+function fleetLabel(ctx,W,H,k){if(fleet)fleet.lab=null;const s=guardNow();if(!s||!fleet||!fleet.visible||walk||cam.fov>45)return;const q=proj(fleet.at[0],9,fleet.at[1],W,H);if(!q)return;
+  const t='⚔️ '+s.g.foe+' · 배 '+s.g.ships+'척';ctx.textAlign='center';ctx.font='700 '+31*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+36*k;
+  ctx.fillStyle='rgba(74,16,24,.92)';rr(ctx,q[0]-w/2,q[1]-32*k,w,48*k,24*k);ctx.fill();ctx.fillStyle='#ffe3b0';ctx.fillText(t,q[0],q[1]+2*k);fleet.lab=[q[0],q[1]-8*k,w/2,24*k]}
+function fleetAt(px,py){const L=fleet&&fleet.visible&&fleet.lab;if(!L)return false;const r=gl.getBoundingClientRect();return Math.abs(px-r.left-L[0])<L[2]+8&&Math.abs(py-r.top-L[1])<L[3]+14}
 /* 실시간 접속자(2026-12-06 사용자: "실시간 접속자 적용해줘", 참고 thevisl.com/xmas 의 "지금 75명이 함께 있어요").
    30초마다 functions/api/online.js 에 "아직 있어요"를 보내고, 최근 75초 안에 신호를 보낸 창 수를 왼쪽 아래에 띄운다. 나 혼자여도 보인다(2026-12-06 사용자: "3d 지도에도 지금 몇명있는지 보고싶은데", 1명이면 "(나)").
    창을 가리거나 10분 동안 손대지 않으면 신호를 멈춘다(무료 한도). 첫 화면에 끼워진 지도(?embed)와 영상 녹화(REC)는 보내지 않는다(첫 화면은 index.html 이 따로 보낸다) */
@@ -936,12 +997,13 @@ const KDAY=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 let visitAsked=false;
 function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
   const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
-  el('b','',"🏗️ 오늘의 방문 기여");el('span','q','어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요');const row=el('div','row','');
+  {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'🛡️ 오늘의 방문 기여':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라를 지킬까요? 발전도 +1, 수비대 +1명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
   CITIES.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n.name;b.style.background=n.color;b.addEventListener('click',()=>sendVisit(n));row.appendChild(b)});
   const x=el('button','later','나중에');x.type='button';x.addEventListener('click',()=>{box.style.display='none'});box.style.display='block'}
 function sendVisit(n){const box=document.getElementById('vote');box.style.display='none';try{localStorage.setItem('fk_visit',KDAY())}catch(e){}
-  fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n:n.id})}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.ok){toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false;return}if(d.totals)VISITS=d.totals;
-    if(d.added)toast('🏗️ '+n.name+' 발전도 +'+VISIT_DEV+' · 지금까지 방문 기여 '+(VISITS[n.id]||0).toLocaleString()+'명');
+  fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n:n.id,since:GUARD?hourKey(GUARD.end):undefined})}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.ok){toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false;return}if(d.totals)VISITS=d.totals;if(d.late)LATE=d.late;
+    const gs=guardNow();guardShow();if(d.added&&gs&&!gs.over)toast('🛡️ '+n.name+' 수비대 +1명 · 지금 세 나라 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명');
+    else if(d.added)toast('🏗️ '+n.name+' 발전도 +'+VISIT_DEV+' · 지금까지 방문 기여 '+(VISITS[n.id]||0).toLocaleString()+'명');
     else{const o=CITIES.find(x=>x.id===d.nation);toast('오늘은 이미 '+(o?o.name:'다른 나라')+'에 기여했어요. 내일 또 와 주세요')}}).catch(()=>{toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false})}
 function toast(t){const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
 function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);
@@ -990,7 +1052,7 @@ function applyCitizens(data){CITIES.forEach(c=>{
 function citHats(c,count){if(!c.cit||!c.hats)return;const m=c.arrM;c.cit.forEach(q=>{if(!q.hm)return;const A=q.hm.instanceMatrix.array,j=q.hi*16,o=q.slot*16;
   if(q.slot<count)for(let e=0;e<16;e++)A[j+e]=m[o+e];else for(let e=0;e<16;e++)A[j+e]=0});c.hats.forEach(h=>h.instanceMatrix.needsUpdate=true)}
 // 움직이는 등록 국민: 먼저 등록한 MAXACT 명은 군중 자리에 서 있지 않고 섬을 돌아다니며 일을 한다(영상 뽑을 때는 서 있는다)
-const MAXACT=380,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중',hunt:'사냥감 손질하는 중',work:'일터에서 일하는 중'};
+const MAXACT=420,ACTS={walk:'산책 중',chop:'나무 베는 중',fish:'낚시 중',farm:'밭 가는 중',wave:'인사하는 중',dance:'춤추는 중',rest:'쉬는 중',hunt:'사냥감 손질하는 중',work:'일터에서 일하는 중'};
 /* 직업이 있는 국민은 그 직업다운 동작을 한다(2026-12-05 사용자: "직업이 생긴 사람들은 그 직업에 맞는 행동들을 하게 해 줘").
    PERF: 동작 이름 → 이름표 글자(lb), 손에 드는 것(p), 가는 곳(w: shore 바닷가 / tree 나무 옆), 몸짓 f(u 지난 초, a 사람) → aPose 옵션.
    JOBACT: 직업 글자 → 할 수 있는 동작. 위에서부터 먼저 맞는 줄을 쓴다(대장장이가 '대장'보다 먼저). 새 직업이 나오면 한 줄 더한다 */
@@ -1036,19 +1098,21 @@ const PI=Math.PI,sn=Math.sin,PERF={
   feedcat:{lb:'고양이 밥 주는 중',f:u=>({kneel:1,y:-0.2,rx:-1.15+0.15*sn(u*3),lx:-0.3})},
   grin:{lb:'활짝 웃는 중',f:(u,a)=>({rz:2.4+0.3*sn(u*6),lx:0,y:Math.abs(sn(u*3))*0.03*a.sc})}, // 2026-12-06 6차 등록: 쿼카, 로봇, 천년돌, 댄서, 어부, 미대 지망생
   robot:{lb:'변신 준비하는 중',f:u=>{const s=Math.floor(u*2)%4;return {rx:[-1.57,0,-1.57,-3.0][s],lx:[0,-1.57,-1.57,-3.0][s],ry:[0,0.5,0,-0.5][s]}}},
+  sway:{lb:'바람에 흔들리는 중',f:u=>({rx:-2.5+0.1*sn(u*1.4),lx:-2.5+0.1*sn(u*1.4+0.6),rz:0.55+0.1*sn(u*1.4),lz:-0.55+0.1*sn(u*1.4),ry:0.08*sn(u*0.7)})}, // 2026-12-07 나무
+  shamble:{lb:'어기적어기적 걷는 중',f:(u,a)=>({rx:-1.45+0.12*sn(u*2),lx:-1.45-0.12*sn(u*2),ry:0.35*sn(u*0.6),y:Math.abs(sn(u*2))*0.02*a.sc})}, // 2026-12-07 좀비
   still:{lb:'천 년째 버티는 중',f:u=>({kneel:1,y:-0.2,rx:0,lx:0,ry:0.03*sn(u*0.3)})},
   groove:{lb:'춤추는 중',f:(u,a)=>({ry:u*3.2,y:Math.abs(sn(u*6))*0.16*a.sc,rx:-2.7,lx:-2.7,rz:0.35,lz:-0.35})},
   net:{lb:'그물 던지는 중',w:'shore',f:u=>{const v=Math.max(0,sn(u*2.5));return {rx:-2.4+1.4*v,lx:-2.4+1.4*v}}},
   paint:{lb:'그림 그리는 중',f:u=>({rx:-1.5+0.25*sn(u*4),rz:0.2*Math.cos(u*4),lx:-0.9})},
   flip:{lb:'재주넘기 연습 중',f:(u,a)=>{const v=(u*0.6)%1;return {rx:-2.9,lx:-2.9,y:(v<0.4?sn(v/0.4*PI):0)*0.3*a.sc,ry:v<0.4?v/0.4*6.283:0}}}};
 Object.keys(PERF).forEach(k=>ACTS[k]=PERF[k].lb);
-const JOBACT=[[/^양$|^양\s|어린\s*양|아기\s*양/,['eatleaf','rest']],[/비둘기|비들기/,['peck','flap']],[/산타/,['sell','tell']],[/강아지|댕댕|멍멍|^개$|리트리버|푸들|시바견/,['beg','flip']],[/황태자|왕세자|왕자|공주/,['salute','speech']],[/조련/,['tell','salute']],[/드래곤|🐉|^용$|^용\s|\s용$/,['roar','flap']],[/원숭이|고릴라|침팬지/,['eatleaf','flip']],[/쿼카/,['grin','eatleaf']],[/로봇|사이보그|안드로이드/,['robot']],[/천년돌|^돌$|바위/,['still']],[/댄서|춤|무용/,['groove']],[/어부|낚시꾼/,['net']],[/혁명/,['speech','march']],[/예술|화가|미대|미술/,['paint']],[/대장장이|대장간|무기/,['hammer']],[/집사/,['feedcat','rest']],[/바텐더/,['sell']],[/오리/,['flap','peck']],[/거북/,['bask']],[/돌고래/,['flip']],[/심판/,['card','march']],[/농구/,['dribble']],[/소방/,['march','salute']],[/방망이/,['bat']],[/법정|검찰|판사|재판|변호/,['speech']],[/히어로|영웅/,['punch','salute']],[/천하장사|씨름|역도|최강/,['punch','kickair']],[/고양이|야옹/,['beg','rest']],[/레이서|드라이버/,['march','salute']],[/시간여행|여행자|탐험/,['spyglass','tell']],[/천문/,['spyglass','study']],[/수학|연구/,['study','experiment']],[/회사\s*사장|은행|기업가|회장|CEO|ceo|사업가|재벌|보스|부자/,['speech','sell']],[/^신$|^신[\s(]|여신|천신|신령|창조신/,['magic','pray']],[/스트리머|유튜버|방송|bj|BJ/,['stream','sing']],[/해커|프로그래머|개발자/,['hack']],[/광부|광산/,['dig']],[/엔지니어|기술자|정비|조선/,['hammer']],[/음유|악사/,['sing','tell']],[/익룡|프테라|케찰|코아틀|코아툴/,['flap']],[/마검사/,['sword','magic']],[/마법|초능력|마녀|요정/,['magic']],[/연금|과학|발명|박사/,['experiment']],
+const JOBACT=[[/^양$|^양\s|어린\s*양|아기\s*양/,['eatleaf','rest']],[/비둘기|비들기/,['peck','flap']],[/산타/,['sell','tell']],[/^나무$|^나무\s*한\s*그루$/,['sway']],[/좀비/,['shamble']],[/토끼/,['eatleaf','rest']],[/여우/,['sneak','rest']],[/강아지|댕댕|멍멍|^개$|리트리버|푸들|시바견/,['beg','flip']],[/황태자|왕세자|왕자|공주/,['salute','speech']],[/조련/,['tell','salute']],[/드래곤|🐉|^용$|^용\s|\s용$/,['roar','flap']],[/원숭이|고릴라|침팬지/,['eatleaf','flip']],[/쿼카/,['grin','eatleaf']],[/로봇|사이보그|안드로이드/,['robot']],[/천년돌|^돌$|바위/,['still']],[/댄서|춤|무용/,['groove']],[/어부|낚시꾼/,['net']],[/혁명/,['speech','march']],[/예술|화가|미대|미술/,['paint']],[/대장장이|대장간|무기/,['hammer']],[/집사/,['feedcat','rest']],[/바텐더/,['sell']],[/오리/,['flap','peck']],[/거북/,['bask']],[/돌고래/,['flip']],[/심판/,['card','march']],[/농구/,['dribble']],[/소방/,['march','salute']],[/방망이/,['bat']],[/법정|검찰|판사|재판|변호/,['speech']],[/히어로|영웅/,['punch','salute']],[/천하장사|씨름|역도|최강/,['punch','kickair']],[/고양이|야옹/,['beg','rest']],[/레이서|드라이버/,['march','salute']],[/시간여행|여행자|탐험/,['spyglass','tell']],[/천문/,['spyglass','study']],[/수학|연구/,['study','experiment']],[/회사\s*사장|은행|기업가|회장|CEO|ceo|사업가|재벌|보스|부자/,['speech','sell']],[/^신$|^신[\s(]|여신|천신|신령|창조신/,['magic','pray']],[/스트리머|유튜버|방송|bj|BJ/,['stream','sing']],[/해커|프로그래머|개발자/,['hack']],[/광부|광산/,['dig']],[/엔지니어|기술자|정비|조선/,['hammer']],[/음유|악사/,['sing','tell']],[/익룡|프테라|케찰|코아틀|코아툴/,['flap']],[/마검사/,['sword','magic']],[/마법|초능력|마녀|요정/,['magic']],[/연금|과학|발명|박사/,['experiment']],
   [/의사|간호|약사|치료/,['heal']],[/제사장|사제|신부|목사|스님|주교|성직|무당/,['pray']],[/야구/,['bat']],[/테니스|배드민턴/,['racket']],[/축구/,['kick']],
   [/유도|격투|권투|태권|레슬링|복싱/,['punch','kickair']],[/밀정|스파이|그림자|의적|도둑|닌자|암살|산적/,['sneak']],[/해적/,['spyglass','sword']],
   [/해군|선장|항해|선원/,['spyglass','salute']],[/저격|사수|궁수/,['aim']],[/기사|검사|검객|칼|전사|검\s*달인|검술|용병/,['sword','salute']],[/경찰/,['salute','march']],
-  [/장군|장관|장교|군인|병사|대장|총장|국방|경비|군사|사단|국군|참모|특수부대|특전|부사관|공군|육군|해병|요원/,['march','salute']],[/빵|제빵|요리|셰프|국밥|식당/,['knead']],[/시식/,['eatleaf']],[/일꾼|머슴/,['dig']],[/가수|노래|아이돌|래퍼/,['sing']],[/전기수|이야기/,['tell']],
+  [/장군|장관|장교|군인|병사|대장|총장|국방|경비|군사|사단|국군|참모|특수부대|특전|부사관|공군|육군|해병|요원/,['march','salute']],[/빵|제빵|요리|셰프|국밥|식당|파티쉐|파티시에|파티셰|제과|디저트|케이크/,['knead']],[/시식/,['eatleaf']],[/일꾼|머슴/,['dig']],[/가수|노래|아이돌|래퍼/,['sing']],[/전기수|이야기/,['tell']],
   [/국회|총리|의원|교장|정치|위원장|노조|외교|후보/,['speech']],[/학생|공부/,['study']],[/쉬었음|백수/,['rest']],[/똥|거름/,['manure']],[/장사|상인|편의점|마트|슈퍼/,['sell']],
-  [/티라노|스피노|랩터|렉스/,['roar']],[/브라키오|브론토|디플로/,['eatleaf']],[/닭|병아리/,['flap','peck']],[/부엉이|올빼미/,['hoot']],[/돼지/,['oink']],[/거지|떠돌이/,['beg','rest']],[/스타일리스트|네일|미용|디자이너|옷집|옷가게/,['style']],[/지도사|선생|교사|교주/,['teach','speech']],[/곡예|서커스/,['flip']],[/운동선수/,['bat','racket']],[/헌터|사냥|총잡이|스나이퍼/,['aim']],[/판매|파는/,['sell']],[/이구아나|도마뱀|카멜레온/,['bask']]];
+  [/티라노|스피노|랩터|렉스/,['roar']],[/브라키오|브론토|디플로/,['eatleaf']],[/닭|병아리/,['flap','peck']],[/부엉이|올빼미/,['hoot']],[/돼지/,['oink']],[/거지|떠돌이/,['beg','rest']],[/스타일리스트|네일|미용|디자이너|옷집|옷가게/,['style']],[/지도사|선생|교사|교주/,['teach','speech']],[/곡예|서커스|광대/,['flip']],[/운동선수/,['bat','racket']],[/헌터|사냥|총잡이|스나이퍼/,['aim']],[/판매|파는/,['sell']],[/이구아나|도마뱀|카멜레온/,['bask']]];
 function jobActs(job){if(!job)return null;for(const [re,l] of JOBACT)if(re.test(job))return l;return null}
 /* 사람이 아닌 직업(공룡, 닭, 이구아나)은 그 동물 탈을 쓴 귀여운 국민으로 그린다(2026-12-05 사용자: "귀여운 캐릭터로").
    몸은 사람 그대로라 걷기·낚시·춤을 똑같이 하고, 옷 색과 모자 대신 탈(머리 위 동물 얼굴, 등 가시, 꼬리)을 입는다 */
@@ -1072,6 +1136,10 @@ function costumeOf(job){if(!job)return null;
   if(/^양$|^양\s|어린\s*양|아기\s*양|^새끼\s*양/.test(job))return {k:'sheep',col:'#f7f4ec',leg:'#3b3b3b',acc:'#3b3b3b'}; // 2026-12-06 8차 jdh.e_
   if(/비둘기|비들기/.test(job))return {k:'chick',col:'#9aa3ad',acc:'#9aa3ad',leg:'#d9534f',dove:1}; // 2026-12-06 8차 lee.hb15
   if(/강아지|댕댕|멍멍|^개$|리트리버|푸들|시바견/.test(job))return {k:'dog',col:'#e3b47c',leg:'#e3b47c',acc:'#fff3e0',ear:'#8b5a2b'}; // 2026-12-06 7차 kr_siwon67 "인스타국에 강아지"
+  if(/^나무$|^나무\s*한\s*그루$/.test(job))return {k:'tree',col:'#8b5a2b',leg:'#6b4423',hair:'#3f8f4a',acc:'#3f8f4a',face:1}; // 2026-12-07 틱톡 7125628227yy (나무꾼은 사람)
+  if(/좀비/.test(job))return {k:'zombie',col:'#6f7d8c',leg:'#4a4458',hair:'#3b3b2f',skin:'#9cc28a',acc:'#55606e',face:1}; // 2026-12-07 틱톡 user8142636854891
+  if(/토끼/.test(job))return {k:'rabbit',col:'#fdf6e3',leg:'#fdf6e3',acc:'#ffb3c1'}; // 2026-12-07 9차 korean_monkey_juwon
+  if(/여우/.test(job))return {k:'fox',col:'#e8843a',leg:'#3b2a20',acc:'#fff4e3'}; // 2026-12-07 9차 haewol._.kim
   if(/돌고래/.test(job))return {k:'dolphin',col:'#6fb7d9',leg:'#6fb7d9',acc:'#eef8fc'}; // 2026-12-06 wcevrhrc
   if(/고양이|야옹/.test(job)&&!/집사/.test(job))return {k:'cat',col:'#f4a259',acc:'#fff1e0'}; // 2026-12-05 고구마 나눠주는 고양이
   if(/돼지|꿀꿀/.test(job))return {k:'pig',col:'#f7a8bb',acc:'#e9879f'};
@@ -1127,7 +1195,7 @@ const OUTFIT=[
   [/경찰/,{col:'#1e3a8a',leg:'#1e293b',pc:'#1e3a8a',p:['police','tie']}],
   [/장군|장교|대장|총장|선봉|국방|장관|사령관|사단장|참모/,{col:'#4b5d3a',leg:'#3e4d30',pc:'#3e4d30',p:['officer','medal']}],
   [/군인|병사|군사|경비|용사|국군|특수부대|특전|부사관|공군|육군|해병|요원/,{col:'#556b2f',leg:'#4b5a2a',pc:'#4b5a2a',p:['helmet']}],
-  [/빵|제빵|요리|셰프|주방|국밥|식당|중국집/,{col:'#fafafa',leg:'#333a44',pc:'#ffffff',p:['chef','apron']}],
+  [/빵|제빵|요리|셰프|주방|국밥|식당|중국집|파티쉐|파티시에|파티셰|제과|디저트|케이크/,{col:'#fafafa',leg:'#333a44',pc:'#ffffff',p:['chef','apron']}],
   [/가수|노래|아이돌|래퍼/,{col:'#ff4fa3',leg:'#22252b',pc:'#c0c0c0',p:['mic','shades']}],
   [/전기수|이야기|선비/,{col:'#f1e6d0',leg:'#f1e6d0',pc:'#1a1a1a',p:['gat','robe']}],
   [/판사|재판|법관/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['robe','collar']}],
@@ -1191,7 +1259,7 @@ const OPART={
   pick:(add,a,C)=>{add(new T3.CylinderGeometry(0.013,0.013,0.34,6).rotateX(Math.PI/2).translate(0,-0.3,0.14),0x8b5a2b,a.armR);add(new T3.BoxGeometry(0.025,0.22,0.03).translate(0,-0.3,0.3),0x8d99a6,a.armR)},
   lute:(add,a,C)=>{add(new T3.SphereGeometry(0.09,10,8).scale(1,1.2,0.45).translate(0.04,0.36,0.15),0xb5651d);add(new T3.BoxGeometry(0.03,0.22,0.02).rotateZ(-0.7).translate(-0.06,0.47,0.16),0x6b4423)},
   bucket:(add,a,C)=>add(new T3.CylinderGeometry(0.06,0.05,0.08,10).translate(0,-0.33,0.02),0x8a8f98,a.armL)};
-function costumeLook(L,C){if(!C)return L;return Object.assign({},L,{shirt:C.col,pants:C.leg||C.col,hair:C.keepHair?L.hair:(C.hair||C.col),hat:-1},C.tall?{tall:L.tall*C.tall}:{})} // C.tall: 큰 탈(엄청 큰 로봇)
+function costumeLook(L,C){if(!C)return L;return Object.assign({},L,{shirt:C.col,pants:C.leg||C.col,hair:C.keepHair?L.hair:(C.hair||C.col),hat:-1},C.tall?{tall:L.tall*C.tall}:{},C.skin?{skin:C.skin}:{})} // C.tall: 큰 탈(엄청 큰 로봇)
 /* 탈·옷 조각 가운데 몸에 붙는 것은 한 덩어리로 합쳐 그린다(등록 국민이 많아져 휴대폰이 무거워지지 않게). 팔에 붙는 것만 따로 */
 function dressCostume(a,C){const L=[];dressParts(a,C,L);if(L.length){const m=new T3.Mesh(mergeGoods(L),std(0xffffff,{flatShading:false,roughness:0.75,vertexColors:true}));m.castShadow=true;a.g.add(m)}}
 function dressParts(a,C,L){const add=(geo,col,par)=>{if(!par){L.push([geo,col]);return null}const m=new T3.Mesh(geo,std(col,{flatShading:false,roughness:0.75}));m.castShadow=true;par.add(m);return m};
@@ -1242,6 +1310,25 @@ function dressParts(a,C,L){const add=(geo,col,par)=>{if(!par){L.push([geo,col]);
     [-1,1].forEach(sg=>[0.01,-0.012].forEach(dy=>add(new T3.BoxGeometry(0.09,0.004,0.004).rotateZ(sg*dy*8).translate(sg*0.08,0.85+dy,0.16),0x333333))); // 수염
     add(new T3.CylinderGeometry(0.018,0.014,0.3,6).rotateX(-0.9).translate(0,0.36,-0.22),C.col); // 꼬리
     if(!C.tux)add(new T3.SphereGeometry(0.07,8,6).scale(1,1.1,0.5).translate(0.06,0.4,0.12),0xb5562b)} // 안고 있는 고구마
+  else if(C.k==='tree'){ // 나무 탈: 머리 위 잎 뭉치, 가지가 된 팔 끝의 잎, 몸통의 옹이와 뿌리
+    [[0,0.99,0,0.19],[-0.14,0.92,0.02,0.13],[0.14,0.92,0.02,0.13],[0,0.93,-0.13,0.13],[0.05,1.1,-0.02,0.12]].forEach(q=>add(new T3.SphereGeometry(q[3],10,8).translate(q[0],q[1],q[2]),C.acc));
+    [[-0.1,1.05,0.1],[0.12,1.0,0.1]].forEach(q=>add(new T3.SphereGeometry(0.022,6,5).translate(q[0],q[1],q[2]),0xe63946));
+    add(new T3.TorusGeometry(0.03,0.01,5,10).translate(0.03,0.4,0.122),0x5d3b1a);[[-0.09,0.06,0.1],[0.1,0.06,0.08],[0,0.06,-0.12]].forEach(q=>add(new T3.ConeGeometry(0.05,0.14,5).translate(q[0],q[1],q[2]),C.leg));
+    [a.armL,a.armR].forEach(arm=>{if(arm)add(new T3.SphereGeometry(0.075,8,6).translate(0,-0.3,0),C.acc,arm)})}
+  else if(C.k==='zombie'){ // 좀비 옷: 기운 자국, 찢어진 밑단, 머리의 반창고(무섭지 않게)
+    [[0.06,0.47,0.125],[-0.07,0.36,0.128],[0.05,0.33,-0.125]].forEach(q=>add(new T3.BoxGeometry(0.06,0.055,0.01).translate(q[0],q[1],q[2]),C.acc));
+    [-0.08,0,0.08].forEach((x,i)=>add(new T3.ConeGeometry(0.035,0.07,4).rotateX(Math.PI).translate(x,0.235,0.1-(i===1?0:0.02)),C.col));
+    add(new T3.BoxGeometry(0.1,0.03,0.01).rotateZ(0.5).translate(0.07,0.8,0.125),0xf3e2c0);add(new T3.BoxGeometry(0.1,0.03,0.01).rotateZ(-0.5).translate(0.07,0.8,0.127),0xf3e2c0)}
+  else if(C.k==='rabbit'){ // 토끼 탈: 길게 선 귀, 분홍 코, 앞니, 흰 가슴, 솜꼬리
+    [-1,1].forEach(sg=>{add(new T3.SphereGeometry(0.045,8,6).scale(0.8,2.6,0.5).rotateZ(-sg*0.14).translate(sg*0.075,0.98,0),C.col);add(new T3.SphereGeometry(0.026,8,6).scale(0.8,2.6,0.4).rotateZ(-sg*0.14).translate(sg*0.075,0.98,0.02),C.acc)});
+    add(new T3.SphereGeometry(0.045,10,8).scale(1.2,0.8,0.6).translate(0,0.845,0.15),0xffffff);add(new T3.SphereGeometry(0.014,6,5).translate(0,0.865,0.18),0xff7a9a);
+    add(new T3.BoxGeometry(0.028,0.03,0.008).translate(0,0.822,0.175),0xffffff);eyes(0.9,0.12,0.07,0.024);
+    add(new T3.SphereGeometry(0.1,10,8).scale(0.9,1.15,0.4).translate(0,0.44,0.1),0xffffff);add(new T3.SphereGeometry(0.055,8,6).translate(0,0.3,-0.15),0xffffff)}
+  else if(C.k==='fox'){ // 여우 탈: 끝이 검은 뾰족 귀, 흰 주둥이와 가슴 털, 끝이 흰 복슬 꼬리
+    [-1,1].forEach(sg=>{add(new T3.ConeGeometry(0.055,0.13,4).rotateZ(-sg*0.3).translate(sg*0.1,0.96,0),C.col);add(new T3.ConeGeometry(0.026,0.05,4).rotateZ(-sg*0.3).translate(sg*0.113,1.0,0),0x2b2019)});
+    add(new T3.ConeGeometry(0.05,0.12,8).rotateX(Math.PI/2).translate(0,0.84,0.18),C.acc);add(new T3.SphereGeometry(0.016,6,5).translate(0,0.845,0.245),0x1a1a1a);eyes(0.9,0.12,0.07,0.024);
+    add(new T3.SphereGeometry(0.11,10,8).scale(1,1.1,0.45).translate(0,0.5,0.09),C.acc);
+    add(new T3.SphereGeometry(0.075,10,8).scale(0.9,0.9,2.2).rotateX(0.5).translate(0,0.36,-0.26),C.col);add(new T3.SphereGeometry(0.05,8,6).scale(0.9,0.9,1.3).rotateX(0.5).translate(0,0.435,-0.4),C.acc)}
   else if(C.k==='ptero'){ // 익룡 탈: 긴 부리, 뒤로 뻗은 볏, 팔에 붙은 날개막
     add(new T3.ConeGeometry(0.035,0.24,6).rotateX(Math.PI/2).translate(0,0.86,0.25),0xf2c14e);add(new T3.ConeGeometry(0.04,0.26,4).rotateX(-Math.PI/2+0.5).translate(0,0.97,-0.13),C.acc);eyes(0.9,0.12,0.075,0.026);
     [a.armL,a.armR].forEach(arm=>{if(arm)add(new T3.BoxGeometry(0.012,0.3,0.24).translate(0,-0.13,-0.12),C.acc,arm)});tail(0.03,0.2,0.3,-0.16,C.col)}
@@ -1507,14 +1594,14 @@ function resize(){if(REC){W=1080;H=1920;renderer.setPixelRatio(1);renderer.setSi
   else{const r=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;renderer.setPixelRatio(r);renderer.setSize(W,H,false);ui.width=W*r;ui.height=H*r}
   camera.aspect=W/H;camera.updateProjectionMatrix()}
 function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.max(last,t);now+=dt;
-  if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false)}
+  if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false);if(!REC){guardTick();guardShow();if(GUARD&&ticks%120===0&&!document.hidden&&guardNow())loadVisits()}}
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);marks(c);markTick(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<7;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
-      if(c.fire.visible)c.flame.userData.up(now);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
+      if(c.fire.visible)c.flame.userData.up(now);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22});if(!REC)fleetTick()}
   if(!REC||!manual)setShot(shotName,EMB?0:now-shotT0,false);
   citRing();cardTick();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);renderer.render(scene,camera);
   if(REC){octx.setTransform(1,0,0,1,0,0);octx.drawImage(gl,0,0,1080,1920);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
     if(window.kingdomRec.overlay)window.kingdomRec.overlay(octx,1080,1920)}
-  else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
+  else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));fleetLabel(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
   if(!manual)requestAnimationFrame(frame)}
 
 /* ---------- 직업: 그날 직업 댓글 중 좋아요 1등을 한 사람이 그 직업을 갖는다 ----------
@@ -1865,6 +1952,7 @@ if(!REC){let drag=null;
   gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rot:e.button===2||e.shiftKey};tap={x:e.clientX,y:e.clientY,t:performance.now()};gl.setPointerCapture(e.pointerId)});
   gl.addEventListener('pointermove',e=>{if(!drag||(window._PT&&window._PT.size>1))return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}if(drag.rot){userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004))}else panBy(drag.x,drag.y,e.clientX,e.clientY);drag.x=e.clientX;drag.y=e.clientY});
   gl.addEventListener('pointerup',e=>{drag=null;if(!tap||!ready||(walk&&walk.from))return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),dt=performance.now()-tap.t;tap=null;if(moved>10||dt>600)return;
+    if(!walk&&fleetAt(e.clientX,e.clientY)){guardCard();return}
     if(walk||cam.d*userZoom<70){const sp=shopAt(e.clientX,e.clientY);if(sp){showShop(sp);return}const jb=jobAt(e.clientX,e.clientY);if(jb){showJob(jb);return}const h=personAt(e.clientX,e.clientY);if(h){pick=h;showCard(h.c,h.q);return}if(pick||document.getElementById('say')._shop){hideCard();return}if(walk)return}
     const c=cityAt(e.clientX,e.clientY);if(c)enterWalk(c)});
   // 위에서 보는 화면에서 섬이나 이름표를 누르면 그 나라로 들어간다
@@ -1881,7 +1969,7 @@ if(!REC){let drag=null;
     gl.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size!==2||walk)return;const T=two();
       if(pm)panBy(pm[0],pm[1],T.m[0],T.m[1]);if(pd>10&&T.d>10)zoomAt(T.m[0],T.m[1],pd/T.d);let da=T.a-pa;da-=Math.round(da/6.2832)*6.2832;if(pd>40)userYaw+=da;pd=T.d;pa=T.a;pm=T.m});
     const up=e=>{PT.delete(e.pointerId);if(PT.size<2){pd=0;pm=null}};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up)}
-  document.getElementById('quit').addEventListener('click',quitWalk);
+  document.getElementById('quit').addEventListener('click',quitWalk);document.getElementById('guard').addEventListener('click',()=>{const say=document.getElementById('say');if(say._gd&&say.style.display==='block'){say._gd=0;hideCard();return}guardCard();say._gd=1});
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z){const r=gl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,z)}else goAll()}));
   function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;document.getElementById('say').style.display='none'}
@@ -1900,6 +1988,6 @@ if(!REC){let drag=null;
 resize();setShot('all',0,true);loadWorld(true);loadCitizens();requestAnimationFrame(frame);
 })();
 </script>
-<script>if(/^test\./.test(location.hostname)&&!/[?&]embed/.test(location.search)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;bottom:50px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
+<script>if(/^test\./.test(location.hostname)&&!/[?&]embed/.test(location.search)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;bottom:96px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
 </body>
 </html>
