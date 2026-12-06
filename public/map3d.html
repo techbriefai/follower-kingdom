@@ -962,7 +962,7 @@ function guardShow(){const el=document.getElementById('guard'),s=guardNow();if(!
 function guardCard(){const s=guardNow(),say=document.getElementById('say');if(!s)return;pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';const g=s.g,N=x=>x.toLocaleString('ko-KR'),rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일';
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};
   el('nm','⚔️ '+g.foe+'이 오고 있어요');
-  el('ln',s.over?'마감됐어요. 수비대 '+N(s.n)+'명이 '+g.foe+' '+N(g.goal)+'명을 맞아요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 세 나라가 수비대 '+N(g.goal)+'명을 모으면 막아 내요. 모자라면 모자란 만큼 뚫려요.');
+  el('ln',s.over?'마감됐어요. 수비대 '+N(s.n)+'명이 '+g.foe+' '+N(g.goal)+'명을 맞아요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 세 나라가 수비대 '+N(g.goal)+'명을 모으면 막아 내요.');
   el('ln',CITIES.map(c=>c.name+' '+N(s.by[c.id])+'명').join(' · '));
   el('ln','하루 한 번 방문 기여를 하면 수비병 1명이 늘어요. 지도에는 '+g.per+'명마다 한 명이 서 있어요.')}
 // 색이 섞인 조각들을 한 덩어리로(수비병·적 배 한 묶음 그림용)
