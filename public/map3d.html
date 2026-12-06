@@ -318,7 +318,10 @@ function cityPlan(c){const lm=c.era>=5?1:0,key=c.isc+'|'+lm+'|'+(c.era<=6?1:0);i
     sp.sort((u,v)=>angD(u.a,Math.PI/2)-angD(v.a,Math.PI/2));P.spots.push(...sp)}
   // 장터 좌판(광장 가장자리)과 우물
   P.stalls=[];const Rs=Rpl-1.15;for(let i=0;i<12&&P.stalls.length<6;i++){const a=-Math.PI/2+(i+0.5)/12*6.2832;if(P.rad.some(R=>R.r0<=Rpl+0.01&&angD(a,R.a)*Rs<CW/2+0.95))continue;P.stalls.push({a,p:pol(a,Rs)})}
-  P.well=pol(3.6,Rpl*0.5);
+  // 우물: 직업 돌 단(깃발 둘레 1.35, 3.75±2.0 방향), 불, 좌판, 큰길에서 가장 먼 자리
+  {let best=null,bd=-1e9;const rw=Rpl*0.55;for(let i=0;i<64;i++){const a=i/64*6.2832,q=pol(a,rw);let d=1e9;
+    P.rad.forEach(R=>{if(R.r0<=Rpl+0.01)d=Math.min(d,angD(a,R.a)*rw-CW/2-0.6)});P.stalls.forEach(o=>d=Math.min(d,Math.hypot(q[0]-o.p[0],q[1]-o.p[1])-1.5));
+    d=Math.min(d,Math.hypot(q[0]+0.55,q[1]+0.35)-2.4,Math.hypot(q[0]-0.75,q[1]-0.6)-1.2);if(d>bd){bd=d;best=q}}P.well=best}
   // 다니는 길 그물: 큰길 위 마디(광장 끝, 골목과 만나는 곳, 성벽 안쪽 길, 성문 밖, 부두)와 그 사이 길
   const N=[],E=[],node=p=>{N.push({p,adj:[]});return N.length-1},plen=pts=>{let l=0;for(let q=1;q<pts.length;q++)l+=Math.hypot(pts[q][0]-pts[q-1][0],pts[q][1]-pts[q-1][1]);return l},
     link=(i,j,pts)=>{if(i<0||j<0)return;const e={i,j,pts,l:plen(pts)};E.push(e);N[i].adj.push(e);N[j].adj.push(e)},
@@ -360,7 +363,7 @@ function citySlots(c,N){const P=cityPlan(c),key=[P.key,(c.keep||[]).length,(c.mk
   let s=0.27,L=null;for(let pass=0;pass<3;pass++){L=cityGrid(c,P,s);if(L.length>=N*1.04||pass===2)break;s*=Math.sqrt(L.length/(N*1.1))}
   c.slotsK=key;c.rt=[];return c.slots={L,s}}
 function cityGrid(c,P,s){const O=[],cell=new Map(),CS=2.5,put=(x,z,r,box)=>{O.push({x,z,r,box});const o=O[O.length-1];for(let i=Math.floor((x-r)/CS);i<=Math.floor((x+r)/CS);i++)for(let j=Math.floor((z-r)/CS);j<=Math.floor((z+r)/CS);j++){const k=i*4096+j;if(!cell.has(k))cell.set(k,[]);cell.get(k).push(o)}};
-  P.lots.forEach(o=>put(o.x,o.z,0.95));P.stalls.forEach(o=>put(o.p[0],o.p[1],0.85));put(P.well[0],P.well[1],0.85);put(-0.55,-0.35,0.35);if(c.fireSpot)put(0.75,0.6,0.55);
+  P.lots.forEach(o=>put(o.x,o.z,0.95));P.stalls.forEach(o=>put(o.p[0],o.p[1],0.85));put(P.well[0],P.well[1],0.85);put(-0.55,-0.35,0.35);for(let k=-5;k<=5;k++){const an=3.75+k*0.4;put(-0.55+Math.cos(an)*1.35,-0.35+Math.sin(an)*1.35,0.42)}if(c.fireSpot)put(0.75,0.6,0.55);
   if(P.lm)put(0,-(P.Rpl+2.2),3.0);(c.keep||[]).forEach(b=>put(b.x,b.z,b.r));(c.mk||[]).forEach(b=>{if(b.r>0)put(b.x,b.z,b.r)});(c.bpos||[]).forEach(b=>put(b.x,b.z,2.6));
   const hit=(x,z)=>{const L=cell.get(Math.floor(x/CS)*4096+Math.floor(z/CS));if(!L)return false;for(const o of L)if(Math.hypot(x-o.x,z-o.z)<o.r)return true;return false};
   const rg=rnd(c.k*991+7),Rm=Math.max(...P.rad.map(R=>R.rw)),out=[];
