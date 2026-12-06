@@ -782,7 +782,7 @@ function fx(c,T){if(c.evHold){c.fx.visible=false;return}const act=evActive(c,T)[
   c.fx.geometry.attributes.position.needsUpdate=true}
 
 /* ---------- 카메라 ---------- */
-const cam={tx:0,ty:0,tz:10,d:340,p:0.9,yaw:0,fov:32},camT=Object.assign({},cam);let shotName='all',shotT0=0,userYaw=0,userPitch=0,userZoom=1;
+const cam={tx:0,ty:0,tz:10,d:340,p:0.9,yaw:0,fov:32},camT=Object.assign({},cam);let shotName='all',shotT0=0,userYaw=0,userPitch=0,userZoom=1,userPX=0,userPZ=0;
 function worldBox(){let x=0,z0=1e9,z1=-1e9;CITIES.forEach(c=>{const s=(c.isc||1)*1.1;x=Math.max(x,Math.abs(c.x)+RX*s);z0=Math.min(z0,c.z-RZ*s);z1=Math.max(z1,c.z+RZ*s)});return {hw:x/50.1,zr:(z1-z0)/79.8,zc:(z0+z1)/2-4}} // 처음 섬 크기일 때 1,1,0
 function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),port=camera.aspect<1;
   if(EMB){const b=worldBox(),E=[45*b.hw,45*b.zr,9+b.zc,1.0],d=Math.max(E[0]/Math.tan(hf),E[1]/Math.tan(FOV/2));return {tx:0,ty:0,tz:E[2],d,p:E[3],yaw:0,fov:32}} // 첫 화면에 끼운 모습: 세 섬이 칸에 꽉 차게
@@ -799,7 +799,14 @@ function camApply(dt){const k=1-Math.exp(-dt*4.2);for(const key in camT)cam[key]
   clouds.visible=cam.fov>44; // 위에서 내려다볼 땐 구름이 화면을 가리므로 숨긴다
   if(Math.abs(camera.fov-cam.fov)>0.01){camera.fov=cam.fov;camera.updateProjectionMatrix()}
   const p=Math.max(0.08,Math.min(1.45,cam.p+userPitch)),y=cam.yaw+userYaw,d=cam.d*userZoom;
-  camera.position.set(cam.tx+d*Math.cos(p)*Math.sin(y),cam.ty+d*Math.sin(p),cam.tz+d*Math.cos(p)*Math.cos(y));camera.lookAt(cam.tx,cam.ty,cam.tz)}
+  const TX=cam.tx+userPX,TZ=cam.tz+userPZ; // 손가락·마우스가 가리킨 곳으로 확대하면 보는 자리가 그쪽으로 옮겨 간다
+  camera.position.set(TX+d*Math.cos(p)*Math.sin(y),cam.ty+d*Math.sin(p),TZ+d*Math.cos(p)*Math.cos(y));camera.lookAt(TX,cam.ty,TZ)}
+/* 2026-12-06 사용자: 전체에서 확대하면 인스타국 쪽으로만 가니, 내가 보고 싶은 곳으로 확대되게. 가리킨 땅이 화면에서 그 자리에 그대로 있도록 보는 자리를 옮긴다 */
+const ZRC=new T3.Raycaster(),ZV=new T3.Vector2();
+function zoomAt(px,py,f){const z0=userZoom,z1=Math.max(0.15,Math.min(1.6,z0*f));if(z1===z0)return;userZoom=z1;if(walk||px==null)return;
+  const r=gl.getBoundingClientRect();ZV.set((px-r.left)/r.width*2-1,-((py-r.top)/r.height)*2+1);ZRC.setFromCamera(ZV,camera);const o=ZRC.ray.origin,v=ZRC.ray.direction;if(v.y>-0.02)return;
+  const t=(GY-o.y)/v.y,gx=o.x+v.x*t,gz=o.z+v.z*t,k=z1/z0,tx=cam.tx+userPX,tz=cam.tz+userPZ;userPX+=(gx-tx)*(1-k);userPZ+=(gz-tz)*(1-k);
+  const L=Math.max(0,1-userZoom)*150,m=Math.hypot(userPX,userPZ);if(m>L){userPX*=L/m||0;userPZ*=L/m||0}}
 
 /* ---------- 글자(이름표, 위쪽 띠): 3D 그림 위에 평면으로 ---------- */
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
@@ -1281,7 +1288,7 @@ function findCit(raw){const id=normId(raw),say=document.getElementById('say');if
   const add=(t,b)=>{const e=document.createElement(b?'b':'span');e.textContent=t;say.appendChild(e)};
   for(const c of CITIES){const q=(c.cit||[]).find(x=>x.id===id);if(!q)continue;
     if(q.slot>=figTotal(c)){add('@'+q.id,1);add(' 님은 '+c.name+'에 등록됐어요. 아직 섬에 자리가 모자라서, 국민이 더 오면 나타나요.');pick=null;return}
-    exitWalk();navMark('');visitOnce(c);pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;showCard(c,q);pfxAt('confetti',c,q);playBtn(c,q);return}
+    exitWalk();navMark('');visitOnce(c);pick={c,q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;showCard(c,q);pfxAt('confetti',c,q);playBtn(c,q);return}
   pick=null;add('아직 등록되지 않은 아이디예요. ');add("영상 댓글에 '국민 등록'",1);add('이라고 쓰면 내 캐릭터가 생겨요. ');add("'국민 등록 농부'",1);add('처럼 하고 싶은 직업을 같이 써도 돼요. 농부, 나무꾼, 사냥꾼, 상인은 예시이고 뭐든 괜찮아요.')}
 loadVisits();
 function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
@@ -1292,13 +1299,13 @@ function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json
    왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
 let walk=null;const joy={x:0,y:0},keys={},_wp=new T3.Vector3(),_wq=new T3.Quaternion(),_wq2=new T3.Quaternion(),warpEl=document.getElementById('warp');
 function navMark(n){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}
-function enterWalk(c){visitOnce(c);const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;outT=null;walk={c,x:0,z:cityOn(c)?wallAt(c,Math.PI/2)+1.2:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick=null;userZoom=1;joy.x=joy.y=0;
+function enterWalk(c){visitOnce(c);const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;outT=null;walk={c,x:0,z:cityOn(c)?wallAt(c,Math.PI/2)+1.2:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick=null;userZoom=1;userPX=userPZ=0;joy.x=joy.y=0;
   document.body.classList.add('walk');document.body.classList.remove('tp');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
 /* 내 캐릭터로 돌아다니기(3인칭): 내 국민 찾기로 찾은 등록 국민이 내가 된다. 2026-12-05 사용자: "나를 찾으면 내가 그 사람이 되어 3인칭 시점 머리 위에서 직접 그 사람으로 돌아다닐 수 있도록".
    걷기 모드(walk)와 같은 조이스틱·키·끌기를 쓰고, walk.q 가 있으면 카메라가 머리 뒤 위에서 따라온다. 그 국민은 스스로 다니지 않고 내 손대로 걷는다(citizens 에서 건너뜀) */
 function playBtn(c,q){if(!q.a||REC||EMB)return;const b=document.createElement('button');b.type='button';b.className='jshop play';b.textContent='🚶 내 캐릭터로 돌아다니기';b.addEventListener('click',()=>playAs(c,q));document.getElementById('say').appendChild(b)}
 // "그만 걷기": 내 캐릭터였으면 그 사람을 보는 자리로 돌아가 카드(다시 걷기 단추 포함)를 띄운다. 1인칭 걷기였으면 위에서 보는 자리로
-function quitWalk(){if(!walk)return;const w=walk;exitWalk();if(w.q){pick={c:w.c,q:w.q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;showCard(w.c,w.q);playBtn(w.c,w.q)}else navMark('')}
+function quitWalk(){if(!walk)return;const w=walk;exitWalk();if(w.q){pick={c:w.c,q:w.q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;showCard(w.c,w.q);playBtn(w.c,w.q)}else navMark('')}
 function playAs(c,q){if(!q.a||REC)return;const P=q.a.g.position,ry=q.a.g.rotation.y;outT=null;
   walk={c,q,x:P.x,z:P.z,yaw:ry,face:ry,p:-0.42,wph:0,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick={c,q};joy.x=joy.y=0;
   document.body.classList.add('walk','tp');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
@@ -1705,7 +1712,7 @@ window.kingdomRec={_dbg:()=>({walk,groundY,solids,edgeF,personAt,proj,camera,sce
 if(!REC){let drag=null;
   let tap=null;
   gl.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};tap={x:e.clientX,y:e.clientY,t:performance.now()};gl.setPointerCapture(e.pointerId)});
-  gl.addEventListener('pointermove',e=>{if(!drag)return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
+  gl.addEventListener('pointermove',e=>{if(!drag||(window._PT&&window._PT.size>1))return;if(walk){walk.yaw-=(e.clientX-drag.x)*0.005;walk.p=Math.max(-1.1,Math.min(1.1,walk.p-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY};return}userYaw-=(e.clientX-drag.x)*0.006;userPitch=Math.max(-0.6,Math.min(0.5,userPitch+(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}});
   gl.addEventListener('pointerup',e=>{drag=null;if(!tap||!ready||(walk&&walk.from))return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),dt=performance.now()-tap.t;tap=null;if(moved>10||dt>600)return;
     if(walk||cam.d*userZoom<70){const sp=shopAt(e.clientX,e.clientY);if(sp){showShop(sp);return}const jb=jobAt(e.clientX,e.clientY);if(jb){showJob(jb);return}const h=personAt(e.clientX,e.clientY);if(h){pick=h;showCard(h.c,h.q);return}if(pick||document.getElementById('say')._shop){hideCard();return}if(walk)return}
     const c=cityAt(e.clientX,e.clientY);if(c)enterWalk(c)});
@@ -1716,11 +1723,15 @@ if(!REC){let drag=null;
     const t=(GY-camera.position.y)/v.y,gx=camera.position.x+v.x*t,gz=camera.position.z+v.z*t;let best=null,bd=1.25;
     for(const c of CITIES){const d=Math.hypot((gx-c.x)/RX,(gz-c.z)/RZ)/(c.isc||1);if(d<bd){bd=d;best=c}}return best}
   window.kingdomAt=(px,py)=>{const c=ready?cityAt(px,py):null;return c?c.id:null}; // 첫 화면이 어느 섬을 눌렀는지 물어볼 때 쓴다
-  gl.addEventListener('wheel',e=>{e.preventDefault();userZoom=Math.max(0.15,Math.min(1.6,userZoom*(e.deltaY>0?1.1:0.9)))},{passive:false});
+  gl.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.1:0.9)},{passive:false});
+  {const PT=new Map();let pd=0;window._PT=PT; // 두 손가락으로 벌리고 오므리면 두 손가락 가운데로 확대·축소
+    gl.addEventListener('pointerdown',e=>{PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size===2){const [a,b]=[...PT.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null;tap=null}});
+    gl.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size!==2||walk)return;const [a,b]=[...PT.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd>10&&d>10)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pd/d);pd=d});
+    const up=e=>{PT.delete(e.pointerId);if(PT.size<2)pd=0};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up)}
   document.getElementById('quit').addEventListener('click',quitWalk);
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
-  document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z)userZoom=Math.max(0.15,Math.min(1.6,userZoom*z));else goAll()}));
-  function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;document.getElementById('say').style.display='none'}
+  document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z){const r=gl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,z)}else goAll()}));
+  function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;document.getElementById('say').style.display='none'}
   document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{const c=CITIES.find(x=>x.id===b.dataset.n);if(c&&ready)enterWalk(c);else goAll()}));
   const stick=document.getElementById('stick'),knob=stick.firstChild;let sid=null;
   const sset=e=>{const r=stick.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/(R*0.72),y=(e.clientY-r.top-R)/(R*0.72);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;knob.style.transform='translate('+x*R*0.6+'px,'+y*R*0.6+'px)'};
