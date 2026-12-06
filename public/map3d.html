@@ -49,6 +49,10 @@ body.rec #warp{display:none}
 #zoom button{width:46px;height:46px;padding:0;font-size:18px}
 #zoom a{font:700 13px "Noto Sans KR",sans-serif;background:#fff;color:#0e1a3a;border-radius:12px;text-align:center;padding:9px 0;text-decoration:none}
 @media(max-width:700px){#tip{display:none}}
+#live{position:fixed;z-index:3;left:12px;bottom:12px;display:none;align-items:center;gap:7px;max-width:calc(100vw - 90px);box-sizing:border-box;background:rgba(14,26,58,.85);color:#fff;font:500 13px "Noto Sans KR",sans-serif;padding:7px 12px;border-radius:999px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#live b{color:#ffcd46}#live i{flex:none;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.7);animation:livep 2s infinite}
+@keyframes livep{70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+#tip{bottom:52px}body.walk #live{bottom:168px}body.rec #live,body.emb #live{display:none!important}
 /* 첫 화면에 끼워 넣는 모습(?embed): 지도만 보이고 단추는 없다 */
 body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb #stick,body.emb #hint,body.emb #warp,body.emb #vote,body.emb #toast{display:none!important}
 </style>
@@ -61,6 +65,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <div id="warp"></div>
 <button type="button" id="quit">✕ 그만 걷기</button><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><button type="button" data-z="0" aria-label="세 나라 모두 보기">전체</button><a href="./">지도</a></div>
+<div id="live" role="status" aria-live="polite"></div>
 <div id="tip">끌어서 옮기기, 휠로 확대, 오른쪽 버튼으로 돌리기 · 0 전체, 1 유튜브국, 2 틱톡국, 3 인스타국</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script>
@@ -910,6 +915,21 @@ function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)
    서버(functions/api/visit.js)가 없거나 꺼져 있으면 0 으로 두고 그대로 돈다. 영상 녹화(REC)에는 넣지 않는다 */
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
 function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals)VISITS=d.totals}).catch(()=>{})}
+/* 실시간 접속자(2026-12-06 사용자: "실시간 접속자 적용해줘", 참고 thevisl.com/xmas 의 "지금 75명이 함께 있어요").
+   30초마다 functions/api/online.js 에 "아직 있어요"를 보내고, 최근 75초 안에 신호를 보낸 창 수를 왼쪽 아래에 띄운다. 나 말고 1명 이상 있을 때(2명부터)만 보인다.
+   창을 가리거나 10분 동안 손대지 않으면 신호를 멈춘다(무료 한도). 첫 화면에 끼워진 지도(?embed)와 영상 녹화(REC)는 보내지 않는다(첫 화면은 index.html 이 따로 보낸다) */
+const liveNation=()=>{const n=walk?walk.c.id:shotName==='cit'&&pick?pick.c.id:shotName;return ['yt','tt','ig'].includes(n)?n:''};let liveT=0,liveTouch=Date.now(),liveBusy=0;
+const LIVE_SID=(()=>{try{let s=sessionStorage.getItem('fk_sid');if(!s){s=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('fk_sid',s)}return s}catch(e){return Math.random().toString(36).slice(2,14)+Date.now().toString(36)}})();
+function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)return;if(d.n<2){el.style.display='none';return}
+  const nm={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},N=liveNation(),here=N&&d.by[N]>1?' · '+nm[N]+'에 '+d.by[N]+'명':'';
+  el.innerHTML='<i></i>지금 <b>'+d.n+'명</b>이 왕국에 있어요'+here;el.style.display='flex'}
+function livePing(){if(REC||EMB||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
+  fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation()})}).then(r=>r.ok?r.json():null).then(liveShow).catch(()=>{}).finally(()=>{liveBusy=0})}
+if(!REC&&!EMB){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
+  ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{const idle=Date.now()-liveTouch>600000;liveTouch=Date.now();if(idle)livePing()},{passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePing()});
+  addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/online',JSON.stringify({s:LIVE_SID,bye:1}))}catch(e){}});
+  setTimeout(livePing,1500)}
 const KDAY=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 /* 기여할 나라는 사람이 직접 고른다(2026-12-05 사용자: "잘못해서 나는 틱톡국인데 인스타국을 누를 수도"). 나라에 들어가거나 내 국민을 찾으면 하루 한 번 고르는 창이 뜬다.
    '나중에'를 누르면 이 페이지에서는 다시 안 뜬다. 고르면 그날은 바꿀 수 없다(서버가 하루 한 번만 센다) */
@@ -1411,7 +1431,7 @@ function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
    왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
 let walk=null;const joy={x:0,y:0},keys={},_wp=new T3.Vector3(),_wq=new T3.Quaternion(),_wq2=new T3.Quaternion(),warpEl=document.getElementById('warp');
-function navMark(n){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}
+function navMark(n){setTimeout(livePing,60);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n))}
 function enterWalk(c){visitOnce(c);const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.visible?c.dirt.scale.x:2)+2.2;outT=null;walk={c,x:0,z:cityOn(c)?wallAt(c,Math.PI/2)+1.2:Math.min(Rd,e[1]),yaw:Math.PI,p:-0.06,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick=null;userZoom=1;userPX=userPZ=0;joy.x=joy.y=0;
   document.body.classList.add('walk');document.body.classList.remove('tp');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
 /* 내 캐릭터로 돌아다니기(3인칭): 내 국민 찾기로 찾은 등록 국민이 내가 된다. 2026-12-05 사용자: "나를 찾으면 내가 그 사람이 되어 3인칭 시점 머리 위에서 직접 그 사람으로 돌아다닐 수 있도록".
@@ -1863,6 +1883,6 @@ if(!REC){let drag=null;
 resize();setShot('all',0,true);loadWorld(true);loadCitizens();requestAnimationFrame(frame);
 })();
 </script>
-<script>if(/^test\./.test(location.hostname)&&!/[?&]embed/.test(location.search)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
+<script>if(/^test\./.test(location.hostname)&&!/[?&]embed/.test(location.search)){var b=document.createElement("div");b.textContent="시험용";b.style.cssText="position:fixed;left:8px;bottom:50px;z-index:9;background:#ff4d4d;color:#fff;font:700 12px sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none";document.body.appendChild(b)}</script>
 </body>
 </html>

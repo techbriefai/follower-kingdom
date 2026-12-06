@@ -26,6 +26,9 @@ header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
 h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spacing:.5px}
 .nation{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;color:var(--muted)}
 .nation b{color:var(--gold);font-family:var(--display);font-weight:400;font-size:19px}
+.nation .live{display:inline-flex;align-items:center;gap:6px}.nation .live[hidden]{display:none}.rec .nation .live{display:none!important}
+.nation .live i{width:8px;height:8px;border-radius:50%;background:#3ddc84;animation:livep 2s infinite}
+@keyframes livep{0%{box-shadow:0 0 0 0 rgba(61,220,132,.7)}70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
 .nation .tot{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700}
 .demo{background:var(--gold);color:#1b1500;border-radius:8px;padding:6px 10px;font-weight:700}
 .stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a3a5c}
@@ -118,6 +121,7 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
       <span class="tot" id="clock"></span>
       <span>가장 앞선 나라 <b id="lead"></b> <span id="leadEra"></span></span>
       <span>세 나라 인구 <span class="tot" id="total">0</span>명</span>
+      <span id="liveTop" class="live" hidden><i></i>지금 <span class="tot" id="liveN">0</span>명이 왕국에 있어요</span>
     </div>
   </header>
   <nav class="topnav" aria-label="메뉴"><a href="rules.html">규칙 보기</a><a href="log.html">왕국 기록</a><a href="map3d.html">내 국민 찾기 ▶</a></nav>
@@ -295,6 +299,19 @@ const travellers=[],puffs=[];let now=0;
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
 function loadVisits(){fetch('/api/visit',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals)VISITS=d.totals}).catch(()=>{})}
 loadVisits();
+/* 실시간 접속자(2026-12-06, functions/api/online.js): map3d.html 과 같은 방식. 30초마다 "아직 있어요", 2명부터 머리글에 보인다.
+   영상 녹화(.rec)와 #demo 에서는 보내지 않는다. 끼워진 지도(map3d?embed)는 따로 안 보내므로 한 사람은 한 번만 센다 */
+(function(){const isRec=()=>document.documentElement.classList.contains('rec')||document.body.classList.contains('rec')||/#(rec|demo|sim)/.test(location.hash);
+  let sid;try{sid=sessionStorage.getItem('fk_sid');if(!sid){sid=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('fk_sid',sid)}}catch(e){sid=Math.random().toString(36).slice(2,14)+Date.now().toString(36)}
+  let last=0,touch=Date.now(),busy=0;const el=document.getElementById('liveTop'),nEl=document.getElementById('liveN');
+  function ping(){if(isRec()||busy||document.hidden||Date.now()-touch>600000)return;busy=1;last=Date.now();
+    fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:sid,n:''})}).then(r=>r.ok?r.json():null)
+      .then(d=>{if(!d||!d.ok)return;if(d.n<2){el.hidden=true;return}nEl.textContent=d.n.toLocaleString('ko-KR');el.hidden=false}).catch(()=>{}).finally(()=>{busy=0})}
+  setInterval(()=>{if(Date.now()-last>=29000)ping()},5000);
+  ['pointerdown','keydown','wheel','touchstart','scroll'].forEach(e=>addEventListener(e,()=>{const idle=Date.now()-touch>600000;touch=Date.now();if(idle)ping()},{passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
+  addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/online',JSON.stringify({s:sid,bye:1}))}catch(e){}});
+  setTimeout(ping,1200)})();
 function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);c.dev=devAt(c,T)+(VISITS[c.id]||0)*VISIT_DEV;c.tech=techCount(c.dev);
   c.level=(c.pop>0||c.dev>0)?levelOf(CITY_ERAS,c.dev):0;c.era=levelOf(NATION_ERAS,c.dev)})}
 function addPeople(c,n){c.pending+=n;const k=Math.min(n,24);let left=n;
