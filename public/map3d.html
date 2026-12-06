@@ -141,7 +141,7 @@ function groundY(c,x,z){const f=edgeF(c,x,z);if(f<=IFR[3])return GY;let y=IHH[IH
   return y}
 /* 뚫고 지나가면 안 되는 것들(섬 기준 원): 기념 건물, 도시 건물, 사건으로 지은 집, 가게. 걸어서 보는 나와 등록 국민이 함께 쓴다 */
 function solids(c){const k=[c.mk,c.cityB,c.bpos&&c.bpos.length,c.shopP];if(c._solK&&k.every((v,i)=>v===c._solK[i]))return c._sol;c._solK=k;const L=c._sol=[];
-  (c.mk||[]).forEach(b=>{if(b.r>0)L.push({x:b.x,z:b.z,r:b.r*0.85})});(c.cityB||[]).forEach(b=>L.push({x:b.x,z:b.z,r:b.rad+0.1}));
+  (c.mk||[]).forEach(b=>{if(b.r>0)L.push({x:b.x,z:b.z,r:b.r*0.85});else if(b.fire)L.push({x:b.x,z:b.z,r:1.2,fire:1})}); // 광장 모닥불도 막는다(c.cityB||[]).forEach(b=>L.push({x:b.x,z:b.z,r:b.rad+0.1}));
   (c.bpos||[]).forEach(b=>L.push({x:b.x,z:b.z,r:2.5,hx:1.95,hz:1.65,cs:Math.cos(b.ry||0),sn:Math.sin(b.ry||0)}));(c.shopP||[]).forEach(s=>L.push({x:s.p[0],z:s.p[2],r:0.85}));return L} // 기념 건물은 네모(3.7×3.0)라 원 대신 네모(hx,hz)로 막는다
 // 원 안에 들어간 점을 원 밖 가장 가까운 곳으로 밀어낸다(벽을 따라 미끄러지며 돌아간다). skip 원은 건너뛴다(그 안이 목적지인 일터)
 function inB(b,x,z,pad){const dx=x-b.x,dz=z-b.z;if(b.hx==null)return Math.hypot(dx,dz)<b.r+pad;const lx=dx*b.cs-dz*b.sn,lz=dx*b.sn+dz*b.cs;return Math.abs(lx)<b.hx+pad&&Math.abs(lz)<b.hz+pad}
@@ -401,12 +401,12 @@ function cityRoute(c,A,B,raw){const P=cityPlan(c),N=P.N,E=P.E,plen=pts=>{let l=0
   for(let q=1;q<o.length-1;q++){const p0=k[k.length-1],p1=o[q],p2=o[q+1];if((Math.abs(r(p0)-r(p1))<0.04&&Math.abs(r(p1)-r(p2))<0.04&&angD(th(p0),th(p2))<2.5)||(angD(th(p0),th(p1))<0.004&&angD(th(p1),th(p2))<0.004))continue;k.push(p1)}
   if(o.length>1)k.push(o[o.length-1]);return k.filter(p=>Math.hypot(p[0]-A[0],p[1]-A[1])>0.05&&Math.hypot(p[0]-B[0],p[1]-B[1])>0.05)}
 // 국민이 서는 자리: 광장과 길 위(집 터·장터·우물·일터는 피한다). 광장을 먼저, 그다음 길에 고루 흩어진다
-function citySlots(c,N){const P=cityPlan(c),key=[P.key,(c.keep||[]).length,(c.mk||[]).length,(c.bpos||[]).length,c.fireSpot?1:0].join('|');
+function citySlots(c,N){const P=cityPlan(c),key=[P.key,c.era<3?0:1,(c.keep||[]).length,(c.mk||[]).length,(c.bpos||[]).length,c.fireSpot?1:0].join('|');
   if(c.slots&&c.slotsK===key&&c.slots.L.length>=N)return c.slots;
   let s=0.27,L=null;for(let pass=0;pass<3;pass++){L=cityGrid(c,P,s);if(L.length>=N*1.04||pass===2)break;s*=Math.sqrt(L.length/(N*1.1))}
   c.slotsK=key;c.rt=[];return c.slots={L,s}}
 function cityGrid(c,P,s){const O=[],cell=new Map(),CS=2.5,put=(x,z,r,box)=>{O.push({x,z,r,box});const o=O[O.length-1];for(let i=Math.floor((x-r)/CS);i<=Math.floor((x+r)/CS);i++)for(let j=Math.floor((z-r)/CS);j<=Math.floor((z+r)/CS);j++){const k=i*4096+j;if(!cell.has(k))cell.set(k,[]);cell.get(k).push(o)}};
-  P.lots.forEach(o=>put(o.x,o.z,0.95));P.stalls.forEach(o=>put(o.p[0],o.p[1],0.85));put(P.well[0],P.well[1],0.85);put(-0.55,-0.35,0.35);for(let k=-5;k<=5;k++){const an=3.75+k*0.4;put(-0.55+Math.cos(an)*1.35,-0.35+Math.sin(an)*1.35,0.42)}if(c.fireSpot)put(0.75,0.6,0.55);
+  P.lots.forEach(o=>put(o.x,o.z,0.95));if(c.era<3)P.stalls.forEach(o=>put(o.p[0],o.p[1],0.85));put(P.well[0],P.well[1],0.85);put(-0.55,-0.35,0.35);for(let k=-5;k<=5;k++){const an=3.75+k*0.4;put(-0.55+Math.cos(an)*1.35,-0.35+Math.sin(an)*1.35,0.42)}if(c.fireSpot)put(0.75,0.6,1.35); // 모닥불 돌 둘레(약 1.2)에는 서 있는 자리를 두지 않는다
   if(P.lm)put(0,-(P.Rpl+2.2),3.0);(c.keep||[]).forEach(b=>put(b.x,b.z,b.r));(c.mk||[]).forEach(b=>{if(b.r>0)put(b.x,b.z,b.r)});(c.bpos||[]).forEach(b=>put(b.x,b.z,2.6));
   const hit=(x,z)=>{const L=cell.get(Math.floor(x/CS)*4096+Math.floor(z/CS));if(!L)return false;for(const o of L)if(Math.hypot(x-o.x,z-o.z)<o.r)return true;return false};
   const rg=rnd(c.k*991+7),Rm=Math.max(...P.rad.map(R=>R.rw)),out=[];
@@ -500,7 +500,8 @@ function cityscape(c){const era=c.era,act=era>=2&&c.vis>0;
   if(era<=3)for(let i=n;i<Math.min(L.length,n+60);i++){l=L[i];const g=h01(c.k,l.id,77);A('p',0,0,0,1.35,0.05,1.15,0x7a5a3c);for(const z of [-0.36,0,0.36])A('p',0,0.05,z,1.2,0.13+0.05*g,0.15,g<0.4?0x6fae4a:g<0.75?0x8cbf4e:0xc9b44a)} // 빈 집 터는 텃밭
   // 광장: 장터 좌판과 우물
   const AW=[c.color,0xe9c46a,0x90be6d,0xf28482,0x84a59d,0xf4a261];
-  P.stalls.forEach((T,i)=>{const ry=Math.atan2(-T.p[0],-T.p[1]);l={x:T.p[0],z:T.p[1],ry,cs:Math.cos(ry),sn:Math.sin(ry)};
+  P.stalls.forEach((T,i)=>{if(era>=3)return; // 2026-12-06 사용자: "광장 가운데에 아무 의미 없이 있는 상점 없애줘" → 청동기부터 광장 좌판은 두지 않는다(가게는 직업 가게만). 농경까지는 볏짚 더미·바구니
+    const ry=Math.atan2(-T.p[0],-T.p[1]);l={x:T.p[0],z:T.p[1],ry,cs:Math.cos(ry),sn:Math.sin(ry)};
     if(era<=2&&c.B.y){A('y',0,0,0,1.0,1.0,1.0,0xffffff);if(c.B.b){A('b',0.62,0,0.3,0.42,0.42,0.42,0xffffff);A('b',-0.58,0,0.36,0.36,0.36,0.36,0xf2e8d8)}foot.push({x:l.x,z:l.z,rad:0.6});return} // 볏짚 더미·곡식 바구니 3D 모델
     if(era>=3&&c.B.q){A('q',0,0,0,1.55,1.55,1.55,0xffffff);foot.push({x:l.x,z:l.z,rad:0.7});return} // 장터 좌판 3D 모델
     if(era<=2){A('k',0,0,0,0.95,0.9,0.95,0xdcb85e);A('c',0.6,0,0.25,0.34,0.3,0.34,0x9a6b3c);A('c',0.6,0.3,0.25,0.3,0.03,0.3,0xe8c86a);A('c',-0.55,0,0.3,0.28,0.26,0.28,0x8a5f36);foot.push({x:l.x,z:l.z,rad:0.6});return} // 시장 전: 볏짚 더미와 곡식 바구니
@@ -786,7 +787,7 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
     D.f(m);if(JOBW[kind]&&!c.jobSpot[kind])m.job('work',-0.55,D.r*0.78,[0,0],0.5);const body=pb.mesh();geo(body.geometry);f.add(body);c.mk.push({x,z,h:D.h*k,name,r:D.r*k,need:JOBNEED[kind]?kind:''});c.keep.push({x,z,r:D.r*k+0.3})};
   ev.forEach(e=>place(e.mark,e.label||MARK_NAME[e.mark]||e.text));
   for(let i=1;i<nt;i++)if(i!==13)place('t'+i,TNAME[i]);
-  if(nt>=1&&c.era<7){c.mk.push({x:0.75,z:0.6,h:2.4,name:TNAME[0],r:0});if(!c.fireSpot)c.fireSpot={x:0.75,z:0.6,r:1.25*c.psc}}
+  if(nt>=1&&c.era<7){c.mk.push({x:0.75,z:0.6,h:2.4,name:TNAME[0],r:0,fire:1});if(!c.fireSpot)c.fireSpot={x:0.75,z:0.6,r:Math.max(1.55,1.25*c.psc)}} // 불 쬐는 자리는 돌 둘레(1.3) 밖
   if(nt>13&&PL){const q=pol(PL.da,(PL.Rpl+wallAt(c,PL.da))/2);c.mk.push({x:q[0],z:q[1],h:1.2,name:TNAME[13],r:0})} // 도시는 길이 이미 돌길
   else if(nt>13){ // 포장도로: 부두에서 광장까지 돌을 깐다
     const D=c.dock.D,dl=Math.hypot(D[0],D[1]),ux=D[0]/dl,uz=D[1]/dl,r1=c.Rc+0.2,pb=PB(),ry=Math.atan2(ux,uz);
@@ -830,7 +831,11 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;if(!c.atF)c.atF=new Uint8Array
         if(h01(c.k,i,1100+n-1)<pv){const q=sa(n-1);ax=q[0];az=q[1]}if(h01(c.k,i,1100+n)<pv){const q=sa(n);bx=q[0];bz=q[1];atF=1}}
       const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),tw=Math.min(T*0.75,d/(1.05*sc)),u=tw>0?(tt-n)*T/tw:1,g=c.wt0!=null&&i>=c.wn0?Math.min(1,(now-c.wt0)/3):1;
       let px,pz;if(u<1){px=ax+dx*u;pz=az+dz*u;w=u*d*5.5/sc+0.001}else{px=bx;pz=bz}
-      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;if(c.ox){x+=c.ox[i];z+=c.oz[i]}if(atF&&u>=1){ry=Math.atan2(F.x-x,F.z-z);warm=1}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
+      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;if(c.ox){x+=c.ox[i];z+=c.oz[i]}
+      // 2026-12-06 사용자: "모닥불에 사람들이 막 들어갔다 나오는데" → 불(돌 둘레) 안으로는 못 들어가고 둘레를 따라 비켜 간다
+      if(c.fire.visible){const fx=x-0.75,fz=z-0.6,fd=Math.hypot(fx,fz);if(fd<1.3){const s=1.3/Math.max(fd,1e-3);x=0.75+fx*s;z=0.6+fz*s}}
+      if(F&&F.x!==0.75){const fx=x-F.x,fz=z-F.z,fd=Math.hypot(fx,fz),fr=F.r*0.82;if(fd<fr){const s=fr/Math.max(fd,1e-3);x=F.x+fx*s;z=F.z+fz*s}}
+      if(atF&&u>=1){ry=Math.atan2(F.x-x,F.z-z);warm=1}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
     else y=GY+Math.abs(Math.sin(now*2.2+ry*3))*0.06*sc;
     sy*=c.tall[i];
     const cs=Math.cos(ry)*sc,sn=Math.sin(ry)*sc,o=i*16;
@@ -1269,7 +1274,7 @@ function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>
   else if(act==='dance')aPose(a,x,z,S.face+u*3.2,{y:Math.abs(Math.sin(u*6))*0.16*a.sc,rx:-2.7,lx:-2.7,rz:0.35,lz:-0.35});
   else aPose(a,x,z,S.face,{kneel:true,y:-0.2*a.sc});
   const G=a.g.position,P=[G.x+(q.ox||0),G.z+(q.oz||0)];
-  if(act==='walk'){const T=S.to;pushOut(c,P,0.25*a.sc,b=>inB(b,T[0],T[1],0.3))}else pushOut(c,P,0.2*a.sc,b=>b.hx==null) // 서 있을 때도 기념 건물 벽 안으로 밀려 들어가지 않는다 // 걷는 동안 건물을 뚫지 않고 옆으로 비켜 간다(일터가 건물 안이면 그 건물만 빼고)
+  if(act==='walk'){const T=S.to;pushOut(c,P,0.25*a.sc,b=>inB(b,T[0],T[1],0.3))}else pushOut(c,P,0.2*a.sc,b=>b.hx==null&&!b.fire) // 서 있을 때도 모닥불 안에 서 있지 않는다. 서 있을 때도 기념 건물 벽 안으로 밀려 들어가지 않는다 // 걷는 동안 건물을 뚫지 않고 옆으로 비켜 간다(일터가 건물 안이면 그 건물만 빼고)
   {const f=edgeF(c,P[0],P[1]);if(f>0.93){P[0]*=0.93/f;P[1]*=0.93/f}} // 물속으로 걸어 들어가지 않는다
   G.x=P[0];G.z=P[1];G.y+=groundY(c,P[0],P[1])-GY;citFx(c,q,act)})}
 /* 사람끼리 겹치지 않게: 몸이 닿을 만큼 가까운 두 사람을 서로 반대쪽으로 밀어낸다. 밀린 거리는 천천히 제자리로 돌아온다.
