@@ -479,11 +479,21 @@ function smokeTick(c){const m=c.B&&c.B.s;if(!m)return;const E=c.smk||[];let i=0;
   for(let e=0;e<E.length&&i<36;e++)for(let j=0;j<4;j++){const t=(now*0.22+j/4+e*0.37)%1,sc=(0.3+t*0.9)*(1-t*t*t);put(m,i++,E[e][0]+t*1.3+Math.sin(now+j)*0.08,GY+E[e][1]+t*3.4,E[e][2]+t*0.4,0,sc)}
   if(i||m.count){m.count=i;m.instanceMatrix.needsUpdate=true}}
 /* 1등 댓글로 생긴 건물 */
+/* 2026-12-06 사용자: 사건 건물 이름은 위에 띄우지 말고 건물 앞 팻말로. 문 옆에 나무 기둥과 앞뒤로 글자가 있는 판자(집이 1.6배라 작게 만든다) */
+function nameBoard(name){const g=new T3.Group(),dk=std(0x5f3d22);g.position.set(0.78,0,1.05);
+  [-0.46,0.46].forEach(x=>{const post=new T3.Mesh(new T3.CylinderGeometry(0.035,0.045,1.06,6).translate(x,0.53,0),dk);post.castShadow=true;g.add(post)}); /* 판자 양옆 기둥 둘 */
+  const fr=new T3.Mesh(new T3.BoxGeometry(0.86,0.36,0.05).translate(0,0.86,0),dk);fr.castShadow=true;g.add(fr);
+  const cv=document.createElement('canvas');cv.width=512;cv.height=208;const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;tx.anisotropy=4;
+  const draw=()=>{const x=cv.getContext('2d');x.fillStyle='#e9c98f';x.fillRect(0,0,512,208);x.strokeStyle='rgba(120,80,40,.25)';x.lineWidth=3;for(let y=36;y<208;y+=44){x.beginPath();x.moveTo(0,y);x.lineTo(512,y+6);x.stroke()} /* 나뭇결 */
+    x.textAlign='center';x.textBaseline='middle';let fs=96;x.font='400 '+fs+'px Jua,"Noto Sans KR",sans-serif';while(x.measureText(name).width>460&&fs>40){fs-=4;x.font='400 '+fs+'px Jua,"Noto Sans KR",sans-serif'}
+    x.fillStyle='#4a2c18';x.fillText(name,256,110);tx.needsUpdate=true};
+  draw();if(document.fonts&&document.fonts.load)document.fonts.load('400 96px Jua',name).then(draw).catch(()=>{});
+  const pg=new T3.PlaneGeometry(0.8,0.32);[0,Math.PI].forEach(r=>{const b=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));b.position.set(0,0.86,Math.cos(r)*0.028);b.rotation.y=r;g.add(b)});return g}
 function buildModels(c){const T=Date.now(),list=c.builds.filter(e=>e.t<=T),PL=c.era>=2&&figTotal(c)>0?cityPlan(c):null,bk=list.length+'|'+(PL?PL.key:'');if(bk===c.bposK)return;c.bposK=bk;
   while(c.bgroup.children.length)c.bgroup.remove(c.bgroup.children[0]);c.bpos=[];
   list.forEach((e,j)=>{const sp=PL&&PL.spots[PL.spots.length-1-j],a=-2.2+j*0.75,r=Math.min(15,Math.max(8,c.Rc+5.2)),x=sp?sp.x:Math.cos(a)*r,z=sp?sp.z:Math.sin(a)*r,h=new T3.Group();h.position.set(x,GY,z);h.rotation.y=sp?Math.atan2(-x,-z):-a+Math.PI/2;h.scale.setScalar(1.6);
     const w=new T3.Mesh(new T3.BoxGeometry(2.3,1.6,1.9).translate(0,0.8,0),std(0xb07a47)),rf=new T3.Mesh(new T3.ConeGeometry(2.0,1.3,4).rotateY(Math.PI/4).translate(0,2.25,0),std(0x7a4a22));
-    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)});c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y})});
+    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)});h.add(nameBoard(e.name));c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y})});
   c.Rc=0;layout(c,c.fig)}
 
 /* ---------- 일지의 흔적: 나라 일지에 "알아냈습니다 / 일어났습니다"라고 적힌 일은 마을에 실제로 보여야 한다(사용자) ----------
@@ -817,8 +827,7 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
   const near=cam.d*userZoom<230;
   const tight=cam.fov>45;
   CITIES.forEach(c=>{if(tight&&Math.hypot(c.x-cam.tx,c.z-cam.tz)>24)return; // 가까운 장면에서는 그 나라 이름표만
-    if(near&&!c.evHold)c.bpos.forEach(b=>{const k0=k;{k=tight?k0*1.7:k0}const q=proj(c.x+b.x,GY+6.4,c.z+b.z,W,H);if(!q){k=k0;return}ctx.font='700 '+26*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(b.name).width+22*k;
-      ctx.fillStyle='rgba(10,24,38,.8)';rr(ctx,q[0]-w/2,q[1]-26*k,w,38*k,9*k);ctx.fill();ctx.fillStyle='#ffd166';ctx.fillText(b.name,q[0],q[1]);k=k0});
+    /* 사건 건물 이름은 위에 띄우지 않고 건물 앞 팻말(nameBoard)로 보여 준다(2026-12-06 사용자) */
     /* 2026-12-06 사용자: 기술·일터 이름표(농사, 나무꾼 구함 …)는 띄우지 않는다. 가게 간판으로 본다 */
     if(near&&REC&&!c.scns)(c.jobs||[]).forEach((j,ji)=>{ /* 2026-12-06 사용자: 자리 이름표는 늘 띄우지 않고 눌렀을 때만 카드로(영상에서는 그대로) */ const q=proj(c.x+j.x,GY+j.h+0.35,c.z+j.z,W,H);if(!q)return;const kk=tight?k*1.5:k;q[1]-=ji*46*kk;const t=j.job+(j.user?' · '+j.user:'');ctx.font='700 '+26*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk;
       ctx.fillStyle='#ffd166';rr(ctx,q[0]-w/2,q[1]-27*kk,w,40*kk,20*kk);ctx.fill();ctx.fillStyle='#152033';ctx.fillText(t,q[0],q[1])});
