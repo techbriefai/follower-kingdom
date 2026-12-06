@@ -92,6 +92,9 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
 .goods iframe{display:block;border:0;border-radius:8px;background:#fff}
 @media(max-width:520px){.goods figure{width:31%}.goods em{display:none}.goods b{font-size:12px}.goods iframe{width:100%;max-width:120px}}
 .shop .ad{margin:0;font-size:12px;color:var(--muted)}
+.goods .gi{width:96px;height:96px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:46px;line-height:1}
+.goods .gbtn{background:#346aff;color:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+@media(max-width:520px){.goods .gi{width:72px;height:72px;font-size:36px}.goods .gbtn{font-size:11px;padding:6px 8px;white-space:normal}}
 .note{font-size:12px;color:var(--muted);margin:0}
 .join{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
 .join h3{margin:0;font-family:var(--display);font-weight:400;font-size:17px}.join h3 small{font-family:var(--body);font-size:12px;color:var(--muted);margin-left:6px}
@@ -139,12 +142,8 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
 
   <!-- 왕국 상점: 쿠팡 파트너스 링크. 그날 영상과 이어지는 물건 2~3개만. 방문자가 직접 눌러야만 이동한다(자동 이동 금지) -->
   <section class="shop" aria-label="왕국 상점">
-    <h3>왕국 상점 <small>오늘 영상에 나온 것들</small></h3>
-    <div class="goods">
-      <figure><figcaption><em>유튜브국이 숯을 구운 날</em><b>캠핑용 화로대</b></figcaption><iframe src="https://coupa.ng/crEBlO" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" loading="lazy" title="쿠팡 상품: 캠핑용 화로대"></iframe></figure>
-      <figure><figcaption><em>인스타국이 전쟁을 선포한 날</em><b>땅따먹기</b></figcaption><iframe src="https://coupa.ng/crEBo7" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" loading="lazy" title="쿠팡 상품: 땅따먹기"></iframe></figure>
-      <figure><figcaption><em>나라 이야기를 좋아한다면</em><b>로마 신화 이야기</b></figcaption><iframe src="https://coupa.ng/crEBge" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" loading="lazy" title="쿠팡 상품: 로마 신화 이야기"></iframe></figure>
-    </div>
+    <h3>왕국 상점 <small>최근 1등 댓글로 일어난 일과 이어지는 것들</small></h3>
+    <div class="goods" id="goods"></div>
     <p class="ad">이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
   </section>
 
@@ -237,7 +236,16 @@ function buildSegs(){CITIES.forEach(c=>{const ev=evFor(c),pts=new Set(HIST.map(h
     ev.forEach(e=>{if(e.boost&&e.t<=a&&a<e.t+e.hours*3600000)m*=e.boost;if(e.dev&&e.t===a)jump+=e.dev});
     return {a,b:i+1<ts.length?ts[i+1]:Infinity,rate:popAt(c,a)*m/3600000,jump}});
   c.builds=ev.filter(e=>e.type==='build')})}
-function setWorld(w){
+/* 왕국 상점(2026-12-06 사용자): 가장 최근 1등 댓글 사건(world.json events 의 mark)에 맞는 가게를 알아서 띄운다. 링크는 사용자가 준 쿠팡 파트너스 링크만 쓰고, 누를 때만 이동한다 */
+const SHOPEV={fire:['🔥','모닥불 가게','캠핑 화로대','https://link.coupang.com/a/jd6dtFO1vg','crEBlO'],coal:['🔥','모닥불 가게','캠핑 화로대','https://link.coupang.com/a/jd6dtFO1vg','crEBlO'],weapons:['⚔️','무기 가게','블록 칼과 방패 만들기','https://link.coupang.com/a/jeuDNWwi2C','crEZ6C'],warflag:['⚔️','무기 가게','블록 칼과 방패 만들기','https://link.coupang.com/a/jeuDNWwi2C','crEZ6C'],retreat:['⛺','병사 쉼터','캠핑 의자·텐트','https://link.coupang.com/a/jfFQDF3ZBs','crFHyf'],ally:['🚩','깃발 가게','만국기·깃발 만들기','https://link.coupang.com/a/jfFR5smp9E','crFHzQ'],catapult:['🪨','공성 무기 공방','나무 투석기 만들기','https://link.coupang.com/a/jfFOLIwQLs','crFHwg'],build:['🪚','나무꾼 공방','원목 공구함 만들기','https://link.coupang.com/a/jet8wOJsRM','crEZA5']};
+function renderShop(evs){const box=document.getElementById('goods');if(!box)return;const sec=box.closest('.shop'),now=Date.now();
+  const L=(evs||[]).map(e=>({t:Date.parse(e.t),to:e.to,label:e.label||e.name||'',S:SHOPEV[e.mark]||(e.type==='build'?SHOPEV.build:null)})).filter(e=>isFinite(e.t)&&e.t<=now&&e.S);
+  if(!L.length){sec.style.display='none';return}sec.style.display='';const T=Math.max(...L.map(e=>e.t)),pick=L.filter(e=>e.t>T-12*3600000).slice(-3);box.textContent='';
+  pick.forEach(e=>{const c=CITIES.find(q=>q.id===e.to),f=document.createElement('figure'),cap=document.createElement('figcaption'),em=document.createElement('em'),b=document.createElement('b'),ic=document.createElement('span'),a=document.createElement('a');
+    em.textContent=(c?c.name+' · ':'')+e.label;b.textContent=e.S[2];cap.append(em,b);f.append(cap);
+    if(e.S[4]){const fr=document.createElement('iframe');fr.src='https://coupa.ng/'+e.S[4];fr.width=120;fr.height=240;fr.setAttribute('frameborder','0');fr.setAttribute('scrolling','no');fr.referrerPolicy='unsafe-url';fr.loading='lazy';fr.title='쿠팡 상품: '+e.S[2];f.append(fr)} // 사용자가 보낸 쿠팡 위젯(사진 상자)
+    else{ic.className='gi';ic.textContent=e.S[0];a.className='gbtn';a.href=e.S[3];a.target='_blank';a.rel='noopener sponsored nofollow';a.textContent=e.S[2];f.append(ic,a)}box.append(f)})}
+function setWorld(w){renderShop(w.events);
   EVENTS=(w.events||[]).map(e=>({t:Date.parse(e.t),to:e.to||'all',type:e.type||'news',text:e.text||'',name:e.name||'기념 건물',
     boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
   HIST=(w.history||[]).map(h=>({t:Date.parse(h.t),yt:+h.yt||0,tt:+h.tt||0,ig:+h.ig||0})).filter(h=>isFinite(h.t)).sort((a,b)=>a.t-b.t);
