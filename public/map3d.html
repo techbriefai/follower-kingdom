@@ -141,7 +141,7 @@ function groundY(c,x,z){const f=edgeF(c,x,z);if(f<=IFR[3])return GY;let y=IHH[IH
   return y}
 /* 뚫고 지나가면 안 되는 것들(섬 기준 원): 기념 건물, 도시 건물, 사건으로 지은 집, 가게. 걸어서 보는 나와 등록 국민이 함께 쓴다 */
 function solids(c){const k=[c.mk,c.cityB,c.bpos&&c.bpos.length,c.shopP];if(c._solK&&k.every((v,i)=>v===c._solK[i]))return c._sol;c._solK=k;const L=c._sol=[];
-  (c.mk||[]).forEach(b=>{if(b.r>0)L.push({x:b.x,z:b.z,r:b.r*0.85})});(c.cityB||[]).forEach(b=>L.push({x:b.x,z:b.z,r:b.rad+0.1}));
+  (c.mk||[]).forEach(b=>{if(b.r>0)L.push({x:b.x,z:b.z,r:b.r*0.85});else if(b.fire)L.push({x:b.x,z:b.z,r:1.2,fire:1})}); // 광장 모닥불도 막는다(c.cityB||[]).forEach(b=>L.push({x:b.x,z:b.z,r:b.rad+0.1}));
   (c.bpos||[]).forEach(b=>L.push({x:b.x,z:b.z,r:2.5,hx:1.95,hz:1.65,cs:Math.cos(b.ry||0),sn:Math.sin(b.ry||0)}));(c.shopP||[]).forEach(s=>L.push({x:s.p[0],z:s.p[2],r:0.85}));return L} // 기념 건물은 네모(3.7×3.0)라 원 대신 네모(hx,hz)로 막는다
 // 원 안에 들어간 점을 원 밖 가장 가까운 곳으로 밀어낸다(벽을 따라 미끄러지며 돌아간다). skip 원은 건너뛴다(그 안이 목적지인 일터)
 function inB(b,x,z,pad){const dx=x-b.x,dz=z-b.z;if(b.hx==null)return Math.hypot(dx,dz)<b.r+pad;const lx=dx*b.cs-dz*b.sn,lz=dx*b.sn+dz*b.cs;return Math.abs(lx)<b.hx+pad&&Math.abs(lz)<b.hz+pad}
@@ -203,6 +203,50 @@ const G={trunk:new T3.CylinderGeometry(0.13,0.18,0.7,5).translate(0,0.35,0),pine
 const M4=new T3.Matrix4(),Q=new T3.Quaternion(),V=new T3.Vector3(),S=new T3.Vector3(),YAX=new T3.Vector3(0,1,0),C3=new T3.Color();
 function put(mesh,i,x,y,z,ry,sx,sy){Q.setFromAxisAngle(YAX,ry);M4.compose(V.set(x,y,z),Q,S.set(sx,sy==null?sx:sy,sx));mesh.setMatrixAt(i,M4)}
 function inst(geo,mat,n,shadow){const m=new T3.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.castShadow=shadow!==false;m.receiveShadow=true;return m}
+/* ---------- 3D 모델(2026-12-06 사용자: 남은 크레딧으로 지도 건물을 3D 모델로. 인물 모델은 일단 빼고) ----------
+   public/models/*.glb 는 studio/glb_slim.py 로 줄인 것: 바닥 가운데가 0, 가로·앞뒤 큰 쪽이 1, 문은 +z. 다 받기 전에는 예전 도형 그대로.
+   ?glb=0 이면 안 쓴다(비교용). 영상 뽑기(REC)에서는 아직 쓰지 않는다(영상 모습이 갑자기 바뀌지 않게) */
+const GLBON=!REC&&!/[?&]glb=0/.test(location.search),MDL={};
+function glbParse(buf){const dv=new DataView(buf);let o=12,js,bin=0;while(o<dv.byteLength){const n=dv.getUint32(o,true),t=dv.getUint32(o+4,true);if(t===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,o+8,n)));else if(t===0x004E4942)bin=o+8;o+=8+n}
+  const A=i=>{const a=js.accessors[i],v=js.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3}[a.type],C=a.componentType===5126?Float32Array:a.componentType===5125?Uint32Array:Uint16Array;return new C(buf,bin+(v.byteOffset||0),a.count*n)};
+  const pr=js.meshes[0].primitives[0],at=pr.attributes,g=new T3.BufferGeometry();
+  g.setAttribute('position',new T3.BufferAttribute(A(at.POSITION),3));g.setAttribute('normal',new T3.BufferAttribute(A(at.NORMAL),3));g.setAttribute('uv',new T3.BufferAttribute(A(at.TEXCOORD_0),2));g.setIndex(new T3.BufferAttribute(A(pr.indices),1));
+  const mat=new T3.MeshStandardMaterial({roughness:0.9,metalness:0});
+  if(js.images){const v=js.bufferViews[js.images[0].bufferView],im=new Image(),tx=new T3.Texture(im);tx.flipY=false;tx.encoding=T3.sRGBEncoding;tx.anisotropy=4;
+    im.onload=()=>{tx.needsUpdate=true;mat.map=tx;mat.needsUpdate=true};im.src=URL.createObjectURL(new Blob([new Uint8Array(buf,bin+(v.byteOffset||0),v.byteLength)],{type:'image/jpeg'}))}
+  return {geo:g,mat,h:(js.extras&&js.extras.height)||1}}
+const MK_MDL=['campfire','kiln','weaponrack','catapult','shopstall','stonehouse','mudhouse','hut']; // 표시(MARK)·가게가 쓰는 모델: 받으면 표시를 다시 짓는다 // 일지 흔적(MARK) 안에서 쓰는 모델: 받으면 흔적을 다시 짓는다
+function mdlLoad(name){fetch('models/'+name+'.glb').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{MDL[name]=glbParse(b);CITIES.forEach(c=>{c.cityKey='';c.bposK='';if(MK_MDL.includes(name))c.mkKey=''});mdlApply(name)}).catch(()=>{})}
+if(GLBON)['cabin','well','hut','mudhouse','stonehouse','stonetower','watchtower','stall','haystack','basket','campfire','kiln','weaponrack','catapult','ship','shopstall'].forEach(mdlLoad);
+const MDLB=[['h','hut',240],['W','well',2],['m','mudhouse',240],['n','stonehouse',240],['o','stonetower',60],['t','watchtower',40],['q','stall',24],['y','haystack',24],['b','basket',72]];
+function mdlB(c){MDLB.forEach(([k,nm,n])=>{if(MDL[nm]&&!c.B[k]){const m=inst(MDL[nm].geo,MDL[nm].mat,n);m.count=0;c.g.add(m);c.B[k]=m}})} // 도시 묶음(c.B)에 모델 묶음을 더한다
+function mdlMesh(name,s,sy){const M=MDL[name],m=new T3.Mesh(M.geo,M.mat);m.scale.set(s,sy||s,s);m.castShadow=m.receiveShadow=true;return m}
+// 묶음 밖에서 따로 그리는 것: 광장 모닥불(c.fire)과 부두로 오는 배(c.boats)
+function mdlApply(name){CITIES.forEach(c=>{
+  if(name==='campfire'&&c.fire){c.fire.children.forEach(o=>{if(o.geometry&&o.geometry.type==='BoxGeometry')o.visible=false});c.fire.add(mdlMesh('campfire',1.25))}
+  if(name==='ship'&&c.boats)c.boats.forEach(b=>{const H=MDL.ship.h*4;b.children.forEach(o=>o.visible=false);const m=mdlMesh('ship',4);m.position.y=-0.42;b.add(m); // 돛은 모델의 흰 돛, 돛대 끝에 나라 색 깃발
+    const fl=new T3.Mesh(new T3.PlaneGeometry(0.9,0.5).translate(0.45,0,0),new T3.MeshStandardMaterial({color:c.color,side:T3.DoubleSide,roughness:0.9}));fl.position.set(0,H-0.42-0.3,0);b.add(fl)})})}
+// 2026-12-06 진짜 불처럼(사용자: "진짜 불같지가 않아"): 원뿔 하나 대신 겹친 불꽃 혀(빨강→주황→노랑→흰빛)가 따로 흔들리고, 불티가 떠오르고, 바닥이 불빛으로 밝다.
+// 모양·재질은 모든 불이 함께 쓴다(지우지 않는다). mkFire(크기, 씨앗) → 그룹, g.userData.up(t) 로 움직인다. 높이는 약 크기 × 0.9
+const FIRE=(()=>{const P=[[0,0],[0.5,0.1],[0.75,0.32],[0.66,0.55],[0.4,0.8],[0,1]].map(p=>new T3.Vector2(p[0],p[1]));
+  const mat=(cl,op)=>new T3.MeshBasicMaterial({color:cl,transparent:true,opacity:op,depthWrite:false});
+  const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,190,80,0.9)');gr.addColorStop(0.45,'rgba(255,130,40,0.35)');gr.addColorStop(1,'rgba(255,100,20,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
+  return {tg:new T3.LatheGeometry(P,7),M:[mat(0xe0301a,0.9),mat(0xff6a1a,0.92),mat(0xffa82e,0.95),mat(0xffe680,0.97),mat(0xfffbe0,1)],
+    sp:new T3.OctahedronGeometry(1,0),SM:[mat(0xffd34d,1),mat(0xff7a22,1)],
+    gg:new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2),GM:new T3.MeshBasicMaterial({map:new T3.CanvasTexture(cv),transparent:true,depthWrite:false})}})();
+function mkFire(s,seed){const g=new T3.Group(),T=[],S=[],k=seed||0;
+  // [색 번호, 굵기, 높이, x, z]: 바깥 빨간 혀 여럿 → 안쪽으로 갈수록 밝고 작게
+  [[0,0.34,0.9,0,0],[0,0.2,0.62,0.24,0.08],[0,0.19,0.58,-0.2,0.15],[0,0.18,0.52,0.03,-0.24],[0,0.15,0.45,-0.16,-0.17],
+   [1,0.27,0.8,0,0],[1,0.15,0.5,0.14,-0.1],[1,0.14,0.47,-0.13,-0.04],[2,0.2,0.62,0,0.02],[3,0.13,0.44,0.01,0.03],[4,0.06,0.24,0,0.03]].forEach(([mi,r,h,px,pz],i)=>{
+    const o=new T3.Mesh(FIRE.tg,FIRE.M[mi]);o.position.set(px*s,0.04*s,pz*s);o.renderOrder=3+mi;g.add(o);T.push({o,r:r*s/0.75,h:h*s,ph:i*1.9+k,fq:6.5+(i*37%5)*0.9})});
+  const gl=new T3.Mesh(FIRE.gg,FIRE.GM);gl.position.y=0.03;gl.renderOrder=2;g.add(gl);
+  for(let j=0;j<7;j++){const o=new T3.Mesh(FIRE.sp,FIRE.SM[j%2]);o.renderOrder=9;g.add(o);S.push(o)}
+  g.userData.up=t=>{t+=k;T.forEach(b=>{const f=1+0.2*Math.sin(t*b.fq+b.ph)+0.09*Math.sin(t*b.fq*2.3+b.ph*1.3);
+      b.o.scale.set(b.r*(1.25-0.25*f),b.h*f,b.r*(1.25-0.25*f));b.o.rotation.z=0.13*Math.sin(t*3.1+b.ph);b.o.rotation.x=0.11*Math.sin(t*2.6+b.ph*0.7)});
+    const w=2.7*s*(1+0.06*Math.sin(t*11)+0.04*Math.sin(t*17.3));gl.scale.set(w,1,w);
+    S.forEach((o,j)=>{const u=(t*0.5+j/7)%1,a=j*2.4+u*2.5;o.position.set(Math.sin(a)*0.25*s*(0.4+u),(0.35+u*1.5)*s,Math.cos(a)*0.25*s*(0.4+u));o.scale.setScalar(0.045*s*(1-u));o.rotation.set(t*3+j,t*2,0)})};
+  g.userData.up(0);return g}
 
 const ERAQ=REC?null:new URLSearchParams(location.search).get('era'); // ?era=8 처럼 붙이면 그 시대 모습을 미리 본다
 CITIES.forEach((c,k)=>{c.k=k;c.ph=k*2.1+0.7;if(ERAQ)c.eraF=Math.max(0,Math.min(9,+ERAQ||0));c.pop=0;c.dev=0;c.tech=0;c.level=0;c.era=0;c.fig=0;c.vis=0;c.extra=0;c.arr=null;c.shown=-1;c.Rc=0;c.builds=[];c.segs=[];c.isc=1;c.bx=c.x;c.bz=c.z;
@@ -234,8 +278,7 @@ CITIES.forEach((c,k)=>{c.k=k;c.ph=k*2.1+0.7;if(ERAQ)c.eraF=Math.max(0,Math.min(9
   // 모닥불
   const fire=c.fire=new T3.Group();fire.position.set(0.75,GY,0.6);fire.visible=false;
   [0.5,2.1].forEach(r=>{const l=new T3.Mesh(new T3.BoxGeometry(0.95,0.16,0.2),std(0x6b4226));l.position.y=0.1;l.rotation.y=r;fire.add(l)});
-  c.flame=new T3.Mesh(new T3.ConeGeometry(0.34,0.95,6).translate(0,0.6,0),new T3.MeshBasicMaterial({color:0xff9a2b}));
-  c.flame2=new T3.Mesh(new T3.ConeGeometry(0.18,0.55,6).translate(0,0.45,0),new T3.MeshBasicMaterial({color:0xffe27a}));fire.add(c.flame,c.flame2);g.add(fire);
+  c.flame=mkFire(1.05,c.k*3.7);c.flame2=new T3.Object3D();fire.add(c.flame,c.flame2);g.add(fire); // flame2 는 예전 코드가 켜고 끄는 자리만 남김
   c.bgroup=new T3.Group();g.add(c.bgroup);c.bpos=[];
   // 부두와 배: 새 국민은 배를 타고 와서 부두로 한 명씩 내린다
   {const pier=c.pier=new T3.Mesh(new T3.BoxGeometry(1.2,0.18,1),std(0x9a6b45));pier.castShadow=true;pier.receiveShadow=true;g.add(pier);dockBuild(c);const ry=c.dock.ry;
@@ -358,12 +401,12 @@ function cityRoute(c,A,B,raw){const P=cityPlan(c),N=P.N,E=P.E,plen=pts=>{let l=0
   for(let q=1;q<o.length-1;q++){const p0=k[k.length-1],p1=o[q],p2=o[q+1];if((Math.abs(r(p0)-r(p1))<0.04&&Math.abs(r(p1)-r(p2))<0.04&&angD(th(p0),th(p2))<2.5)||(angD(th(p0),th(p1))<0.004&&angD(th(p1),th(p2))<0.004))continue;k.push(p1)}
   if(o.length>1)k.push(o[o.length-1]);return k.filter(p=>Math.hypot(p[0]-A[0],p[1]-A[1])>0.05&&Math.hypot(p[0]-B[0],p[1]-B[1])>0.05)}
 // 국민이 서는 자리: 광장과 길 위(집 터·장터·우물·일터는 피한다). 광장을 먼저, 그다음 길에 고루 흩어진다
-function citySlots(c,N){const P=cityPlan(c),key=[P.key,(c.keep||[]).length,(c.mk||[]).length,(c.bpos||[]).length,c.fireSpot?1:0].join('|');
+function citySlots(c,N){const P=cityPlan(c),key=[P.key,c.era<3?0:1,(c.keep||[]).length,(c.mk||[]).length,(c.bpos||[]).length,c.fireSpot?1:0].join('|');
   if(c.slots&&c.slotsK===key&&c.slots.L.length>=N)return c.slots;
   let s=0.27,L=null;for(let pass=0;pass<3;pass++){L=cityGrid(c,P,s);if(L.length>=N*1.04||pass===2)break;s*=Math.sqrt(L.length/(N*1.1))}
   c.slotsK=key;c.rt=[];return c.slots={L,s}}
 function cityGrid(c,P,s){const O=[],cell=new Map(),CS=2.5,put=(x,z,r,box)=>{O.push({x,z,r,box});const o=O[O.length-1];for(let i=Math.floor((x-r)/CS);i<=Math.floor((x+r)/CS);i++)for(let j=Math.floor((z-r)/CS);j<=Math.floor((z+r)/CS);j++){const k=i*4096+j;if(!cell.has(k))cell.set(k,[]);cell.get(k).push(o)}};
-  P.lots.forEach(o=>put(o.x,o.z,0.95));P.stalls.forEach(o=>put(o.p[0],o.p[1],0.85));put(P.well[0],P.well[1],0.85);put(-0.55,-0.35,0.35);for(let k=-5;k<=5;k++){const an=3.75+k*0.4;put(-0.55+Math.cos(an)*1.35,-0.35+Math.sin(an)*1.35,0.42)}if(c.fireSpot)put(0.75,0.6,0.55);
+  P.lots.forEach(o=>put(o.x,o.z,0.95));if(c.era<3)P.stalls.forEach(o=>put(o.p[0],o.p[1],0.85));put(P.well[0],P.well[1],0.85);put(-0.55,-0.35,0.35);for(let k=-5;k<=5;k++){const an=3.75+k*0.4;put(-0.55+Math.cos(an)*1.35,-0.35+Math.sin(an)*1.35,0.42)}if(c.fireSpot)put(0.75,0.6,1.35); // 모닥불 돌 둘레(약 1.2)에는 서 있는 자리를 두지 않는다
   if(P.lm)put(0,-(P.Rpl+2.2),3.0);(c.keep||[]).forEach(b=>put(b.x,b.z,b.r));(c.mk||[]).forEach(b=>{if(b.r>0)put(b.x,b.z,b.r)});(c.bpos||[]).forEach(b=>put(b.x,b.z,2.6));
   const hit=(x,z)=>{const L=cell.get(Math.floor(x/CS)*4096+Math.floor(z/CS));if(!L)return false;for(const o of L)if(Math.hypot(x-o.x,z-o.z)<o.r)return true;return false};
   const rg=rnd(c.k*991+7),Rm=Math.max(...P.rad.map(R=>R.rw)),out=[];
@@ -410,8 +453,8 @@ function cityGround(c,P){if(c.cgK===P.key&&c.cgm)return;c.cgK=P.key;const S=Math
 function cityscape(c){const era=c.era,act=era>=2&&c.vis>0;
   if(!act){if(c.cityKey){c.cityKey='';for(const k in c.B)c.B[k].count=0;c.cityB=null;c.smk=[];c.skyH=0;c.dirt.material.color.set(0xc2a67f);if(c.cgm)c.cgm.visible=false;treesRefresh(c)}return false}
   const E0=NATION_ERAS[era][0],E1=NATION_ERAS[era+1]?NATION_ERAS[era+1][0]:E0*5,p=c.eraF!=null?(c.eraP==null?0.7:c.eraP):Math.max(0,Math.min(1,(c.dev-E0)/(E1-E0)));
-  const P=cityPlan(c),nH=c.eraF!=null?-1:Math.round(era<=3?30+c.vis/5:24+c.vis/14),key=[era,Math.floor(p*12),nH,P.key,(c.keep||[]).length,c.bpos.length].join('|');if(key===c.cityKey)return true;c.cityKey=key;if(!c.B)cityInit(c);
-  const Bn={w:0,g:0,p:0,r:0,c:0,k:0,d:0,l:0},foot=c.cityB=[],F=FLOOR;c.smk=[];let top=0,maxR=0;
+  const P=cityPlan(c),nH=c.eraF!=null?-1:Math.round(era<=3?30+c.vis/5:24+c.vis/14),key=[era,Math.floor(p*12),nH,P.key,(c.keep||[]).length,c.bpos.length].join('|');if(key===c.cityKey)return true;c.cityKey=key;if(!c.B)cityInit(c);mdlB(c);
+  const Bn={w:0,g:0,p:0,r:0,c:0,k:0,d:0,l:0,h:0,W:0,m:0,n:0,o:0,t:0,q:0,y:0,b:0},foot=c.cityB=[],F=FLOOR;c.smk=[];let top=0,maxR=0;
   const add=(k,x,y,z,ry,sx,sy,sz,col)=>{const m=c.B[k],i=Bn[k];if(i>=m.instanceMatrix.count)return;Bn[k]=i+1;Q.setFromAxisAngle(YAX,ry);M4.compose(V.set(x,GY+y,z),Q,S.set(sx,sy,sz));m.setMatrixAt(i,M4);m.setColorAt(i,C3.set(col));if(y+sy>top)top=y+sy};
   let l=null;const loc=(lx,lz)=>[l.x+lx*l.cs+lz*l.sn,l.z-lx*l.sn+lz*l.cs],A=(k,lx,y,lz,sx,sy,sz,col)=>{const q=loc(lx,lz);add(k,q[0],y,q[1],l.ry,sx,sy,sz,col)};
   const Rpl=P.Rpl,hasLm=era>=5;cityGround(c,P);c.cgm.visible=true;c.dirt.visible=false;
@@ -434,8 +477,12 @@ function cityscape(c){const era=c.era,act=era>=2&&c.vis>0;
     L.push({x:o.x,z:o.z,r:o.r,ry:o.ry,cs:Math.cos(o.ry),sn:Math.sin(o.ry),hb:(1-Math.sin(o.a))/2,id:o.id,o:o.b+h01(c.k,o.id,31)*1.5})});
   L.sort((a,b)=>a.o-b.o);const n=nH<0?L.length:Math.min(L.length,nH);
   for(let i=0;i<n;i++){l=L[i];const h=k=>h01(c.k,l.id,40+k),hb=l.hb,tier=Math.max(2,h(9)<(era<=3?0.65+0.35*p:0.3+0.7*p)?era:era-1),h1=h(1),h2=h(2),h3=h(3);let rad=1.05;if(l.r>maxR)maxR=l.r;
-    if(tier<=2){const w=0.95+0.3*h1;A('c',0,0,0,w,0.72,w,pk([0xb08a5e,0xa47d52,0xbb9668],h3));A('k',0,0.72,0,w*1.4,0.85+0.2*h2,w*1.4,pk([0xd9b56a,0xcfa95c,0xe0c07a],h(4)));A('p',0,0,w*0.49,0.28,0.5,0.04,0x5a3d26);rad=w*0.62}
+    if(tier<=2&&c.B.h){const w=0.95+0.3*h1,s=w*1.5;A('h',0,0,0,s,s*(1.08+0.16*h2),s,pk([0xffffff,0xf4ead8,0xfff6e6,0xeadfcf],h3));rad=w*0.62} // 둥근 초가 3D 모델
+    else if(tier<=2){const w=0.95+0.3*h1;A('c',0,0,0,w,0.72,w,pk([0xb08a5e,0xa47d52,0xbb9668],h3));A('k',0,0.72,0,w*1.4,0.85+0.2*h2,w*1.4,pk([0xd9b56a,0xcfa95c,0xe0c07a],h(4)));A('p',0,0,w*0.49,0.28,0.5,0.04,0x5a3d26);rad=w*0.62}
+    else if(tier===3&&c.B.m){const w=1.2+0.35*h1,s=w+0.3;A('m',0,0,0,s,s*(0.95+0.1*h2),s,pk([0xffffff,0xf6ecdc,0xffffff,0xeee2cf],h3));rad=0.95} // 흙벽돌 집 3D 모델
     else if(tier===3){const w=1.2+0.35*h1;A('p',0,0,0,w,0.85,1.15,pk([0xc49a6c,0xb88d5f,0xcfa77a],h3));A('r',0,0.85,0,w+0.3,0.7,1.45,h(4)<0.35?c.roof:pk([0xc9a45c,0xbf9a52],h(5)));A('p',0,0,0.58,0.3,0.55,0.03,0x5a3d26);A('p',w*0.3,0.45,0.58,0.2,0.16,0.03,0x3b2a1c);if(h2<0.3)A('p',w*0.5+0.3,0,0,0.5,0.35,0.6,0x9a6b45);rad=0.95}
+    else if(tier===4&&c.B.n&&!(h1<0.14&&!c.B.o)){if(h1<0.14){A('o',0,0,0,1.4,1.4,1.4,0xffffff);rad=0.75} // 돌 둥근 탑 · 돌집 3D 모델
+      else{const fl=1+(h2>0.55?1:0);A('n',0,0,0,1.8,1.8*(fl>1?1.3:1),1.8,pk([0xffffff,0xf1f1ee,0xe9e6df],h3))}}
     else if(tier===4){if(h1<0.14){A('c',0,0,0,0.9,2.4,0.9,pk(PAL.stone,h3));A('p',0,2.4,0,1.3,0.14,1.3,0x7a5a3a);A('k',0,2.54,0,1.4,0.8,1.4,0x6b4a30);rad=0.75}
       else{const fl=1+(h2>0.55?1:0);A('w',0,0,0,1.5,fl*F,1.5,pk(PAL.stone,h3));A('r',0,fl*F,0,1.8,0.75,1.8,pk(PAL.slate,h(4)))}}
     else if(tier===5){const fl=2+(h2>0.7&&hb>0.4?1:0);A('w',0,0,0,1.5,fl*F,1.5,pk(PAL.plaster.concat(PAL.stone),h3));A('r',0,fl*F,0,1.8,1.15,1.8,h(4)<0.45?c.roof:pk(PAL.tile,h(5)));A('p',0.4,fl*F+0.3,0.2,0.2,0.6,0.2,0x8a7f72)}
@@ -453,18 +500,23 @@ function cityscape(c){const era=c.era,act=era>=2&&c.vis>0;
   if(era<=3)for(let i=n;i<Math.min(L.length,n+60);i++){l=L[i];const g=h01(c.k,l.id,77);A('p',0,0,0,1.35,0.05,1.15,0x7a5a3c);for(const z of [-0.36,0,0.36])A('p',0,0.05,z,1.2,0.13+0.05*g,0.15,g<0.4?0x6fae4a:g<0.75?0x8cbf4e:0xc9b44a)} // 빈 집 터는 텃밭
   // 광장: 장터 좌판과 우물
   const AW=[c.color,0xe9c46a,0x90be6d,0xf28482,0x84a59d,0xf4a261];
-  P.stalls.forEach((T,i)=>{const ry=Math.atan2(-T.p[0],-T.p[1]);l={x:T.p[0],z:T.p[1],ry,cs:Math.cos(ry),sn:Math.sin(ry)};
+  P.stalls.forEach((T,i)=>{if(era>=3)return; // 2026-12-06 사용자: "광장 가운데에 아무 의미 없이 있는 상점 없애줘" → 청동기부터 광장 좌판은 두지 않는다(가게는 직업 가게만). 농경까지는 볏짚 더미·바구니
+    const ry=Math.atan2(-T.p[0],-T.p[1]);l={x:T.p[0],z:T.p[1],ry,cs:Math.cos(ry),sn:Math.sin(ry)};
+    if(era<=2&&c.B.y){A('y',0,0,0,1.0,1.0,1.0,0xffffff);if(c.B.b){A('b',0.62,0,0.3,0.42,0.42,0.42,0xffffff);A('b',-0.58,0,0.36,0.36,0.36,0.36,0xf2e8d8)}foot.push({x:l.x,z:l.z,rad:0.6});return} // 볏짚 더미·곡식 바구니 3D 모델
+    if(era>=3&&c.B.q){A('q',0,0,0,1.55,1.55,1.55,0xffffff);foot.push({x:l.x,z:l.z,rad:0.7});return} // 장터 좌판 3D 모델
     if(era<=2){A('k',0,0,0,0.95,0.9,0.95,0xdcb85e);A('c',0.6,0,0.25,0.34,0.3,0.34,0x9a6b3c);A('c',0.6,0.3,0.25,0.3,0.03,0.3,0xe8c86a);A('c',-0.55,0,0.3,0.28,0.26,0.28,0x8a5f36);foot.push({x:l.x,z:l.z,rad:0.6});return} // 시장 전: 볏짚 더미와 곡식 바구니
     for(const sx of [-0.5,0.5])for(const sz of [-0.3,0.3])A('p',sx,0,sz,0.06,0.88,0.06,0x6b4a30);
     A('p',0,0,0.18,1.1,0.42,0.36,0x8a6240);A('r',0,0.86,0,1.45,0.34,1.0,AW[i%AW.length]);[[-0.32,0xe07a2f],[0,0x7bbf3a],[0.32,0xf2c94c]].forEach(g=>A('p',g[0],0.42,0.2,0.22,0.11,0.2,g[1]));foot.push({x:l.x,z:l.z,rad:0.7})});
-  {const W=P.well;l={x:W[0],z:W[1],ry:0.4,cs:Math.cos(0.4),sn:Math.sin(0.4)};A('c',0,0,0,1.1,0.5,1.1,0xa9a294);A('c',0,0.5,0,0.82,0.02,0.82,0x2f5f7f);
+  if(c.B.W){const W=P.well;l={x:W[0],z:W[1],ry:0.4,cs:Math.cos(0.4),sn:Math.sin(0.4)};A('W',0,0,0,1.3,1.3,1.3,0xffffff);foot.push({x:l.x,z:l.z,rad:0.7})} // 우물 3D 모델
+  else{const W=P.well;l={x:W[0],z:W[1],ry:0.4,cs:Math.cos(0.4),sn:Math.sin(0.4)};A('c',0,0,0,1.1,0.5,1.1,0xa9a294);A('c',0,0.5,0,0.82,0.02,0.82,0x2f5f7f);
     for(const sx of [-0.52,0.52])A('p',sx,0,0,0.08,1.25,0.08,0x6b4a30);A('p',0,1.08,0,1.12,0.06,0.06,0x6b4a30);A('r',0,1.22,0,1.35,0.45,1.0,c.roof);A('c',0.12,0.7,0,0.17,0.2,0.17,0x8a6240);foot.push({x:l.x,z:l.z,rad:0.7})}
   // 성벽과 성문(철기~르네상스): 큰길이 성벽과 만나는 곳마다 성문, 사이사이 망루
   if(P.wall&&P.sty<4){const K=128,wd=0x7a5236,w2=0x8a6240,gt=a=>P.rad.some(g=>angD(a,g.a)*g.rw<1.45),TH=0xcfa95c;
     for(let i=0;i<K;i++){const a0=i/K*6.2832,a1=(i+1)/K*6.2832;if(gt((a0+a1)/2))continue;const p0=pol(a0,wallAt(c,a0)),p1=pol(a1,wallAt(c,a1)),dx=p1[0]-p0[0],dz=p1[1]-p0[1],ry=Math.atan2(-dz,dx),mx=(p0[0]+p1[0])/2,mz=(p0[1]+p1[1])/2,len=Math.hypot(dx,dz)+0.04;
       if(P.sty<=2){add('p',p0[0],0,p0[1],ry,0.11,0.82,0.11,wd);add('p',mx,0.3,mz,ry,len,0.07,0.06,w2);add('p',mx,0.62,mz,ry,len,0.07,0.06,w2)} // 농경: 나무 울타리
       else{add('p',mx,0,mz,ry,len,1.45,0.3,i%2?wd:0x6f4a2e);add('r',mx,1.45,mz,ry,len,0.36,0.32,0x6b4a30); // 청동기: 끝을 깎은 통나무 목책
-        if(i%11===0&&!gt(a0-0.12)&&!gt(a0+0.12)){const q=pol(a0,wallAt(c,a0)-0.55);for(const sx of [-0.42,0.42])for(const sz of [-0.42,0.42])add('p',q[0]+sx,0,q[1]+sz,0,0.11,2.3,0.11,wd);add('p',q[0],2.2,q[1],0,1.15,0.12,1.15,w2);add('r',q[0],2.32,q[1],0,1.45,0.7,1.45,TH)}}}
+        if(i%11===0&&!gt(a0-0.12)&&!gt(a0+0.12)&&c.B.t){const q=pol(a0,wallAt(c,a0)-0.55);add('t',q[0],0,q[1],Math.atan2(-Math.cos(a0),-Math.sin(a0)),1.5,1.5,1.5,0xffffff)} // 나무 망루 3D 모델(사다리가 안쪽을 본다)
+        else if(i%11===0&&!gt(a0-0.12)&&!gt(a0+0.12)){const q=pol(a0,wallAt(c,a0)-0.55);for(const sx of [-0.42,0.42])for(const sz of [-0.42,0.42])add('p',q[0]+sx,0,q[1]+sz,0,0.11,2.3,0.11,wd);add('p',q[0],2.2,q[1],0,1.15,0.12,1.15,w2);add('r',q[0],2.32,q[1],0,1.45,0.7,1.45,TH)}}}
     P.rad.forEach(g=>{const d=1.45/g.rw,H=P.sty<=2?1.25:2.2;[g.a-d,g.a+d].forEach(a=>{const q=pol(a,wallAt(c,a));add('p',q[0],0,q[1],0,P.sty<=2?0.18:0.32,H,P.sty<=2?0.18:0.32,wd);foot.push({x:q[0],z:q[1],rad:0.3})});
       const q=pol(g.a,g.rw),ry=Math.atan2(-Math.cos(g.a),-Math.sin(g.a));add('p',q[0],H-0.15,q[1],ry,2.95,0.16,0.2,w2);if(P.sty>2)add('r',q[0],H+0.01,q[1],ry,3.0,0.45,0.5,TH)})}
   else if(P.wall){const K=128,st=0xb3ac9d,s2=0xa39c8d,gt=a=>P.rad.some(g=>angD(a,g.a)*g.rw<1.45);
@@ -473,7 +525,7 @@ function cityscape(c){const era=c.era,act=era>=2&&c.vis>0;
       if(i%11===0&&!gt(a0-0.12)&&!gt(a0+0.12)){add('c',p0[0],0,p0[1],0,1.05,2.0,1.05,s2);add('k',p0[0],2.0,p0[1],0,1.3,0.85,1.3,c.roof)}}
     P.rad.forEach(g=>{const d=1.45/g.rw;[g.a-d,g.a+d].forEach(a=>{const q=pol(a,wallAt(c,a));add('c',q[0],0,q[1],0,1.25,2.35,1.25,s2);add('k',q[0],2.35,q[1],0,1.55,1.0,1.55,c.roof);foot.push({x:q[0],z:q[1],rad:0.65})});
       const q=pol(g.a,g.rw),ry=Math.atan2(-Math.cos(g.a),-Math.sin(g.a));add('p',q[0],1.75,q[1],ry,2.9,0.55,0.62,s2);for(const f of [-0.9,0,0.9])add('p',q[0]-Math.sin(g.a)*f,2.3,q[1]+Math.cos(g.a)*f,ry,0.32,0.28,0.66,st)})}
-  for(const k in Bn){const m=c.B[k];m.count=Bn[k];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+  for(const k in Bn){const m=c.B[k];if(!m)continue;m.count=Bn[k];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   c.skyH=top;treesRefresh(c);return true}
 function smokeTick(c){const m=c.B&&c.B.s;if(!m)return;const E=c.smk||[];let i=0;
   for(let e=0;e<E.length&&i<36;e++)for(let j=0;j<4;j++){const t=(now*0.22+j/4+e*0.37)%1,sc=(0.3+t*0.9)*(1-t*t*t);put(m,i++,E[e][0]+t*1.3+Math.sin(now+j)*0.08,GY+E[e][1]+t*3.4,E[e][2]+t*0.4,0,sc)}
@@ -492,8 +544,9 @@ function nameBoard(name){const g=new T3.Group(),dk=std(0x5f3d22);g.position.set(
 function buildModels(c){const T=Date.now(),list=c.builds.filter(e=>e.t<=T),PL=c.era>=2&&figTotal(c)>0?cityPlan(c):null,bk=list.length+'|'+(PL?PL.key:'');if(bk===c.bposK)return;c.bposK=bk;
   while(c.bgroup.children.length)c.bgroup.remove(c.bgroup.children[0]);c.bpos=[];
   list.forEach((e,j)=>{const sp=PL&&PL.spots[PL.spots.length-1-j],a=-2.2+j*0.75,r=Math.min(15,Math.max(8,c.Rc+5.2)),x=sp?sp.x:Math.cos(a)*r,z=sp?sp.z:Math.sin(a)*r,h=new T3.Group();h.position.set(x,GY,z);h.rotation.y=sp?Math.atan2(-x,-z):-a+Math.PI/2;h.scale.setScalar(1.6);
-    const w=new T3.Mesh(new T3.BoxGeometry(2.3,1.6,1.9).translate(0,0.8,0),std(0xb07a47)),rf=new T3.Mesh(new T3.ConeGeometry(2.0,1.3,4).rotateY(Math.PI/4).translate(0,2.25,0),std(0x7a4a22));
-    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)});h.add(nameBoard(e.name));c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y})});
+    if(MDL.cabin){const m=new T3.Mesh(MDL.cabin.geo,MDL.cabin.mat);m.scale.setScalar(2.6);m.castShadow=true;m.receiveShadow=true;h.add(m)} // 통나무집 3D 모델
+    else{const w=new T3.Mesh(new T3.BoxGeometry(2.3,1.6,1.9).translate(0,0.8,0),std(0xb07a47)),rf=new T3.Mesh(new T3.ConeGeometry(2.0,1.3,4).rotateY(Math.PI/4).translate(0,2.25,0),std(0x7a4a22));
+    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)})}const nb=nameBoard(e.name);if(MDL.cabin)nb.position.set(1.0,0,1.1);h.add(nb);c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y})});
   c.Rc=0;layout(c,c.fig)}
 
 /* ---------- 일지의 흔적: 나라 일지에 "알아냈습니다 / 일어났습니다"라고 적힌 일은 마을에 실제로 보여야 한다(사용자) ----------
@@ -555,21 +608,22 @@ const MARK={
   t14:{say:'셈 공부하는 중',r:1.6,h:1.9,f(m){m.B(0x9a6b45,0,0,0.1,1.9,0.1,1.4);m.B(0xe3d3a7,0,0.1,0.1,1.7,0.04,1.2);m.add(new T3.CylinderGeometry(0.3,0.3,0.06,3),0xe5484d,0,0.17,0.3,{});m.Cy(0x1982c4,0.5,0.14,0.0,0.46,0.06);m.B(0x8ac926,-0.6,0.14,-0.15,0.4,0.06,0.4);
     [-0.6,0.6].forEach(x=>m.Cy(0x7a5236,x,0,-0.95,0.08,1.1));m.B(0x7a5236,0,1.05,-0.95,1.3,0.08,0.08);[0,1,2].forEach(j=>{m.Cy(0x5b3a1e,0.6,0.3+j*0.26,-0.95,0.03,1.2,{rz:PI2});for(let i=0;i<5;i++)m.Sp([0xe5484d,0xffca3a,0x1982c4][j],-0.45+i*0.2+(i>2?0.12:0),0.3+j*0.26,-0.95,0.15)});
     const a=m.act(0,1.1,[0,0.2]);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.1+0.25*Math.sin(t*2)}))}},
-  fire:{r:1.9,h:2.3,f(m){for(let j=0;j<8;j++){const a=j/8*6.2832;m.Sp(0x9aa3a8,Math.cos(a)*0.55,0.08,Math.sin(a)*0.55,0.28,0.2,0.26)}
-    [0.4,1.5,2.6].forEach(r=>m.B(0x6b4226,0,0.06,0,0.85,0.14,0.16,{ry:r}));m.Cy(0x8a6240,1.35,0,-0.5,0.5,0.26);m.B(0x7a5236,-1.3,0,-0.1,0.34,0.3,1.2);
+  fire:{r:1.9,h:2.3,f(m){if(!m.glb('campfire',0,0,0,1.5)){for(let j=0;j<8;j++){const a=j/8*6.2832;m.Sp(0x9aa3a8,Math.cos(a)*0.55,0.08,Math.sin(a)*0.55,0.28,0.2,0.26)}
+    [0.4,1.5,2.6].forEach(r=>m.B(0x6b4226,0,0.06,0,0.85,0.14,0.16,{ry:r}))}m.Cy(0x8a6240,1.35,0,-0.5,0.5,0.26);m.B(0x7a5236,-1.3,0,-0.1,0.34,0.3,1.2);
     [[-1.15,0.15],[-0.9,0.15],[-1.02,0.4]].forEach(p=>m.Cy(0x7a5236,p[0],p[1],-1.3,0.26,0.9,{rx:PI2}));
-    const f1=m.flame(0xff9a2b,0.42,1.15),f2=m.flame(0xffe27a,0.22,0.7),o=m.L(0,0);m.c.fireSpot={x:o[0],z:o[1],r:1.25*m.k};
-    m.up(t=>{const f=1+Math.sin(t*9)*0.14;f1.scale.set(1,f,1);f2.scale.set(1,2-f,1)})}},
-  baby:{say:'아기와 인사하는 중',r:2.1,h:3.4,f(m){const h=mkHouse(0xead9bb,m.c.roof,1.1);h.position.set(0,0,-0.7);m.f.add(h);
-    const a=m.act(-0.42,1.0,[-0.42,3]),b=m.act(0.42,1.0,[0.42,3]),k=m.act(0,1.4,[0,3],0,0,0.55),ht=mkHeart();ht.scale.setScalar(0.9);m.f.add(ht);
+    const F=mkFire(1.3,m.c.k*5.1);F.position.y=0.06;m.f.add(F);const o=m.L(0,0);m.c.fireSpot={x:o[0],z:o[1],r:1.25*m.k};
+    m.up(F.userData.up)}},
+  baby:{say:'아기와 인사하는 중',r:2.1,h:3.4,f(m){const hm=m.c.era>=4?'stonehouse':m.c.era===3?'mudhouse':'hut'; // 2026-12-06 사용자: "이 집도 바꿔줘 최신모델로" → 그 나라 시대의 집 모델
+    if(!m.glb(hm,0,0,-0.7,hm==='hut'?2.4:2.5)){const h=mkHouse(0xead9bb,m.c.roof,1.1);h.position.set(0,0,-0.7);m.f.add(h)}
+    const a=m.act(-0.42,1.0,[-0.42,3]),b=m.act(0.42,1.0,[0.42,3]),k=m.act(0,1.4,[0,3],0,0,0.55),ht=mkHeart();ht.scale.setScalar(1.25);m.f.add(ht);
     m.up(t=>{const w=Math.sin(t*0.9)>0.3?Math.sin(t*9)*0.3:0;aPose(a,a.p[0],a.p[1],a.ry,w?{rz:0.1,lz:-2.5-w}:{});aPose(b,b.p[0],b.p[1],b.ry,w?{rz:2.5+w}:{});
-      aPose(k,k.p[0],k.p[1],k.ry,{y:Math.abs(Math.sin(t*5))*0.14,lz:-2.3,rz:2.3,lx:0,rx:0});ht.position.set(0,1.5+Math.sin(t*2)*0.08,1.2);ht.rotation.y=t*1.2})}},
-  coal:{say:'숯 굽는 중',r:1.7,h:1.9,f(m){m.add(GB.dome,0x8a6a48,-0.55,0,-0.3,{sx:1.7,sy:1.25,sz:1.7});m.B(0x2a1a12,-0.55,0,0.5,0.36,0.3,0.06);
-    [[0.6,0.14,0.1],[0.95,0.14,-0.15],[0.8,0.14,0.4],[0.75,0.36,0.1],[1.0,0.34,0.2]].forEach(p=>m.Sp(0x25221f,p[0],p[1],p[2],0.42,0.3,0.36));
+      aPose(k,k.p[0],k.p[1],k.ry,{y:Math.abs(Math.sin(t*5))*0.14,lz:-2.3,rz:2.3,lx:0,rx:0});ht.position.set(0,1.8+Math.sin(t*2)*0.08,1.2);ht.rotation.y=t*1.2})}},
+  coal:{say:'숯 굽는 중',r:1.7,h:1.9,f(m){if(!m.glb('kiln',-0.2,0,-0.15,2.5)){m.add(GB.dome,0x8a6a48,-0.55,0,-0.3,{sx:1.7,sy:1.25,sz:1.7});m.B(0x2a1a12,-0.55,0,0.5,0.36,0.3,0.06);
+    [[0.6,0.14,0.1],[0.95,0.14,-0.15],[0.8,0.14,0.4],[0.75,0.36,0.1],[1.0,0.34,0.2]].forEach(p=>m.Sp(0x25221f,p[0],p[1],p[2],0.42,0.3,0.36))}
     const a=m.act(0.2,1.15,[-0.55,-0.3]);m.up(t=>idle(a,t))}},
-  weapons:{say:'무기 손질하는 중',r:1.6,h:2.3,f(m){[-0.95,0.95].forEach(x=>m.Cy(0x7a5236,x,0,-0.4,0.1,1.35));m.Cy(0x7a5236,1.0,1.22,-0.4,0.07,2.0,{rz:PI2});
+  weapons:{say:'무기 손질하는 중',r:1.6,h:2.3,f(m){if(!m.glb('weaponrack',0,0,0,2.2)){[-0.95,0.95].forEach(x=>m.Cy(0x7a5236,x,0,-0.4,0.1,1.35));m.Cy(0x7a5236,1.0,1.22,-0.4,0.07,2.0,{rz:PI2});
     [-0.6,-0.1,0.4].forEach(x=>{m.Cy(0x6b4a2b,x,0,-0.08,0.05,1.6,{rx:-0.2});m.Co(0x8f989e,x,1.57,-0.4,0.13,0.28,{rx:-0.2})});m.Cy(0x6b4a2b,0.78,0,-0.1,0.06,1.0,{rx:-0.24});m.B(0x8f989e,0.86,0.7,-0.28,0.34,0.22,0.09);
-    m.Cy(0x8f989e,0.2,0,0.75,0.8,0.26);const a=m.act(-0.5,1.0,[0.2,0.75],0x8f989e);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,hamr(t*0.6)))}},
+    m.Cy(0x8f989e,0.2,0,0.75,0.8,0.26)}const a=m.act(-0.5,1.0,[0.2,0.75],0x8f989e);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,hamr(t*0.6)))}},
   warflag:{say:'바다 건너를 지켜보는 중',r:1.4,h:3.7,f(m){m.Cy(0x8d8579,0,0,0,0.7,0.2);m.Cy(0x5b3a1e,0,0,0,0.1,3.3);m.Sp(0xffc93c,0,3.35,0,0.22);m.B(0xc1121f,0.85,2.2,0,1.6,1.0,0.05);
     [0.62,-0.62].forEach(r=>m.B(0xffd166,0.85+0.04*Math.sin(r)/0.62,2.66,0,0.95,0.08,0.08,{rz:r}));const a=m.act(-0.7,0.9,[-0.7,3],0,1);m.up(t=>idle(a,t))}},
   trex:{say:'티라노사우루스 구경하는 중',r:2.2,h:3.0,f(m){ // 2026-12-06 인스타 3일차 1등 댓글
@@ -584,8 +638,9 @@ const MARK={
     m.B(0xe5484d,-1.12,1.95,-0.3,0.95,0.62,0.05);m.B(0xffffff,-1.12,2.14,-0.26,0.3,0.22,0.03);m.B(0x10b8a6,1.12,1.95,-0.3,0.95,0.62,0.05);m.B(0xffffff,1.12,2.14,-0.26,0.3,0.22,0.03);
     const a=m.act(0,0.8,[0,3]);m.up(t=>{aPose(a,a.p[0],a.p[1],a.ry,{rx:-2.6+0.3*Math.sin(t*4)})})}},
   catapult:{say:'투석기를 시험하는 중',r:2.3,h:3.2,f(m){ // 2026-12-06 인스타 3일차: 1등(티라노사우루스)은 직업 신청이라 2등 "투석기만들기"가 사건(사용자)
+    if(!(MDL.catapult&&m.glb('catapult',0,0,0.1,3.0,1.95/MDL.catapult.h))){ // 3D 모델은 팔 없는 틀(바퀴·기둥·가로대). 던지는 팔과 돌은 아래 그대로 움직인다
     [-0.6,0.6].forEach(x=>{m.B(0x7a5236,x,0.28,0,0.18,0.18,3.0);m.B(0x7a5236,x,0.4,0.2,0.16,1.5,0.16);[-1.1,1.1].forEach(z=>m.Cy(0x5b3a1e,x*1.3,0.02,z,0.34,0.14,{rz:PI2}))});
-    [-1.3,0,1.3].forEach(z=>m.B(0x8a5a33,0,0.3,z,1.3,0.14,0.16));m.B(0x6b4423,0,1.82,0.2,1.4,0.12,0.12);
+    [-1.3,0,1.3].forEach(z=>m.B(0x8a5a33,0,0.3,z,1.3,0.14,0.16));m.B(0x6b4423,0,1.82,0.2,1.4,0.12,0.12)}
     const arm=m.dyn(p=>{p.B(0x8a5a33,0,-0.07,0,0.14,0.14,3.0);p.B(0x5b3a1e,0,0.05,-1.35,0.46,0.1,0.46);p.B(0x6f6f6f,0,-0.62,1.2,0.6,0.6,0.6)}),st=m.dyn(p=>p.Sp(0x8d8579,0,0,0,0.3));arm.position.set(0,1.88,0.2);
     const a=m.act(1.5,-1.0,[0.6,-1.0],0x8d8579);m.up(t=>{const u=(t%4)/4,k=u<0.74?0:u<0.8?(u-0.74)/0.06:1,th=-0.5+1.4*k;arm.rotation.x=th;
       if(u<0.79){st.visible=true;st.position.set(0,1.88+0.2+1.35*Math.sin(th),0.2-1.35*Math.cos(th))}else{const w=(u-0.79)/0.21;st.visible=w<0.98;st.position.set(0,3.2+7*w-9*w*w,0.6+13*w)}
@@ -689,23 +744,26 @@ function mergeGoods(list,keep){let n=0;const L=list.map(([g0,col])=>{const g=g0.
    앞(+z)이 광장 쪽. 간판 가운데 높이 2.12 */
 function shopSign(S,c,G){const g=new T3.Group(),M=(geo,col,basic)=>{const m=new T3.Mesh(geo,basic?new T3.MeshBasicMaterial({color:col}):std(col));m.castShadow=!basic;g.add(m);G.push(geo);return m};
   const wood=0x9a6a3c,dark=0x5f3d22,light=0xd2a66a;
-  M(new T3.BoxGeometry(1.5,0.5,0.6).translate(0,0.25,0),wood);M(new T3.BoxGeometry(1.64,0.07,0.74).translate(0,0.535,0),light); // 좌판과 상판
+  if(MDL.shopstall){g.add(mdlMesh('shopstall',1.65)); // 2026-12-06 사용자: "상점도 만들었으면 바뀌어야지" → 시장 좌판 3D 모델에서 과일 상자만 뺀 것(좌판 위는 그 가게 물건). 모양은 함께 쓰므로 G 에 넣지 않는다
+    [-0.66,0.66].forEach(x=>M(new T3.CylinderGeometry(0.04,0.05,1.05,6).translate(x,1.95,-0.42),dark))} // 간판 기둥(차양 뒤에서 간판까지)
+  else{M(new T3.BoxGeometry(1.5,0.5,0.6).translate(0,0.25,0),wood);M(new T3.BoxGeometry(1.64,0.07,0.74).translate(0,0.535,0),light); // 좌판과 상판
   [-0.5,0,0.5].forEach(x=>M(new T3.BoxGeometry(0.035,0.44,0.02).translate(x,0.25,0.305),dark)); // 판자 이음
   [-0.74,0.74].forEach(x=>{M(new T3.CylinderGeometry(0.045,0.055,1.8,6).translate(x,0.9,-0.22),dark);M(new T3.CylinderGeometry(0.035,0.04,1.05,6).translate(x,1.0,0.3),dark)}); // 뒤 기둥(간판까지), 앞 기둥(차양까지)
-  for(let i=0;i<7;i++){const x=-0.72+i*0.24,col=i%2?0xfff6e6:c.color;M(new T3.BoxGeometry(0.24,0.04,0.98).rotateX(0.3).translate(x,1.63,0.1),col);M(new T3.SphereGeometry(0.12,8,6,0,6.2832,Math.PI/2,Math.PI/2).scale(1,0.8,0.18).translate(x,1.49,0.57),col)} // 줄무늬 차양과 물결 끝
+  for(let i=0;i<7;i++){const x=-0.72+i*0.24,col=i%2?0xfff6e6:c.color;M(new T3.BoxGeometry(0.24,0.04,0.98).rotateX(0.3).translate(x,1.63,0.1),col);M(new T3.SphereGeometry(0.12,8,6,0,6.2832,Math.PI/2,Math.PI/2).scale(1,0.8,0.18).translate(x,1.49,0.57),col)}} // 줄무늬 차양과 물결 끝
+  const SZ=MDL.shopstall?-0.42:-0.22; // 간판 앞뒤 자리
   const GL=[],GM=(geo,col,basic)=>basic?M(geo,col,1):GL.push([geo,col]);
   [-0.42,0.4].forEach((x,i)=>{M(new T3.BoxGeometry(0.4,0.16,0.34).translate(x,0.65,0.04),light);M(new T3.BoxGeometry(0.42,0.03,0.36).translate(x,0.58,0.04),dark);
     const f=GOODS[(S.gd||[])[i]],K=1.4;if(f)f((geo,col,bs)=>GM(geo.translate(-x,-0.73,-0.04).scale(K,K,K).translate(x,0.73,0.04),col,bs),x,0.73,0.04)}); /* 물건은 1.4배로 키워 멀리서도 보이게 */ // 물건 상자 둘, 위에 그 가게 물건
   if(GL.length){const mg=mergeGoods(GL),m=new T3.Mesh(mg,std(0xffffff,{vertexColors:true}));m.castShadow=true;g.add(m);G.push(mg)} // 물건은 한 덩어리로 합쳐 그린다(휴대폰 속도)
   M(new T3.BoxGeometry(0.02,0.22,0.02).translate(0.62,1.33,0.42),dark);M(new T3.SphereGeometry(0.075,8,6).translate(0.62,1.18,0.42),0xffd166,1); // 등불
-  M(new T3.BoxGeometry(1.56,0.66,0.07).translate(0,2.12,-0.22),dark); // 간판 틀
+  M(new T3.BoxGeometry(1.56,0.66,0.07).translate(0,2.12,SZ),dark); // 간판 틀
   const cv=document.createElement('canvas');cv.width=512;cv.height=200;const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;tx.anisotropy=4;
   const draw=()=>{const x=cv.getContext('2d');x.fillStyle='#fff3d6';x.fillRect(0,0,512,200);x.strokeStyle='#c89a5e';x.lineWidth=6;x.strokeRect(10,10,492,180);
     x.textBaseline='middle';x.textAlign='center';x.font='84px "Noto Sans KR",sans-serif';x.fillText(S.icon,82,104);
     let fs=70;x.font='400 '+fs+'px Jua,"Noto Sans KR",sans-serif';while(x.measureText(S.title).width>340&&fs>36){fs-=4;x.font='400 '+fs+'px Jua,"Noto Sans KR",sans-serif'}
     x.fillStyle='#4a2c18';x.fillText(S.title,320,106);tx.needsUpdate=true};
   draw();if(document.fonts&&document.fonts.load)document.fonts.load('400 70px Jua',S.title).then(draw).catch(()=>{}); /* 글꼴이 늦게 오면 다시 그린다. 한글 글꼴은 글자 묶음별로 따로 받으므로 간판 글자를 같이 넘겨야 그 글자가 다 온다(안 넘기면 몇 글자만 다른 글꼴로 나옴) */
-  const pg=new T3.PlaneGeometry(1.44,0.56);G.push(pg);[0,Math.PI].forEach(r=>{const bd=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));bd.position.set(0,2.12,-0.22+Math.cos(r)*0.04);bd.rotation.y=r;g.add(bd)});return g}
+  const pg=new T3.PlaneGeometry(1.44,0.56);G.push(pg);[0,Math.PI].forEach(r=>{const bd=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));bd.position.set(0,2.12,SZ+Math.cos(r)*0.04);bd.rotation.y=r;g.add(bd)});return g}
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
 function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.t<=T):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
@@ -723,12 +781,13 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
       act:(lx,lz,look,tool,staff,s)=>{const i=na++,a=mkActor(asc*(s||1),i%3===0?c.color:SHIRTS[(i*3+c.k)%SHIRTS.length],SKIN[(i+c.k)%SKIN.length],HAIR[(i*2+c.k)%HAIR.length],PANTS[i%PANTS.length]);g.add(a.g);a.p=L(lx,lz);a.ry=face(a.p,L(look[0],look[1]));
         const ad=(G,cl,par)=>{const x=new T3.Mesh(G,std(cl));x.castShadow=true;par.add(x)};if(tool)ad(TOOLGEO,tool,a.armR);if(staff)ad(STAFFGEO,0x7a5236,a.g);aPose(a,a.p[0],a.p[1],a.ry);c.mkA.push({slot:-1,id:'',mk:1,a,say:D.say||''});return a},
       dyn:fn=>{const p=PB();fn(p);const x=p.mesh();geo(x.geometry);f.add(x);return x},
+      glb:(name,x,y,z,s,sy,ry)=>{if(!MDL[name])return false;const o=mdlMesh(name,s,sy);o.position.set(x,y,z);o.rotation.y=ry||0;f.add(o);return true}, // 3D 모델이 있으면 놓고 true(모양은 함께 쓰므로 c.mgG 에 넣지 않는다)
       glow:(cl,x,y,z,sx,sy,sz)=>{const o=new T3.Mesh(GB.box,new T3.MeshBasicMaterial({color:cl}));o.position.set(x,y,z);o.scale.set(sx,sy,sz);f.add(o);return o},
       flame:(cl,d,h)=>{const o=new T3.Mesh(geo(new T3.ConeGeometry(d,h,6).translate(0,h/2+0.1,0)),new T3.MeshBasicMaterial({color:cl}));f.add(o);return o}});
     D.f(m);if(JOBW[kind]&&!c.jobSpot[kind])m.job('work',-0.55,D.r*0.78,[0,0],0.5);const body=pb.mesh();geo(body.geometry);f.add(body);c.mk.push({x,z,h:D.h*k,name,r:D.r*k,need:JOBNEED[kind]?kind:''});c.keep.push({x,z,r:D.r*k+0.3})};
   ev.forEach(e=>place(e.mark,e.label||MARK_NAME[e.mark]||e.text));
   for(let i=1;i<nt;i++)if(i!==13)place('t'+i,TNAME[i]);
-  if(nt>=1&&c.era<7){c.mk.push({x:0.75,z:0.6,h:2.4,name:TNAME[0],r:0});if(!c.fireSpot)c.fireSpot={x:0.75,z:0.6,r:1.25*c.psc}}
+  if(nt>=1&&c.era<7){c.mk.push({x:0.75,z:0.6,h:2.4,name:TNAME[0],r:0,fire:1});if(!c.fireSpot)c.fireSpot={x:0.75,z:0.6,r:Math.max(1.55,1.25*c.psc)}} // 불 쬐는 자리는 돌 둘레(1.3) 밖
   if(nt>13&&PL){const q=pol(PL.da,(PL.Rpl+wallAt(c,PL.da))/2);c.mk.push({x:q[0],z:q[1],h:1.2,name:TNAME[13],r:0})} // 도시는 길이 이미 돌길
   else if(nt>13){ // 포장도로: 부두에서 광장까지 돌을 깐다
     const D=c.dock.D,dl=Math.hypot(D[0],D[1]),ux=D[0]/dl,uz=D[1]/dl,r1=c.Rc+0.2,pb=PB(),ry=Math.atan2(ux,uz);
@@ -772,7 +831,11 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;if(!c.atF)c.atF=new Uint8Array
         if(h01(c.k,i,1100+n-1)<pv){const q=sa(n-1);ax=q[0];az=q[1]}if(h01(c.k,i,1100+n)<pv){const q=sa(n);bx=q[0];bz=q[1];atF=1}}
       const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),tw=Math.min(T*0.75,d/(1.05*sc)),u=tw>0?(tt-n)*T/tw:1,g=c.wt0!=null&&i>=c.wn0?Math.min(1,(now-c.wt0)/3):1;
       let px,pz;if(u<1){px=ax+dx*u;pz=az+dz*u;w=u*d*5.5/sc+0.001}else{px=bx;pz=bz}
-      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;if(c.ox){x+=c.ox[i];z+=c.oz[i]}if(atF&&u>=1){ry=Math.atan2(F.x-x,F.z-z);warm=1}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
+      if(d>0.01)ry=Math.atan2(dx,dz);x+=(px-x)*g;z+=(pz-z)*g;if(c.ox){x+=c.ox[i];z+=c.oz[i]}
+      // 2026-12-06 사용자: "모닥불에 사람들이 막 들어갔다 나오는데" → 불(돌 둘레) 안으로는 못 들어가고 둘레를 따라 비켜 간다
+      if(c.fire.visible){const fx=x-0.75,fz=z-0.6,fd=Math.hypot(fx,fz);if(fd<1.3){const s=1.3/Math.max(fd,1e-3);x=0.75+fx*s;z=0.6+fz*s}}
+      if(F&&F.x!==0.75){const fx=x-F.x,fz=z-F.z,fd=Math.hypot(fx,fz),fr=F.r*0.82;if(fd<fr){const s=fr/Math.max(fd,1e-3);x=F.x+fx*s;z=F.z+fz*s}}
+      if(atF&&u>=1){ry=Math.atan2(F.x-x,F.z-z);warm=1}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
     else y=GY+Math.abs(Math.sin(now*2.2+ry*3))*0.06*sc;
     sy*=c.tall[i];
     const cs=Math.cos(ry)*sc,sn=Math.sin(ry)*sc,o=i*16;
@@ -1211,7 +1274,7 @@ function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>
   else if(act==='dance')aPose(a,x,z,S.face+u*3.2,{y:Math.abs(Math.sin(u*6))*0.16*a.sc,rx:-2.7,lx:-2.7,rz:0.35,lz:-0.35});
   else aPose(a,x,z,S.face,{kneel:true,y:-0.2*a.sc});
   const G=a.g.position,P=[G.x+(q.ox||0),G.z+(q.oz||0)];
-  if(act==='walk'){const T=S.to;pushOut(c,P,0.25*a.sc,b=>inB(b,T[0],T[1],0.3))}else pushOut(c,P,0.2*a.sc,b=>b.hx==null) // 서 있을 때도 기념 건물 벽 안으로 밀려 들어가지 않는다 // 걷는 동안 건물을 뚫지 않고 옆으로 비켜 간다(일터가 건물 안이면 그 건물만 빼고)
+  if(act==='walk'){const T=S.to;pushOut(c,P,0.25*a.sc,b=>inB(b,T[0],T[1],0.3))}else pushOut(c,P,0.2*a.sc,b=>b.hx==null&&!b.fire) // 서 있을 때도 모닥불 안에 서 있지 않는다. 서 있을 때도 기념 건물 벽 안으로 밀려 들어가지 않는다 // 걷는 동안 건물을 뚫지 않고 옆으로 비켜 간다(일터가 건물 안이면 그 건물만 빼고)
   {const f=edgeF(c,P[0],P[1]);if(f>0.93){P[0]*=0.93/f;P[1]*=0.93/f}} // 물속으로 걸어 들어가지 않는다
   G.x=P[0];G.z=P[1];G.y+=groundY(c,P[0],P[1])-GY;citFx(c,q,act)})}
 /* 사람끼리 겹치지 않게: 몸이 닿을 만큼 가까운 두 사람을 서로 반대쪽으로 밀어낸다. 밀린 거리는 천천히 제자리로 돌아온다.
@@ -1369,7 +1432,7 @@ function resize(){if(REC){W=1080;H=1920;renderer.setPixelRatio(1);renderer.setSi
 function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.max(last,t);now+=dt;
   if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false)}
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);marks(c);markTick(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<7;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
-      const f=1+Math.sin(now*9+c.k)*0.12;c.flame.scale.set(1,f,1);c.flame2.scale.set(1,2-f,1);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
+      if(c.fire.visible)c.flame.userData.up(now);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22})}
   if(!REC||!manual)setShot(shotName,EMB?0:now-shotT0,false);
   citRing();cardTick();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);renderer.render(scene,camera);
   if(REC){octx.setTransform(1,0,0,1,0,0);octx.drawImage(gl,0,0,1080,1920);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
