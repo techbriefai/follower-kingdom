@@ -14,7 +14,7 @@
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
 .opt{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:9px}
 .opt.mine{border-color:var(--gold)}
-.opt img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;background:#0e1a3a}
+.opt img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;background:#0e1a3a}
 .opt h2{margin:0;font-size:18px}
 .opt p{margin:0;color:var(--muted);font-size:13.5px}
 .opt button{font:inherit;font-weight:700;padding:11px 8px;border-radius:11px;border:1px solid var(--line);background:#0e1a3a;color:#ffcd46;cursor:pointer}
@@ -42,14 +42,14 @@
     <div class="opt" data-pick="a">
       <img src="img/vote_before.jpg" alt="4일차까지 쓴 3D 지도 그림. 광장에 모인 국민들과 투석기" width="560" height="700">
       <h2>그전이 낫다</h2>
-      <p>4일차까지의 3D 지도 그림</p>
+      <p>4일차까지, 3D 지도</p>
       <button type="button">이쪽에 투표</button>
       <div class="res"><div class="bar"><i></i></div><div class="num"><b>0%</b><span>0표</span></div></div>
     </div>
     <div class="opt" data-pick="b">
       <img src="img/vote_now.jpg" alt="5일차 영상의 판화 그림. 왕관을 쓴 달걀 모양 여왕과 왕" width="560" height="700">
       <h2>지금이 낫다</h2>
-      <p>5일차 영상의 판화 그림</p>
+      <p>5일차부터, 판화 그림</p>
       <button type="button">이쪽에 투표</button>
       <div class="res"><div class="bar"><i></i></div><div class="num"><b>0%</b><span>0표</span></div></div>
     </div>
