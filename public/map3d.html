@@ -621,6 +621,12 @@ function PB(){const P=[],N=[],Cl=[],m4=new T3.Matrix4(),eu=new T3.Euler(),qq=new
     mesh:()=>{const o=new T3.BufferGeometry();o.setAttribute('position',new T3.Float32BufferAttribute(P,3));o.setAttribute('normal',new T3.Float32BufferAttribute(N,3));o.setAttribute('color',new T3.Float32BufferAttribute(Cl,3));const m=new T3.Mesh(o,VCM);m.castShadow=m.receiveShadow=true;return m}}}
 const PI2=Math.PI/2,hamr=t=>({rx:-1.45+0.5*Math.sin(t*8),lx:-0.4}),idle=(a,t)=>aPose(a,a.p[0],a.p[1],a.ry+Math.sin(t*0.6)*0.3);
 // r: 차지하는 반지름, h: 이름표 높이, f(m): 물건을 만든다. 좌표는 물건 가운데가 원점, +z 가 광장 쪽(사람들이 걸어 다니며 보는 쪽)
+// 대포 한 문(6일차). 포구는 +z. 지도에서는 6초마다, 영상 장면에서는 c.shotK(0~1)에 맞춰 포구에서 연기가 난다
+const mkCannon=(m,x,z)=>{m.B(0x6b4423,x,0.2,z,0.46,0.16,1.3);[0.46,-0.34].forEach(q=>{m.Cy(0x5b3a1e,x+q,0.38,z+0.1,0.76,0.12,{rz:PI2});m.Cy(0x2b2d31,x+q+0.01,0.38,z+0.1,0.2,0.14,{rz:PI2})});
+  m.Cy(0x33363b,x,0.62,z-0.55,0.3,1.6,{rx:PI2-0.22});m.Cy(0x4a4e55,x,0.95,z+0.93,0.37,0.12,{rx:PI2-0.22});m.Cy(0x4a4e55,x,0.66,z-0.38,0.35,0.1,{rx:PI2-0.22});m.Sp(0x33363b,x,0.62,z-0.58,0.34);
+  [[-0.75,0.5],[-0.95,0.5],[-0.85,0.68],[-0.85,0.5]].forEach((q,i)=>m.Sp(0x2b2d31,x+q[0],i===3?0.3:0.11,z+q[1]-(i===3?0.09:0),0.22));
+  const pf=m.dyn(p=>[[0,0,0,0.5],[0.26,0.12,0.05,0.38],[-0.24,0.1,-0.04,0.36],[0.04,0.3,0.08,0.34],[-0.05,-0.08,0.26,0.3]].forEach(q=>p.Sp(0xffffff,q[0],q[1],q[2],q[3]))),fl=m.glow(0xffb347,x,0.86,z+1.02,0.34,0.34,0.34);
+  m.up(t=>{const u=(t%6)/6,k=m.c.shotK!=null?m.c.shotK:u<0.2?u/0.2:0;pf.visible=k>0&&k<1;pf.position.set(x,1.0+0.7*k,z+1.25+1.1*k);pf.scale.setScalar(0.3+0.75*k);fl.visible=k>0&&k<0.15})};
 const MARK={
   t1:{r:1.6,h:1.7,f(m){m.Cy(0x8a6240,0,0,0,0.6,0.3);m.Cy(0xb98a5a,0,0.3,0,0.24,0.34);
     [[-1.3,0.15],[-1.0,0.15],[-0.7,0.15],[-1.15,0.41],[-0.85,0.41],[-1.0,0.67]].forEach(p=>m.Cy(0x7a5236,p[0],p[1],-0.5,0.28,1.0,{rx:PI2}));
@@ -711,6 +717,21 @@ const MARK={
     [[-0.5,0xc1121f],[0.5,0x10b8a6]].forEach(q=>{m.Cy(q[1],q[0],0.5,0.32,0.56,0.07,{rx:PI2});m.Cy(0xffd166,q[0],0.5,0.39,0.16,0.05,{rx:PI2})});
     m.B(0x6b4423,0,0,0.75,0.6,0.28,0.4);[-0.15,0.15].forEach(x=>m.B(0x8f989e,x,0.28,0.75,0.08,0.05,0.34));
     const a=m.act(1.35,0.9,[0,0.2],0x8f989e);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,hamr(t*0.6)))}},
+  powder:{say:'화약을 빻는 중',r:1.9,h:2.3,f(m){ // 2026-12-08 유튜브 5일차 1등 댓글: 캐낸 광석으로 흑색 화약 만들기
+    [[-1.0,-0.7],[1.0,-0.7],[-1.0,0.35],[1.0,0.35]].forEach(q=>m.Cy(0x7a5236,q[0],0,q[1],0.1,1.6));m.B(0x9a5a3a,0,1.6,-0.18,2.4,0.14,1.5);
+    m.B(0x8a5a33,0,0.5,-0.3,1.3,0.08,0.6);[[-0.55,-0.52],[0.55,-0.52],[-0.55,-0.08],[0.55,-0.08]].forEach(q=>m.Cy(0x6b4423,q[0],0,q[1],0.08,0.5));
+    m.Cy(0x8d8579,0,0.58,-0.3,0.4,0.2);m.Cy(0x2b2d31,0,0.76,-0.3,0.3,0.03);m.Cy(0x6b4a2b,0.05,0.74,-0.3,0.06,0.36,{rz:-0.35});
+    [[-0.42,0xe8d66b],[0.42,0xf0ede4]].forEach(q=>m.Co(q[1],q[0],0.58,-0.3,0.26,0.2));
+    [[1.35,0.55],[1.75,0.2],[1.5,-0.25]].forEach(q=>{m.Cy(0x5b3a1e,q[0],0,q[1],0.5,0.62);[0.12,0.46].forEach(y=>m.Cy(0x2b2d31,q[0],y,q[1],0.53,0.05));m.Cy(0x2b2d31,q[0],0.62,q[1],0.4,0.03)});
+    [[-1.45,0.5,0x2b2d31],[-1.75,0.05,0xe8d66b]].forEach(q=>{m.Sp(0xb9a27a,q[0],0.2,q[1],0.56,0.4,0.5);m.Co(q[2],q[0],0.34,q[1],0.3,0.2)});
+    const a=m.act(0,0.42,[0,-0.3],0x6b4a2b);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,hamr(t*0.6)))}},
+  cannon:{say:'대포를 시험하는 중',r:1.9,h:2.2,f(m){ // 2026-12-08 틱톡 5일차 1등 댓글: 대포를 만들겠습니다
+    m.B(0x8d8579,0,0,0,2.3,0.08,2.3);mkCannon(m,0,-0.1);const a=m.act(0.95,-0.5,[0,-0.6],0xffb347);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.3+0.12*Math.sin(t*3)}))}},
+  guns:{say:'대포와 머스킷을 손질하는 중',r:2.2,h:2.2,f(m){ // 2026-12-08 인스타 5일차 뽑힌 댓글: 흑색화약으로 대포와 머스킷 만들기
+    m.B(0x8d8579,-0.7,0,0,2.1,0.08,2.3);mkCannon(m,-0.6,-0.1);
+    [1.0,2.2].forEach(x=>m.Cy(0x7a5236,x,0,-0.5,0.09,1.05));m.B(0x7a5236,1.6,0.98,-0.5,1.4,0.08,0.1);
+    [1.15,1.4,1.65,1.9,2.1].forEach(x=>{m.Cy(0x6b4423,x,0,-0.22,0.075,1.3,{rx:-0.2});m.Cy(0x33363b,x,0.54,-0.335,0.05,0.85,{rx:-0.2})});
+    const a=m.act(0.35,-0.5,[-0.6,-0.6],0xffb347);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.3+0.12*Math.sin(t*3)}))}},
   catapult:{say:'투석기를 시험하는 중',r:2.3,h:3.2,f(m){ // 2026-12-06 인스타 3일차: 1등(티라노사우루스)은 직업 신청이라 2등 "투석기만들기"가 사건(사용자)
     if(!(MDL.catapult&&m.glb('catapult',0,0,0.1,3.0,1.95/MDL.catapult.h))){ // 3D 모델은 팔 없는 틀(바퀴·기둥·가로대). 던지는 팔과 돌은 아래 그대로 움직인다
     [-0.6,0.6].forEach(x=>{m.B(0x7a5236,x,0.28,0,0.18,0.18,3.0);m.B(0x7a5236,x,0.4,0.2,0.16,1.5,0.16);[-1.1,1.1].forEach(z=>m.Cy(0x5b3a1e,x*1.3,0.02,z,0.34,0.14,{rz:PI2}))});
@@ -2113,13 +2134,16 @@ const markScn=(mk,th,o)=>({
   prep(c,s){const f=sFrame(c,s,Math.PI/2+th,Math.min(14.4,c.Rc+4.4)),L=s.L;s.ups=[];s.M=sMark(c,s,f,mk,0,-0.6,0);s.T=L(0,-0.6);
     s.W=[0,1,2,3,4,5,6].map(i=>{const a=sAct(c,s,i+2),an=-1.2+i*0.4;return {a,p0:L(Math.sin(an)*7.5,2+Math.cos(an)*6),p1:L(Math.sin(an)*(o.r||3.4),-0.3+Math.cos(an)*(o.r||3.4))}});
     c.keep=[{x:s.C[0],z:s.C[1],r:5.2*s.K}];s.cam={x:s.C[0],z:s.C[1],yaw:s.ry+(o.yaw||0.35),d:o.d||9.5}},
-  upd(c,s,ph,v){s.ups.forEach(fn=>fn(now));const e=ph<0?0:ph>0?1:cl((v-0.04)/0.14);sShow(s.M.g,e);s.M.acts.forEach(a=>{a.g.visible=e>=1});
+  upd(c,s,ph,v){if(o.shot){const sh=x=>v>x&&v<x+0.3?(v-x)/0.3:0;c.shotK=ph>=1?Math.max(sh(0.12),sh(0.58)):0}s.ups.forEach(fn=>fn(now));const e=ph<0?0:ph>0?1:cl((v-0.04)/0.14);sShow(s.M.g,e);s.M.acts.forEach(a=>{a.g.visible=e>=1});
     s.W.forEach((q,i)=>{const w=ph<0?0:ph===0?cl((v-0.28-0.04*i)/0.6):1;if(ph<0)sAt(q.a,q.p0,0,{hide:1});else if(w<1)aWalk(q.a,q.p0,q.p1,w);else sAt(q.a,q.p1,face(q.p1,s.T),ph>=1?yay(q.a,v+i*0.13):{})});
-    s.focus=s.L(0,-0.1);s.fd=ph<1?(o.fd||8.8):(o.fd||8.8)-0.8;s.ty=o.ty||1.7}});
+    s.focus=s.L(0,-0.1);s.fd=ph<1?(o.fd||8.8):(o.fd||8.8)-0.8;s.ty=o.ty||1.7;if(o.p)s.p=o.p}});
 Object.assign(SCN,{
   mine:markScn('mine',-0.8,{d:7.4,fd:8}),       // 유튜브국 4일차 1등: 광산 개발
   allied:markScn('allied',1.7,{ty:1.9,fd:8.2,yaw:-0.3,d:6.6}), // 유튜브국이 틱톡국의 동맹 제안을 받아들임
   armory:markScn('armory',0.8,{}),    // 틱톡국 4일차 1등: 무기만들기
+  powder:markScn('powder',-0.8,{d:7.6,fd:6.8,p:0.5}),   // 유튜브국 5일차 1등: 흑색 화약
+  cannon:markScn('cannon',0.8,{shot:1,p:0.5,fd:7}),        // 틱톡국 5일차 1등: 대포
+  guns:markScn('guns',-1.3,{shot:1,r:3.7,fd:8}),     // 인스타국 5일차 뽑힌 댓글: 대포와 머스킷
   aura:{ // 인스타국 4일차 뽑힌 댓글: 국민들의 아우라가 2배. 서 있던 국민들 몸에서 금빛이 올라온다(ph0), 다 같이 팔을 든다(ph1)
     prep(c,s){const f=sFrame(c,s,Math.PI/2-0.3,Math.min(14.4,c.Rc+4.4)),L=s.L;
       s.W=[];for(let j=0;j<2;j++)for(let i=0;i<5;i++){const a=sAct(c,s,i+j*5);a.g.traverse(o=>{if(o.material&&o.material.emissive)o.material=o.material.clone()});s.W.push({a,p:L((i-2)*1.05+(j?0.5:0),0.6-j*1.2),k:i+j*5})}

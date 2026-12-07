@@ -80,7 +80,7 @@
   },
   {
    "id": "ych_jun",
-   "job": "국무총리"
+   "job": "해병대 사령관"
   },
   {
    "id": "gweondoyeob4783",
@@ -830,7 +830,8 @@
    "job": "거북이"
   },
   {
-   "id": "hongjiho573"
+   "id": "hongjiho573",
+   "job": "산업 잠수사"
   },
   {
    "id": "gimminjun7983",
@@ -1464,7 +1465,7 @@
   },
   {
    "id": "k.joan13",
-   "job": "장군"
+   "job": "국방부 장관"
   },
   {
    "id": "jeonhyeonjin424"
@@ -1482,7 +1483,8 @@
    "job": "곡예사"
   },
   {
-   "id": "iju____1235"
+   "id": "iju____1235",
+   "job": "공군"
   },
   {
    "id": "shxhdh370",
@@ -1750,6 +1752,79 @@
   {
    "id": "kimmin_16_0112",
    "job": "돈 많은 백수"
+  },
+  {
+   "id": "sedtyg.lee",
+   "job": "전기마법사"
+  },
+  {
+   "id": "oioi_0768",
+   "job": "국방부 장관"
+  },
+  {
+   "id": "spide_rman1118",
+   "job": "육군참모총장"
+  },
+  {
+   "id": "elatmegua",
+   "job": "국방부 장관"
+  },
+  {
+   "id": "lsm.130208"
+  },
+  {
+   "id": "00heomin22",
+   "job": "국방부 장관"
+  },
+  {
+   "id": "bagjihun4220",
+   "job": "의사"
+  },
+  {
+   "id": "gimjeonghun_12",
+   "job": "용기사"
+  },
+  {
+   "id": "min082377"
+  },
+  {
+   "id": "1ux.9i_",
+   "job": "건축가"
+  },
+  {
+   "id": "joeon_gaeng22",
+   "job": "바나나 장수"
+  },
+  {
+   "id": "hank_yul12",
+   "job": "최전방 장군"
+  },
+  {
+   "id": "x_obb234",
+   "job": "비서"
+  },
+  {
+   "id": "kimseongmin3710",
+   "job": "노예"
+  },
+  {
+   "id": "irr4029",
+   "job": "신"
+  },
+  {
+   "id": "wolf.15033015",
+   "job": "의사"
+  },
+  {
+   "id": "mineswe5492"
+  },
+  {
+   "id": "velox_10316",
+   "job": "국방부 장관"
+  },
+  {
+   "id": "naldo_hong_al",
+   "job": "의사"
   }
  ],
  "yt": [
@@ -1882,6 +1957,21 @@
   {
    "id": "lee_10210",
    "job": "국방부 장관"
+  },
+  {
+   "id": "bobokos2604",
+   "job": "붕어빵 집 사장"
+  },
+  {
+   "id": "jhp-ou7ce",
+   "job": "장군"
+  },
+  {
+   "id": "sseamppongkore",
+   "job": "무기 개발자"
+  },
+  {
+   "id": "hahaimfun"
   }
  ],
  "tt": [
@@ -1954,7 +2044,7 @@
   },
   {
    "id": "__kava",
-   "job": "국방부 장관"
+   "job": "군인"
   },
   {
    "id": "leejaemyung111",
@@ -1986,7 +2076,7 @@
   },
   {
    "id": "yachan_official",
-   "job": "발명가"
+   "job": "아이언맨"
   },
   {
    "id": "schac",
@@ -2046,6 +2136,22 @@
   {
    "id": "otter1203",
    "job": "약탈자 대장"
+  },
+  {
+   "id": "kjihanme",
+   "job": "장군"
+  },
+  {
+   "id": "duck.edith",
+   "job": "농부"
+  },
+  {
+   "id": "aven04866",
+   "job": "상인"
+  },
+  {
+   "id": "appiehead3",
+   "job": "스파이더맨"
   }
  ]
 }
