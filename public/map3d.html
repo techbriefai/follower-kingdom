@@ -1181,11 +1181,11 @@ function hashStr(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.char
 function normId(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase()}
 function lookOf(id){const h=hashStr(normId(id)),r=n=>h01(h&0xffff,h>>>16,n),of=(a,n)=>a[Math.floor(r(n)*a.length)];
   return {shirt:of(CSHIRT,1),skin:of(SKIN,2),hair:of(CHAIR,3),pants:of(PANTS,4),hat:Math.floor(r(5)*5),hatc:of(CSHIRT,6),tall:0.9+r(7)*0.24}}
-const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수령/; // 우두머리 자리는 스스로 고르지 못한다. 좋아요 1등 댓글로만 된다(world.json jobs) /* 2026-12-07 사용자가 직접 허락한 사람은 citizens.json 에 "ok": 1 (예: ych_jun 국무총리 "그냥줘") */
+const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수령/; // 우두머리 자리는 스스로 고르지 못한다. 좋아요 1등 댓글로만 된다(world.json jobs)
 function applyCitizens(data){CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&(e.ok||!LEAD.test(e.job))?e.job:'';return {id:normId(e&&e.id||e),slot:i,job,cos:costumeOf(job)}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';return {id:normId(e&&e.id||e),slot:i,job,cos:costumeOf(job)}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
   c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
