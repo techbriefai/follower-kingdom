@@ -77,6 +77,8 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 (function(){
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
 if(REC)document.body.classList.add('rec');
+/* 영상 그림체 시험(2026-12-07 사용자: 더 퀄리티 있는 3D 예시). 주소에 ?look=gouache(각진 과슈) 또는 ?look=ceramic(채색 도자기)을 붙였을 때만 바뀐다. 없으면 예전 그대로 */
+const LOOK=(new URLSearchParams(location.search).get('look')||''),LG=LOOK==='gouache',LC=LOOK==='ceramic';
 /* 섬 자리: 가로 x, 앞뒤 z. 위쪽이 y */
 const CITIES=[
   {id:'yt',name:'유튜브국',color:'#ff4d4d',roof:'#c9302c',x:-27,z:-15,sym:'play'},
@@ -133,13 +135,43 @@ const clouds=new T3.Group();scene.add(clouds);
   for(let i=0;i<16;i++){const a=i*2.4+0.5,r=170+(i*53%140),g=new T3.Group();g.position.set(Math.cos(a)*r,34+(i*17%30),Math.sin(a)*r-40);
     for(let j=0;j<4;j++){const m=new T3.Mesh(cg,cm);m.position.set((j-1.5)*9,(j%2)*3,(j*7%5));m.scale.set(11+j%3*3,5+j%2*2,7);g.add(m)}clouds.add(g)}}
 const FOV=32*Math.PI/180,camera=new T3.PerspectiveCamera(32,9/16,1,4000);
-scene.add(new T3.HemisphereLight(0xffffff,0x7fb2c9,0.42));
+const hemi=new T3.HemisphereLight(0xffffff,0x7fb2c9,0.42);scene.add(hemi);
 const sun=new T3.DirectionalLight(0xfff3d6,0.62);sun.position.set(70,120,60);sun.castShadow=true;
 sun.shadow.mapSize.set(REC?4096:2048,REC?4096:2048);
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:400});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun);scene.add(sun.target);
 const std=(color,o)=>new T3.MeshStandardMaterial(Object.assign({color,roughness:0.9,metalness:0,flatShading:true},o||{}));
 const sea=new T3.Mesh(new T3.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),std(0x2b93d1,{flatShading:false}));sea.position.y=-0.4;scene.add(sea);
+let lookPass=null,lookPost=null;
+if(LG||LC){const done=new WeakSet(),FLAT=/^(Plane|Circle|Shape|Ring)Geometry$/;done.add(sea.material);
+  if(LG){ // 각진 과슈: 무광, 면이 딱딱 끊기는 빛, 보랏빛 그늘, 짙은 파란 하늘과 바다, 종이 결
+    scene.background.set(0x5aa2dc);scene.fog.color.set(0x5aa2dc);hemi.color.set(0xfff0cc);hemi.groundColor.set(0x5a49b8);hemi.intensity=0.3;
+    sun.color.set(0xffe0a0);sun.intensity=1.2;sun.position.set(105,92,38);renderer.shadowMap.type=T3.PCFShadowMap;sea.material.color.set(0x1c6aa8);sea.material.roughness=1}
+  else{ // 채색 도자기: 유약 광택(둘레 빛이 비친다), 부드러운 빛, 땅은 무광 모래
+    renderer.toneMapping=T3.ACESFilmicToneMapping;renderer.toneMappingExposure=0.92;scene.background.set(0xb4d6ec);scene.fog.color.set(0xb4d6ec);
+    const es=new T3.Scene(),cv=document.createElement('canvas');cv.width=16;cv.height=256;const x=cv.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,'#dbe8f1');gr.addColorStop(0.42,'#9fc4dc');gr.addColorStop(0.5,'#d8c59f');gr.addColorStop(1,'#8a7655');x.fillStyle=gr;x.fillRect(0,0,16,256);
+    const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;es.add(new T3.Mesh(new T3.SphereGeometry(60,24,16),new T3.MeshBasicMaterial({map:tx,side:T3.BackSide})));
+    [[30,34,18,26,14],[-36,22,-10,18,22],[0,48,-30,30,8]].forEach(b=>{const m=new T3.Mesh(new T3.BoxGeometry(b[3],b[4],1),new T3.MeshBasicMaterial({color:new T3.Color(3.6,3.5,3.2)}));m.position.set(b[0],b[1],b[2]);m.lookAt(0,0,0);es.add(m)});
+    scene.environment=new T3.PMREMGenerator(renderer).fromScene(es,0.03).texture;
+    hemi.intensity=0.16;sun.color.set(0xfff0dc);sun.intensity=1.0;sun.shadow.mapSize.set(2048,2048);
+    sea.material.color.set(0x2a78bd);sea.material.roughness=0.1;sea.material.envMapIntensity=0.9}
+  lookPass=()=>{scene.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m||!m.isMeshStandardMaterial||done.has(m))return;done.add(m);
+    if(LG){m.roughness=1;m.metalness=0;if(!m.map)m.flatShading=true}
+    else if(o.userData.ground||FLAT.test(o.geometry.type)){m.roughness=0.96;m.envMapIntensity=0.22}
+    else{m.roughness=m.map?0.34:0.2;m.metalness=0;m.flatShading=false;m.envMapIntensity=0.85}
+    m.needsUpdate=true})})};
+  // 화면에 덧입히는 것: 과슈는 종이 결과 붓 자국, 도자기는 위아래를 살짝 흐리고(모형을 찍은 느낌) 가장자리를 어둡게
+  const pc=document.createElement('canvas');pc.width=1080;pc.height=1920;const px=pc.getContext('2d');
+  if(LG){const im=px.createImageData(1080,1920),d=im.data,rg=rnd(77);for(let i=0;i<d.length;i+=4){const v=255-rg()*30;d[i]=v;d[i+1]=v-2;d[i+2]=v-7;d[i+3]=255}px.putImageData(im,0,0);
+    px.globalAlpha=0.05;for(let i=0;i<900;i++){px.fillStyle=rg()<0.5?'#6b5a3a':'#ffffff';px.fillRect(rg()*1080-200,rg()*1920,120+rg()*520,1+rg()*2.4)}
+    lookPost=ctx=>{ctx.filter='saturate(1.2) contrast(1.07)';ctx.drawImage(gl,0,0,1080,1920);ctx.filter='none';ctx.globalCompositeOperation='multiply';ctx.drawImage(pc,0,0);ctx.globalCompositeOperation='source-over'}}
+  else{const vg=px.createRadialGradient(540,960,620,540,960,1250);vg.addColorStop(0,'rgba(40,24,10,0)');vg.addColorStop(1,'rgba(40,24,10,0.3)');px.fillStyle=vg;px.fillRect(0,0,1080,1920);
+    const bc=document.createElement('canvas');bc.width=1080;bc.height=1920;const bx=bc.getContext('2d'),mk=bx.createLinearGradient(0,0,0,1920);
+    mk.addColorStop(0,'rgba(0,0,0,1)');mk.addColorStop(0.16,'rgba(0,0,0,0)');mk.addColorStop(0.88,'rgba(0,0,0,0)');mk.addColorStop(1,'rgba(0,0,0,1)');
+    lookPost=ctx=>{ctx.filter='saturate(1.32) contrast(1.06)';ctx.drawImage(gl,0,0,1080,1920);ctx.filter='none';
+      bx.globalCompositeOperation='source-over';bx.filter='blur(5px)';bx.drawImage(gl,0,0,1080,1920);bx.filter='none';bx.globalCompositeOperation='destination-in';bx.fillStyle=mk;bx.fillRect(0,0,1080,1920);
+      ctx.drawImage(bc,0,0);ctx.drawImage(pc,0,0)}}}
 
 function edge(c,th,f){const m=f*(c.isc||1)*(1+0.07*Math.sin(3*th+c.ph)+0.045*Math.sin(5*th+c.ph*2.3)+0.03*Math.sin(8*th+c.ph*1.7));
   return [Math.cos(th)*RX*m,Math.sin(th)*RZ*m]}
@@ -198,7 +230,15 @@ const HAIR=['#2b1d14','#3a2a1c','#111111','#5a3b22','#8a5a2b','#d9b36a'],PANTS=[
 function mergeGeo(list){const P=[],Nn=[];list.forEach(g=>{const n=g.index?g.toNonIndexed():g,a=n.attributes.position.array,b=n.attributes.normal.array;for(let i=0;i<a.length;i++){P.push(a[i]);Nn.push(b[i])}});
   const o=new T3.BufferGeometry();o.setAttribute('position',new T3.Float32BufferAttribute(P,3));o.setAttribute('normal',new T3.Float32BufferAttribute(Nn,3));return o}
 // 사람 한 명의 조각(키 0.87). 팔다리는 위쪽 끝이 원점이라 어깨·엉덩이에서 돌릴 수 있다
-const PG={torso:new T3.CylinderGeometry(0.105,0.13,0.3,12).translate(0,0.41,0),head:new T3.SphereGeometry(0.15,14,10).translate(0,0.72,0),
+const PG=LG?{torso:new T3.CylinderGeometry(0.1,0.145,0.3,5).translate(0,0.41,0),head:new T3.IcosahedronGeometry(0.158,1).translate(0,0.72,0),
+  hair:new T3.SphereGeometry(0.166,7,3,0,Math.PI*2,0,Math.PI*0.5).rotateX(-0.28).translate(0,0.728,-0.006),
+  eyes:mergeGeo([new T3.BoxGeometry(0.03,0.04,0.02).translate(-0.055,0.725,0.146),new T3.BoxGeometry(0.03,0.04,0.02).translate(0.055,0.725,0.146)]),
+  leg:new T3.CylinderGeometry(0.06,0.045,0.27,4).translate(0,-0.135,0),arm:new T3.CylinderGeometry(0.046,0.036,0.25,4).translate(0,-0.125,0),hand:new T3.IcosahedronGeometry(0.05,0).translate(0,-0.27,0)}
+ :LC?{torso:new T3.SphereGeometry(0.15,20,14).scale(1,1.26,1).translate(0,0.43,0),head:new T3.SphereGeometry(0.16,22,16).translate(0,0.72,0),
+  hair:new T3.SphereGeometry(0.17,20,10,0,Math.PI*2,0,Math.PI*0.5).rotateX(-0.28).translate(0,0.728,-0.006),
+  eyes:mergeGeo([new T3.SphereGeometry(0.022,8,6).translate(-0.055,0.725,0.15),new T3.SphereGeometry(0.022,8,6).translate(0.055,0.725,0.15)]),
+  leg:new T3.CapsuleGeometry(0.058,0.17,4,12).translate(0,-0.135,0),arm:new T3.CapsuleGeometry(0.044,0.17,4,10).translate(0,-0.125,0),hand:new T3.SphereGeometry(0.05,10,8).translate(0,-0.27,0)}
+ :{torso:new T3.CylinderGeometry(0.105,0.13,0.3,12).translate(0,0.41,0),head:new T3.SphereGeometry(0.15,14,10).translate(0,0.72,0),
   hair:new T3.SphereGeometry(0.159,14,8,0,Math.PI*2,0,Math.PI*0.5).rotateX(-0.28).translate(0,0.728,-0.006),
   eyes:mergeGeo([new T3.SphereGeometry(0.02,6,5).translate(-0.055,0.725,0.139),new T3.SphereGeometry(0.02,6,5).translate(0.055,0.725,0.139)]),
   leg:new T3.CylinderGeometry(0.055,0.05,0.27,8).translate(0,-0.135,0),arm:new T3.CylinderGeometry(0.042,0.04,0.25,8).translate(0,-0.125,0),hand:new T3.SphereGeometry(0.048,8,6).translate(0,-0.27,0)};
@@ -212,13 +252,14 @@ const G={trunk:new T3.CylinderGeometry(0.13,0.18,0.7,5).translate(0,0.35,0),pine
   ball:new T3.IcosahedronGeometry(0.95,0).translate(0,1.45,0),tent:new T3.ConeGeometry(0.62,0.95,6).translate(0,0.47,0),
   wall:new T3.BoxGeometry(0.95,0.6,0.95).translate(0,0.3,0),roof:new T3.ConeGeometry(0.86,0.6,4).rotateY(Math.PI/4).translate(0,0.9,0),
   rock:new T3.IcosahedronGeometry(0.6,0)};
+if(LC){G.trunk=new T3.CylinderGeometry(0.13,0.18,0.7,12).translate(0,0.35,0);G.pine=new T3.ConeGeometry(0.85,2.2,20).translate(0,1.7,0);G.ball=new T3.SphereGeometry(0.95,18,14).translate(0,1.45,0);G.rock=new T3.SphereGeometry(0.6,12,9)}
 const M4=new T3.Matrix4(),Q=new T3.Quaternion(),V=new T3.Vector3(),S=new T3.Vector3(),YAX=new T3.Vector3(0,1,0),C3=new T3.Color();
 function put(mesh,i,x,y,z,ry,sx,sy){Q.setFromAxisAngle(YAX,ry);M4.compose(V.set(x,y,z),Q,S.set(sx,sy==null?sx:sy,sx));mesh.setMatrixAt(i,M4)}
 function inst(geo,mat,n,shadow){const m=new T3.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.castShadow=shadow!==false;m.receiveShadow=true;return m}
 /* ---------- 3D 모델(2026-12-06 사용자: 남은 크레딧으로 지도 건물을 3D 모델로. 인물 모델은 일단 빼고) ----------
    public/models/*.glb 는 studio/glb_slim.py 로 줄인 것: 바닥 가운데가 0, 가로·앞뒤 큰 쪽이 1, 문은 +z. 다 받기 전에는 예전 도형 그대로.
    ?glb=0 이면 안 쓴다(비교용). 영상 뽑기(REC)에서는 아직 쓰지 않는다(영상 모습이 갑자기 바뀌지 않게) */
-const GLBON=!REC&&!/[?&]glb=0/.test(location.search),MDL={};
+const GLBON=(!REC||LG||LC||/[?&]glb=1/.test(location.search))&&!/[?&]glb=0/.test(location.search),MDL={}; // 영상(REC)은 ?glb=1 일 때만 모델을 쓴다(render.html 의 glb=1)
 function glbParse(buf){const dv=new DataView(buf);let o=12,js,bin=0;while(o<dv.byteLength){const n=dv.getUint32(o,true),t=dv.getUint32(o+4,true);if(t===0x4E4F534A)js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,o+8,n)));else if(t===0x004E4942)bin=o+8;o+=8+n}
   const A=i=>{const a=js.accessors[i],v=js.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3}[a.type],C=a.componentType===5126?Float32Array:a.componentType===5125?Uint32Array:Uint16Array;return new C(buf,bin+(v.byteOffset||0),a.count*n)};
   const pr=js.meshes[0].primitives[0],at=pr.attributes,g=new T3.BufferGeometry();
@@ -229,8 +270,8 @@ function glbParse(buf){const dv=new DataView(buf);let o=12,js,bin=0;while(o<dv.b
   return {geo:g,mat,h:(js.extras&&js.extras.height)||1}}
 const MK_MDL=['campfire','kiln','weaponrack','catapult','shopstall','stonehouse','mudhouse','hut']; // 표시(MARK)·가게가 쓰는 모델: 받으면 표시를 다시 짓는다 // 일지 흔적(MARK) 안에서 쓰는 모델: 받으면 흔적을 다시 짓는다
 function mdlLoad(name){fetch('models/'+name+'.glb').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{MDL[name]=glbParse(b);CITIES.forEach(c=>{c.cityKey='';c.bposK='';if(MK_MDL.includes(name))c.mkKey=''});mdlApply(name)}).catch(()=>{})}
-if(GLBON)['cabin','well','hut','mudhouse','stonehouse','stonetower','watchtower','stall','haystack','basket','campfire','kiln','weaponrack','catapult','ship','shopstall'].forEach(mdlLoad);
-const MDLB=[['h','hut',240],['W','well',2],['m','mudhouse',240],['n','stonehouse',240],['o','stonetower',60],['t','watchtower',40],['q','stall',24],['y','haystack',24],['b','basket',72]];
+if(GLBON)['cabin','well','hut','mudhouse','stonehouse','stonetower','watchtower','stall','haystack','basket','campfire','kiln','weaponrack','catapult','ship','shopstall','castle','warship'].forEach(mdlLoad);
+const MDLB=[['h','hut',240],['W','well',2],['m','mudhouse',240],['n','stonehouse',240],['o','stonetower',60],['t','watchtower',40],['q','stall',24],['y','haystack',24],['b','basket',72],['C','castle',2]]; // C = 중세 왕국 대표 건물(성). 2026-12-07 힉스필드
 function mdlB(c){MDLB.forEach(([k,nm,n])=>{if(MDL[nm]&&!c.B[k]){const m=inst(MDL[nm].geo,MDL[nm].mat,n);m.count=0;c.g.add(m);c.B[k]=m}})} // 도시 묶음(c.B)에 모델 묶음을 더한다
 function mdlMesh(name,s,sy){const M=MDL[name],m=new T3.Mesh(M.geo,M.mat);m.scale.set(s,sy||s,s);m.castShadow=m.receiveShadow=true;return m}
 // 묶음 밖에서 따로 그리는 것: 광장 모닥불(c.fire)과 부두로 오는 배(c.boats)
@@ -263,7 +304,7 @@ function mkFire(s,seed){const g=new T3.Group(),T=[],S=[],k=seed||0;
 const ERAQ=REC?null:new URLSearchParams(location.search).get('era'); // ?era=8 처럼 붙이면 그 시대 모습을 미리 본다
 CITIES.forEach((c,k)=>{c.k=k;c.ph=k*2.1+0.7;if(ERAQ)c.eraF=Math.max(0,Math.min(9,+ERAQ||0));c.pop=0;c.dev=0;c.tech=0;c.level=0;c.era=0;c.fig=0;c.vis=0;c.extra=0;c.arr=null;c.shown=-1;c.Rc=0;c.builds=[];c.segs=[];c.isc=1;c.bx=c.x;c.bz=c.z;
   const g=c.g=new T3.Group();g.position.set(c.x,0,c.z);scene.add(g);
-  const isl=c.isl=new T3.Mesh(islandGeo(c),new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95,flatShading:true}));isl.receiveShadow=true;g.add(isl);
+  const isl=c.isl=new T3.Mesh(islandGeo(c),new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95,flatShading:true}));isl.receiveShadow=true;isl.userData.ground=1;g.add(isl);
   const sh=c.sh=new T3.Mesh(shallowGeo(c),new T3.MeshBasicMaterial({color:0x7fd0ee,transparent:true,opacity:0.55,depthWrite:false}));sh.position.y=-0.3;g.add(sh);
   c.dirt=new T3.Mesh(new T3.CircleGeometry(1,48).rotateX(-Math.PI/2),std(0xc2a67f,{flatShading:false}));c.dirt.position.y=GY+0.03;c.dirt.receiveShadow=true;c.dirt.visible=false;g.add(c.dirt);
   // 나무와 바위
@@ -466,13 +507,14 @@ function cityscape(c){const era=c.era,act=era>=2&&c.vis>0;
   if(!act){if(c.cityKey){c.cityKey='';for(const k in c.B)c.B[k].count=0;c.cityB=null;c.smk=[];c.skyH=0;c.dirt.material.color.set(0xc2a67f);if(c.cgm)c.cgm.visible=false;treesRefresh(c)}return false}
   const E0=NATION_ERAS[era][0],E1=NATION_ERAS[era+1]?NATION_ERAS[era+1][0]:E0*5,p=c.eraF!=null?(c.eraP==null?0.7:c.eraP):Math.max(0,Math.min(1,(c.dev-E0)/(E1-E0)));
   const P=cityPlan(c),nH=c.eraF!=null?-1:Math.round(era<=3?30+c.vis/5:24+c.vis/14),key=[era,Math.floor(p*12),nH,P.key,(c.keep||[]).length,c.bpos.length].join('|');if(key===c.cityKey)return true;c.cityKey=key;if(!c.B)cityInit(c);mdlB(c);
-  const Bn={w:0,g:0,p:0,r:0,c:0,k:0,d:0,l:0,h:0,W:0,m:0,n:0,o:0,t:0,q:0,y:0,b:0},foot=c.cityB=[],F=FLOOR;c.smk=[];let top=0,maxR=0;
+  const Bn={w:0,g:0,p:0,r:0,c:0,k:0,d:0,l:0,h:0,W:0,m:0,n:0,o:0,t:0,q:0,y:0,b:0,C:0},foot=c.cityB=[],F=FLOOR;c.smk=[];let top=0,maxR=0;
   const add=(k,x,y,z,ry,sx,sy,sz,col)=>{const m=c.B[k],i=Bn[k];if(i>=m.instanceMatrix.count)return;Bn[k]=i+1;Q.setFromAxisAngle(YAX,ry);M4.compose(V.set(x,GY+y,z),Q,S.set(sx,sy,sz));m.setMatrixAt(i,M4);m.setColorAt(i,C3.set(col));if(y+sy>top)top=y+sy};
   let l=null;const loc=(lx,lz)=>[l.x+lx*l.cs+lz*l.sn,l.z-lx*l.sn+lz*l.cs],A=(k,lx,y,lz,sx,sy,sz,col)=>{const q=loc(lx,lz);add(k,q[0],y,q[1],l.ry,sx,sy,sz,col)};
   const Rpl=P.Rpl,hasLm=era>=5;cityGround(c,P);c.cgm.visible=true;c.dirt.visible=false;
   // 광장 뒤쪽 가운데는 그 시대의 대표 건물 자리
   if(hasLm){l={x:0,z:-(Rpl+2.2),ry:0,cs:1,sn:0};const stone=0xb7b0a2;
-    if(era===5){A('w',0,0,0,3,4*F,3,stone);for(let j=-2;j<=2;j++)for(const s of [-1,1]){A('p',j*0.65,2.4,s*1.35,0.3,0.3,0.3,0xa9a294);A('p',s*1.35,2.4,j*0.65,0.3,0.3,0.3,0xa9a294)}
+    if(era===5&&c.B.C){const CS=5.2,CH=MDL.castle.h*CS;A('C',0,0,0,CS,CS,CS,0xffffff);A('p',0,CH-0.1,0,0.06,1.0,0.06,0xeeeeee);A('p',0.36,CH+0.45,0,0.7,0.42,0.04,c.color);foot.push({x:l.x,z:l.z,rad:2.7})} // 성 3D 모델 + 나라 색 깃발
+    else if(era===5){A('w',0,0,0,3,4*F,3,stone);for(let j=-2;j<=2;j++)for(const s of [-1,1]){A('p',j*0.65,2.4,s*1.35,0.3,0.3,0.3,0xa9a294);A('p',s*1.35,2.4,j*0.65,0.3,0.3,0.3,0xa9a294)}
       A('w',0,2.4,0,1.5,3*F,1.5,0xc4bdae);A('r',0,4.2,0,1.85,1.25,1.85,c.roof);A('p',0,5.45,0,0.06,1.3,0.06,0xeeeeee);A('p',0.36,6.3,0,0.7,0.42,0.04,c.color);
       for(const sx of [-1.5,1.5])for(const sz of [-1.5,1.5]){A('c',sx,0,sz,1,3.3,1,0xaaa395);A('k',sx,3.3,sz,1.3,1.1,1.3,c.roof)}A('p',0,0,1.51,0.7,1,0.06,0x4a3323);foot.push({x:l.x,z:l.z,rad:2.5})}
     else if(era===6){A('w',0,0,0.3,2.5,5*F,3.5,0xefe6d2);A('p',0,3,0.3,2.7,0.12,3.7,0xd8ccb4);A('c',0,3.12,0,2,0.6,2,0xe6dcc6);A('d',0,3.72,0,2.3,2.7,2.3,0xb85a3c);A('c',0,5.02,0,0.35,0.5,0.35,0xefe6d2);A('k',0,5.52,0,0.5,0.6,0.5,0xb85a3c);
@@ -894,6 +936,8 @@ function worldBox(){let x=0,z0=1e9,z1=-1e9;CITIES.forEach(c=>{const s=(c.isc||1)
 function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),port=camera.aspect<1;
   if(EMB){const b=worldBox(),E=[45*b.hw,45*b.zr,9+b.zc,1.0],d=Math.max(E[0]/Math.tan(hf),E[1]/Math.tan(FOV/2));return {tx:0,ty:0,tz:E[2],d,p:E[3],yaw:0,fov:32}} // 첫 화면에 끼운 모습: 세 섬이 칸에 꽉 차게
   if(!name||name==='all'){const b=worldBox(),d=Math.max(56*b.hw/Math.tan(hf),70*b.zr/Math.tan(FOV/2));return {tx:0,ty:0,tz:(port?16:8)+b.zc,d:d*(1-0.004*t),p:0.9,yaw:0,fov:32}}
+  if(name==='fleet'){let z0=1e9;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17)); // 섬 위 하늘에서 먼바다를 본다: 아래에 섬, 가운데에 다가오는 배. 카메라는 거의 서 있고 배가 움직인다
+    return {tx:0,ty:3,tz:z0-46,d:40,p:0.08+0.008*Math.sin(t*1.4),yaw:0.04*Math.sin(t*0.6),fov:50}} // 바다 높이(섬 뒤 바닷가)에서 다가오는 배를 올려다본다
   if(name==='cit'&&pick){const c=pick.c,P=citPos(c,pick.q);return {tx:c.x+P[0],ty:GY+0.5*c.psc,tz:c.z+P[1],d:Math.max(5.5,9*c.psc),p:0.42,yaw:0.4+0.05*t,fov:40}}
   const kind=name.split('_')[1]||'',c=CITIES.find(x=>x.id===name.split('_')[0])||CITIES[0],d0=Math.max(23.5/Math.tan(hf),30/Math.tan(FOV/2))*(c.isc||1);
   if(kind==='dock'){const D=c.dock.D;return {tx:c.x+D[0]*0.78,ty:1.4,tz:c.z+D[1]*0.78,d:17*(1-0.012*t),p:0.24,yaw:Math.atan2(-D[0],-D[1])+0.38-0.02*t,fov:56}}
@@ -943,7 +987,7 @@ function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)
 /* 매일 방문 기여(2026-12-05): 하루 한 번 나라에 들어오면 그 나라 발전도 +VISIT_DEV. 국민 1명이 1시간 일한 만큼이라 아주 작다.
    서버(functions/api/visit.js)가 없거나 꺼져 있으면 0 으로 두고 그대로 돈다. 영상 녹화(REC)에는 넣지 않는다 */
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
-function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow()}}).catch(()=>{})}
+function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow();guardAsk()}}).catch(()=>{})}
 /* ---------- 주간 사건 "수비대"(2026-12-07 사용자: "이번주에는 어떤 조건을 달성하지 못하면 외국이 쳐들어오는걸로", "금요일까지로 하고 토요일에 쳐들어오는걸로") ----------
    world.json 의 guard {foe 적 이름, start, end 마감, goal 목표, ships 배 수, per, base}. 수비대 수 = start 뒤로 들어온 방문 기여 = 지금 합계 - base(start 때 합계) - 마감 뒤에 들어온 것(서버 late).
    지도에는 per 명마다 수비병 한 명만 세운다. 가만히 서 있는 한 묶음 그림이라 가볍다(사용자: "페이지에 렉이 안걸릴까" → 그림은 조금만, 숫자는 게이지로). 다 합쳐 GMAX 명까지.
@@ -957,7 +1001,7 @@ function guardNow(){const g=GUARD;if(!g||REC)return null;const T=Date.now(),pv=G
   const by={};let n=0;CITIES.forEach((c,i)=>{const v=pv>=0?Math.round(pv*[0.16,0.14,0.7][i]):Math.max(0,(VISITS[c.id]||0)-(g.base[c.id]||0)-(LATE[c.id]||0));by[c.id]=v;n+=v});
   return {g,by,n,over:pv<0&&T>=g.end,k:GK!=null?Math.max(0,Math.min(1,+GK||0)):Math.max(0,Math.min(1,(T-g.start)/Math.max(1,g.end-g.start)))}}
 function guardShow(){const el=document.getElementById('guard'),s=guardNow();if(!el)return;if(!s||EMB){if(gdTxt){gdTxt='';el.style.display='none';document.body.classList.remove('gd')}return}
-  const N=x=>x.toLocaleString('ko-KR'),t='🛡️ 수비대 <b>'+N(s.n)+'</b> / '+N(s.g.goal)+'명 · '+(s.over?'마감':leftK(s.g.end-Date.now()))+'<span class="bar"><i style="width:'+Math.min(100,s.n/s.g.goal*100).toFixed(1)+'%"></i></span>';
+  const N=x=>x.toLocaleString('ko-KR'),t='🛡️ 수비대 <b>'+N(s.n)+'</b> / '+N(s.g.goal)+'명 · '+(s.over?'마감':leftK(s.g.end-Date.now()))+(!s.over&&!visitedToday()?' · <b>수비병 되기 ▶</b>':'')+'<span class="bar"><i style="width:'+Math.min(100,s.n/s.g.goal*100).toFixed(1)+'%"></i></span>';
   if(t!==gdTxt){gdTxt=t;el.innerHTML=t;el.style.display='block';document.body.classList.add('gd')}}
 function guardCard(){const s=guardNow(),say=document.getElementById('say');if(!s)return;pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';const g=s.g,N=x=>x.toLocaleString('ko-KR'),rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일';
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};
@@ -987,12 +1031,45 @@ function guardTick(){const s=guardNow(),want={};let tot=0;if(s){CITIES.forEach(c
   CITIES.forEach(c=>{const n=s&&c.vis>0?want[c.id]:0,sc=Math.max(0.55,Math.min(1.2,(c.psc||1)*1.05)),key=[n,c.isc,c.era,cityOn(c)?1:0,sc.toFixed(2)].join('|');if(key===c.gdKey)return;c.gdKey=key;if(!c.gdA){if(!n)return;guardInit(c)}
     const L=guardSpots(c,n,sc);L.forEach((p,i)=>put(c.gdA,i,p.x,p.y,p.z,p.ry,sc));c.gdA.count=c.gdB.count=L.length;c.gdA.instanceMatrix.needsUpdate=true})}
 // 적 배: 쐐기 꼴로 줄지어, 세 섬 뒤쪽(화면 위쪽) 먼바다에서 마감까지 다가온다
-function fleetTick(){const s=guardNow();if(!s){if(fleet)fleet.visible=false;return}
+// 영상(REC): kingdomRec.fleet(k) 로 배 10척을 띄운다(k 0 = 먼바다, 1 = 섬 가까이). null 이면 숨긴다. 2026-12-07 사용자: 3D 지도에서도 먼 곳에서 배 10척이 들어오는 것처럼
+// 영상 배는 3D 배 모델(ship.glb)을 어둡게 칠해 쓴다. 부두 배(mdlApply)는 건드리지 않으려고 따로 받는다
+let recFleet=null,recShip=null,recFl=null;
+if(REC)fetch('models/warship.glb').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{recShip=glbParse(b)}).catch(()=>{});
+// 2026-12-07 사용자: "배가 오는게 위압감이 없어" → 배를 키우고, 바다 높이 카메라 쪽으로 다가오게, 하늘·바다를 어둡게(먹구름), 배 앞에 물보라
+const FLM={on:false};
+function fleetMood(on){if(FLM.on===on)return;FLM.on=on;if(on){FLM.bg=scene.background.getHex();FLM.fn=scene.fog.near;FLM.ff=scene.fog.far;FLM.h=hemi.intensity;FLM.s=sun.intensity;FLM.sea=sea.material.color.getHex();sea.material.color.set(0x174058);
+    scene.background.set(0x3d4a5e);scene.fog.color.set(0x3d4a5e);scene.fog.near=40;scene.fog.far=260;hemi.intensity=0.3;sun.intensity=0.38;FLM.t0=now;FLM.n=(FLM.n||0)+1}
+  else{scene.background.set(FLM.bg);scene.fog.color.set(FLM.bg);scene.fog.near=FLM.fn;scene.fog.far=FLM.ff;hemi.intensity=FLM.h;sun.intensity=FLM.s;sea.material.color.set(FLM.sea)}}
+// 2026-12-07 사용자: "효과같은거 못주나? 번개나 빨간색으로 비상같은" → 배 장면에 번개(번쩍 + 하늘에 번개 줄기)와 빨간 비상 깜빡임. 번개 시각은 장면 시작부터 초(소리 mix 에도 같은 시각으로 천둥을 넣는다)
+const FL_STRIKE=[0.05,1.75,3.2],FLC0=new T3.Color(0x3d4a5e),FLC1=new T3.Color(0xc9d4f5),FLC=new T3.Color();
+const frnd=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+function fleetFlash(){const st=now-FLM.t0;let f=0;FL_STRIKE.forEach(s=>{const d=st-s;if(d>=0)f=Math.max(f,Math.exp(-d*6)*(d<0.09||d>0.16?1:0.35))});FLM.f=f;
+  hemi.intensity=0.3+1.1*f;sun.intensity=0.38+0.9*f;FLC.copy(FLC0).lerp(FLC1,Math.min(1,f));scene.background.copy(FLC);scene.fog.color.copy(FLC)}
+function fleetPost(x){if(!FLM.on)return;const W=1080,H=1920,st=now-FLM.t0;x.save();
+  FL_STRIKE.forEach((s,i)=>{const d=st-s;if(d<0||d>0.3)return;const a=d<0.09||d>0.16?1-d/0.3:0.3,id=FLM.n*7+i;
+    const bolt=(x0,y0,y1,w,seg,k)=>{x.beginPath();let px=x0,py=y0;x.moveTo(px,py);const P=[];for(let j=1;j<=seg;j++){py=y0+(y1-y0)*j/seg;px+=(frnd(id,j+k)-0.5)*w;x.lineTo(px,py);P.push([px,py])}return P};
+    x.shadowColor='rgba(160,190,255,'+a+')';x.shadowBlur=45;x.lineJoin='round';
+    const x0=220+frnd(id,0)*640;[[10,'rgba(200,215,255,'+a*0.6+')'],[4,'rgba(255,255,255,'+a+')']].forEach(([lw,c])=>{x.lineWidth=lw;x.strokeStyle=c;const P=bolt(x0,-20,610,130,10,1);x.stroke();
+      const b=P[3+Math.floor(frnd(id,9)*3)];x.lineWidth=lw*0.55;bolt(b[0],b[1],Math.min(640,b[1]+200),90,5,20);x.stroke()})});
+  x.shadowBlur=0;if(FLM.f>0.02){x.fillStyle='rgba(225,232,255,'+0.22*FLM.f+')';x.fillRect(0,0,W,H)}
+  const pu=0.5+0.5*Math.sin(st*Math.PI*2*1.3-1.57),g=x.createRadialGradient(W/2,H*0.48,H*0.22,W/2,H*0.48,H*0.72); // 빨간 비상등: 가장자리가 숨 쉬듯 붉게
+  g.addColorStop(0,'rgba(200,0,10,0)');g.addColorStop(1,'rgba(215,10,25,'+(0.22+0.38*pu)+')');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,20,30,'+0.07*pu+')';x.fillRect(0,0,W,H);x.restore()}
+const FLS=10; // 배 크기
+function recFleetTick(){const on=recFleet!=null&&!!recShip;fleetMood(on);if(!on){if(recFl)recFl.visible=false;return}fleetFlash();
+  if(!recFl){recFl=new T3.Group();const mat=recShip.mat; /* 스크롤 제국 배 모델(warship.glb): 검은 돛에 붉은 줄 */const fm=new T3.MeshStandardMaterial({color:0xb0222c,side:T3.DoubleSide,roughness:0.9}),wm=new T3.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55,depthWrite:false});
+    for(let i=0;i<10;i++){const g=new T3.Group(),m=new T3.Mesh(recShip.geo,mat);m.scale.setScalar(FLS);m.position.y=-FLS*0.07;m.castShadow=true;g.add(m);const fl=new T3.Mesh(new T3.PlaneGeometry(2.4,1.3).translate(1.2,0,0),fm);fl.position.set(0,recShip.h*FLS+0.3,0);fl.visible=false;g.add(fl);g.userData.fl=fl;
+      const bw=new T3.Mesh(new T3.RingGeometry(0.5,1.0,16,1,Math.PI*1.1,Math.PI*0.8).rotateX(-Math.PI/2),wm);bw.scale.set(FLS*0.55,1,FLS*0.4);bw.position.set(0,0.42,FLS*0.42);g.add(bw);
+      const wk=new T3.Mesh(new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2),wm.clone());wk.material.opacity=0.28;wk.scale.set(FLS*0.35,1,FLS*1.4);wk.position.set(0,0.4,-FLS*1.1);g.add(wk);recFl.add(g)}scene.add(recFl)}
+  let z0=1e9;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17));const zc=z0-14-(1-recFleet)*60;recFl.visible=true;let i=0;
+  for(let r=0;i<10;r++)for(let j=0;j<=r&&i<10;j++,i++){const g=recFl.children[i];g.position.set((j-r/2)*14,-0.35+Math.sin(now*2+i*1.7)*0.18,zc-r*14);g.rotation.set(Math.sin(now*1.3+i)*0.05,Math.sin(now*0.9+i*2)*0.04,Math.sin(now*1.1+i*0.7)*0.05);g.userData.fl.rotation.y=Math.sin(now*3+i)*0.35}}
+function fleetTick(){if(REC){recFleetTick();return}const s=guardNow();if(!s){if(fleet)fleet.visible=false;return}
+  if(MDL.warship&&!(fleet&&fleet.userData.w)){if(fleet)scene.remove(fleet);fleet=inst(MDL.warship.geo,MDL.warship.mat,20,false);fleet.userData.w=1;fleet.receiveShadow=false;scene.add(fleet)} // 배 모델을 받으면 모델로 바꾼다
   if(!fleet){const hull='#2e211b',geo=mergeCol([[new T3.CylinderGeometry(0.9,0.5,0.75,6).scale(1,1,2.2).translate(0,0.1,0),hull],[new T3.BoxGeometry(1.1,0.08,3.0).translate(0,0.5,0),'#5a4334'],[new T3.CylinderGeometry(0.06,0.07,2.7,5).translate(0,1.8,0.2),'#2a1c12'],
       [new T3.BoxGeometry(1.7,1.5,0.07).translate(0,2.2,0.3),'#1f1826'],[new T3.BoxGeometry(1.72,0.32,0.09).translate(0,2.2,0.3),'#e23b3b'],[new T3.BoxGeometry(0.5,0.3,0.04).translate(0.27,3.3,0.2),'#e23b3b']]);
     fleet=inst(geo,new T3.MeshStandardMaterial({vertexColors:true,roughness:0.9,flatShading:true}),20,false);fleet.receiveShadow=false;scene.add(fleet)}
-  let z0=1e9,i=0;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17));const n=s.g.ships,zc=z0-12-(1-s.k)*18,SC=2.8;fleet.visible=true;fleet.count=n;
-  for(let r=0;i<n;r++)for(let j=0;j<=r&&i<n;j++,i++){Q.setFromAxisAngle(YAX,Math.sin(now*0.9+i*2)*0.06);M4.compose(V.set((j-r/2)*9,-0.3+Math.sin(now*2+i*1.7)*0.1,zc-r*8),Q,S.set(SC,SC,SC));fleet.setMatrixAt(i,M4)}
+  let z0=1e9,i=0;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17));const n=s.g.ships,zc=z0-12-(1-s.k)*18,WS=fleet.userData.w,SC=WS?8.6:2.8,Y0=WS?-0.9:-0.3;fleet.visible=true;fleet.count=n;
+  for(let r=0;i<n;r++)for(let j=0;j<=r&&i<n;j++,i++){Q.setFromAxisAngle(YAX,Math.sin(now*0.9+i*2)*0.06);M4.compose(V.set((j-r/2)*9,Y0+Math.sin(now*2+i*1.7)*0.1,zc-r*8),Q,S.set(SC,SC,SC));fleet.setMatrixAt(i,M4)}
   fleet.instanceMatrix.needsUpdate=true;fleet.at=[0,zc-30]}
 function fleetLabel(ctx,W,H,k){if(fleet)fleet.lab=null;const s=guardNow();if(!s||!fleet||!fleet.visible||walk||cam.fov>45)return;const q=proj(fleet.at[0],9,fleet.at[1],W,H);if(!q)return;
   const t='⚔️ '+s.g.foe+' · 배 '+s.g.ships+'척';ctx.textAlign='center';ctx.font='700 '+31*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+36*k;
@@ -1017,14 +1094,17 @@ const KDAY=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 /* 기여할 나라는 사람이 직접 고른다(2026-12-05 사용자: "잘못해서 나는 틱톡국인데 인스타국을 누를 수도"). 나라에 들어가거나 내 국민을 찾으면 하루 한 번 고르는 창이 뜬다.
    '나중에'를 누르면 이 페이지에서는 다시 안 뜬다. 고르면 그날은 바꿀 수 없다(서버가 하루 한 번만 센다) */
 let visitAsked=false;
+// 2026-12-07 사용자: 수비병 되기를 더 쉽게 → 침공 기간에는 지도에 들어오자마자(나라에 들어가지 않아도) 고르는 창을 띄우고, 수비대 막대를 눌러도 다시 열린다
+function visitedToday(){let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}return k===KDAY()}
+function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
 function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
   const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
-  {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'🛡️ 오늘의 방문 기여':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라를 지킬까요? 발전도 +1, 수비대 +1명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
+  {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'⚔️ '+gs.g.foe+' 배 '+gs.g.ships+'척이 오고 있어요':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라 수비병이 될까요? 지금 수비대 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
   CITIES.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n.name;b.style.background=n.color;b.addEventListener('click',()=>sendVisit(n));row.appendChild(b)});
   const x=el('button','later','나중에');x.type='button';x.addEventListener('click',()=>{box.style.display='none'});box.style.display='block'}
 function sendVisit(n){const box=document.getElementById('vote');box.style.display='none';try{localStorage.setItem('fk_visit',KDAY())}catch(e){}
   fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({n:n.id,since:GUARD?hourKey(GUARD.end):undefined})}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.ok){toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false;return}if(d.totals)VISITS=d.totals;if(d.late)LATE=d.late;
-    const gs=guardNow();guardShow();if(d.added&&gs&&!gs.over)toast('🛡️ '+n.name+' 수비대 +1명 · 지금 세 나라 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명');
+    const gs=guardNow();guardShow();if(d.added&&gs&&!gs.over){toast('🛡️ '+n.name+' 수비병이 됐어요 · 지금 세 나라 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명 · 내일 또 오면 +1명');if(!walk&&!pick){shotName=n.id;shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0}} // 고른 나라로 카메라가 가서 성벽·바닷가의 수비대를 보여 준다
     else if(d.added)toast('🏗️ '+n.name+' 발전도 +'+VISIT_DEV+' · 지금까지 방문 기여 '+(VISITS[n.id]||0).toLocaleString()+'명');
     else{const o=CITIES.find(x=>x.id===d.nation);toast('오늘은 이미 '+(o?o.name:'다른 나라')+'에 기여했어요. 내일 또 와 주세요')}}).catch(()=>{toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false})}
 function toast(t){const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
@@ -1618,10 +1698,10 @@ function resize(){if(REC){W=1080;H=1920;renderer.setPixelRatio(1);renderer.setSi
 function frame(t){const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.max(last,t);now+=dt;
   if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false);if(!REC){guardTick();guardShow();{const T1=Date.now();CITIES.forEach(c=>auraTick(c,T1))}if(GUARD&&ticks%120===0&&!document.hidden&&guardNow())loadVisits()}}
     const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);marks(c);markTick(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire))c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<7;{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*1.9)}fx(c,T);
-      if(c.fire.visible)c.flame.userData.up(now);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22});if(!REC)fleetTick()}
+      if(c.fire.visible)c.flame.userData.up(now);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22});fleetTick()}
   if(!REC||!manual)setShot(shotName,EMB?0:now-shotT0,false);
-  citRing();cardTick();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);renderer.render(scene,camera);
-  if(REC){octx.setTransform(1,0,0,1,0,0);octx.drawImage(gl,0,0,1080,1920);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
+  citRing();cardTick();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);if(lookPass)lookPass();renderer.render(scene,camera);
+  if(REC){octx.setTransform(1,0,0,1,0,0);if(lookPost)lookPost(octx);else octx.drawImage(gl,0,0,1080,1920);fleetPost(octx);drawLabels(octx,1080,1920,1);drawBanner(octx,1080);
     if(window.kingdomRec.overlay)window.kingdomRec.overlay(octx,1080,1920)}
   else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));fleetLabel(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)))}
   if(!manual)requestAnimationFrame(frame)}
@@ -1794,6 +1874,7 @@ function sMark(c,s,f,kind,lx,lz,ai){const g=new T3.Group(),pb=PB(),acts=[],Lg=(x
   const m=Object.assign({c,f:g,L:Lg,k:s.K},pb,{job(){},up:fn=>s.ups.push(fn),
     act:(x,z,look,tool,staff,sz)=>{const a=sAct(c,s,acts.length+(ai||0),sz);a.p=Lg(x,z);a.ry=face(a.p,Lg(look[0],look[1]));if(tool){const t=new T3.Mesh(TOOLGEO,std(tool));t.castShadow=true;a.armR.add(t)}acts.push(a);return a},
     dyn:fn=>{const q=PB();fn(q);const x=q.mesh();g.add(x);return x},
+    glb:(name,x,y,z,sc,sy,ry)=>{if(!MDL[name])return false;const o=mdlMesh(name,sc,sy);o.position.set(x,y,z);o.rotation.y=ry||0;g.add(o);return true}, // 그림체 시험(look)에서는 장면 표시도 3D 모델을 쓴다
     glow:(cl2,x,y,z,sx,sy,sz)=>{const o=new T3.Mesh(GB.box,new T3.MeshBasicMaterial({color:cl2}));o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o},
     flame:(cl2,d,h)=>{const o=new T3.Mesh(new T3.ConeGeometry(d,h,6).translate(0,h/2+0.1,0),new T3.MeshBasicMaterial({color:cl2}));g.add(o);return o}});
   MARK[kind].f(m);g.add(pb.mesh());return {g,acts}}
@@ -1994,7 +2075,7 @@ window.kingdomRec={_dbg:()=>({walk,groundY,solids,edgeF,personAt,proj,camera,sce
   holdEvent:i=>{const c=CITIES[i];c.evHold=true;c.fire.visible=false},showEvent:i=>{const c=CITIES[i];c.evHold=false;c.evT=now;c.fire.visible=c.tech>=1},
   setJobs:list=>{JOBLIST=list;recompute()},setEra:(i,e,p)=>{const c=CITIES[i];c.eraF=e;c.eraP=p;recompute()},lookOf,setCitizens:d=>applyCitizens(d),
   prepScene:(i,kind)=>prepScene(CITIES[i],kind),scene:(i,kind,ph,v)=>{const c=CITIES[i],s=c.scns&&c.scns[kind];if(s)SCN[kind].upd(c,s,ph,v)},useScene:(i,kind)=>{const c=CITIES[i];if(c.scns&&c.scns[kind])c.scn=c.scns[kind]},
-  arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)}};
+  arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)},fleet:k=>{recFleet=k}};
 if(!REC){let drag=null;
   let tap=null;
   gl.addEventListener('contextmenu',e=>e.preventDefault());
@@ -2018,7 +2099,7 @@ if(!REC){let drag=null;
     gl.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,[e.clientX,e.clientY]);if(PT.size!==2||walk)return;const T=two();
       if(pm)panBy(pm[0],pm[1],T.m[0],T.m[1]);if(pd>10&&T.d>10)zoomAt(T.m[0],T.m[1],pd/T.d);let da=T.a-pa;da-=Math.round(da/6.2832)*6.2832;if(pd>40)userYaw+=da;pd=T.d;pa=T.a;pm=T.m});
     const up=e=>{PT.delete(e.pointerId);if(PT.size<2){pd=0;pm=null}};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up)}
-  document.getElementById('quit').addEventListener('click',quitWalk);document.getElementById('guard').addEventListener('click',()=>{const say=document.getElementById('say');if(say._gd&&say.style.display==='block'){say._gd=0;hideCard();return}guardCard();say._gd=1});
+  document.getElementById('quit').addEventListener('click',quitWalk);document.getElementById('guard').addEventListener('click',()=>{const say=document.getElementById('say');if(guardAsk(true))return;if(say._gd&&say.style.display==='block'){say._gd=0;hideCard();return}guardCard();say._gd=1});
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z){const r=gl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,z)}else goAll()}));
   function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;document.getElementById('say').style.display='none'}
