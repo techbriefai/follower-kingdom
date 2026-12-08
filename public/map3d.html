@@ -78,7 +78,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
 if(REC)document.body.classList.add('rec');
 /* 영상 그림체 시험(2026-12-07 사용자: 더 퀄리티 있는 3D 예시). 주소에 ?look=gouache(각진 과슈) 또는 ?look=ceramic(채색 도자기)을 붙였을 때만 바뀐다. 없으면 예전 그대로 */
-const LOOK=(new URLSearchParams(location.search).get('look')||''),LG=LOOK==='gouache',LC=LOOK==='ceramic',LT=LOOK==='toy'; // toy: 장난감 플라스틱 느낌(2026-12-08 사용자: 더 장난감스러운 3D)
+const LOOK=(new URLSearchParams(location.search).get('look')??'toy'), /* 2026-12-09 사용자: "다 본서버에 적용" → 장난감 모습(바다 포함)이 기본. 예전 모습은 ?look=old */LG=LOOK==='gouache',LC=LOOK==='ceramic',LT=LOOK==='toy'; // toy: 장난감 플라스틱 느낌(2026-12-08 사용자: 더 장난감스러운 3D)
 /* 섬 자리: 가로 x, 앞뒤 z. 위쪽이 y */
 const CITIES=[
   {id:'yt',name:'유튜브국',color:'#ff4d4d',roof:'#c9302c',x:-27,z:-15,sym:'play'},
