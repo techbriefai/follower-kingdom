@@ -78,7 +78,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
 if(REC)document.body.classList.add('rec');
 /* 영상 그림체 시험(2026-12-07 사용자: 더 퀄리티 있는 3D 예시). 주소에 ?look=gouache(각진 과슈) 또는 ?look=ceramic(채색 도자기)을 붙였을 때만 바뀐다. 없으면 예전 그대로 */
-const LOOK=(new URLSearchParams(location.search).get('look')||''),LG=LOOK==='gouache',LC=LOOK==='ceramic';
+const LOOK=(new URLSearchParams(location.search).get('look')||''),LG=LOOK==='gouache',LC=LOOK==='ceramic',LT=LOOK==='toy'; // toy: 장난감 플라스틱 느낌(2026-12-08 사용자: 더 장난감스러운 3D)
 /* 섬 자리: 가로 x, 앞뒤 z. 위쪽이 y */
 const CITIES=[
   {id:'yt',name:'유튜브국',color:'#ff4d4d',roof:'#c9302c',x:-27,z:-15,sym:'play'},
@@ -145,10 +145,19 @@ scene.add(sun);scene.add(sun.target);
 const std=(color,o)=>new T3.MeshStandardMaterial(Object.assign({color,roughness:0.9,metalness:0,flatShading:true},o||{}));
 const sea=new T3.Mesh(new T3.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),std(0x2b93d1,{flatShading:false}));sea.position.y=-0.4;scene.add(sea);
 let lookPass=null,lookPost=null;
-if(LG||LC){const done=new WeakSet(),FLAT=/^(Plane|Circle|Shape|Ring)Geometry$/;done.add(sea.material);
+if(LG||LC||LT){const done=new WeakSet(),FLAT=/^(Plane|Circle|Shape|Ring)Geometry$/;done.add(sea.material);
   if(LG){ // 각진 과슈: 무광, 면이 딱딱 끊기는 빛, 보랏빛 그늘, 짙은 파란 하늘과 바다, 종이 결
     scene.background.set(0x5aa2dc);scene.fog.color.set(0x5aa2dc);hemi.color.set(0xfff0cc);hemi.groundColor.set(0x5a49b8);hemi.intensity=0.3;
     sun.color.set(0xffe0a0);sun.intensity=1.2;sun.position.set(105,92,38);renderer.shadowMap.type=T3.PCFShadowMap;sea.material.color.set(0x1c6aa8);sea.material.roughness=1}
+  else if(LT){ // 장난감: 반들반들한 플라스틱, 밝고 진한 색, 청록 바다, 또렷한 그림자
+    renderer.toneMapping=T3.ACESFilmicToneMapping;renderer.toneMappingExposure=0.86;scene.background.set(0x6fc0f2);scene.fog.color.set(0x3fa2dd);
+    const es=new T3.Scene(),cv=document.createElement('canvas');cv.width=16;cv.height=256;const x=cv.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,'#9cc4e0');gr.addColorStop(0.45,'#7fb0d4');gr.addColorStop(0.5,'#8fae84');gr.addColorStop(1,'#4f7a5c');x.fillStyle=gr;x.fillRect(0,0,16,256);
+    const tx=new T3.CanvasTexture(cv);tx.encoding=T3.sRGBEncoding;es.add(new T3.Mesh(new T3.SphereGeometry(60,24,16),new T3.MeshBasicMaterial({map:tx,side:T3.BackSide})));
+    [[30,40,18,30,18],[-36,26,-10,22,22]].forEach(b=>{const m=new T3.Mesh(new T3.BoxGeometry(b[3],b[4],1),new T3.MeshBasicMaterial({color:new T3.Color(2.2,2.2,2.1)}));m.position.set(b[0],b[1],b[2]);m.lookAt(0,0,0);es.add(m)});
+    scene.environment=new T3.PMREMGenerator(renderer).fromScene(es,0.04).texture;
+    hemi.intensity=0.14;sun.color.set(0xfff6e4);sun.intensity=0.95;
+    sea.material.color.set(0x0a78c2);sea.material.roughness=0.4;sea.material.envMapIntensity=0.06;if(!REC)gl.style.filter='saturate(1.22) contrast(1.04)'}
   else{ // 채색 도자기: 유약 광택(둘레 빛이 비친다), 부드러운 빛, 땅은 무광 모래
     renderer.toneMapping=T3.ACESFilmicToneMapping;renderer.toneMappingExposure=0.92;scene.background.set(0xb4d6ec);scene.fog.color.set(0xb4d6ec);
     const es=new T3.Scene(),cv=document.createElement('canvas');cv.width=16;cv.height=256;const x=cv.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);
@@ -160,6 +169,7 @@ if(LG||LC){const done=new WeakSet(),FLAT=/^(Plane|Circle|Shape|Ring)Geometry$/;d
     sea.material.color.set(0x2a78bd);sea.material.roughness=0.1;sea.material.envMapIntensity=0.9}
   lookPass=()=>{scene.traverse(o=>{if(!o.isMesh)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m||!m.isMeshStandardMaterial||done.has(m))return;done.add(m);
     if(LG){m.roughness=1;m.metalness=0;if(!m.map)m.flatShading=true}
+    else if(LT){if(o.userData.ground||FLAT.test(o.geometry.type)){m.roughness=0.85;m.envMapIntensity=0.1}else{m.roughness=m.map?0.5:0.36;m.metalness=0;m.flatShading=false;m.envMapIntensity=0.4}}
     else if(o.userData.ground||FLAT.test(o.geometry.type)){m.roughness=0.96;m.envMapIntensity=0.22}
     else{m.roughness=m.map?0.34:0.2;m.metalness=0;m.flatShading=false;m.envMapIntensity=0.85}
     m.needsUpdate=true})})};
@@ -168,6 +178,7 @@ if(LG||LC){const done=new WeakSet(),FLAT=/^(Plane|Circle|Shape|Ring)Geometry$/;d
   if(LG){const im=px.createImageData(1080,1920),d=im.data,rg=rnd(77);for(let i=0;i<d.length;i+=4){const v=255-rg()*30;d[i]=v;d[i+1]=v-2;d[i+2]=v-7;d[i+3]=255}px.putImageData(im,0,0);
     px.globalAlpha=0.05;for(let i=0;i<900;i++){px.fillStyle=rg()<0.5?'#6b5a3a':'#ffffff';px.fillRect(rg()*1080-200,rg()*1920,120+rg()*520,1+rg()*2.4)}
     lookPost=ctx=>{ctx.filter='saturate(1.2) contrast(1.07)';ctx.drawImage(gl,0,0,1080,1920);ctx.filter='none';ctx.globalCompositeOperation='multiply';ctx.drawImage(pc,0,0);ctx.globalCompositeOperation='source-over'}}
+  else if(LT){lookPost=ctx=>{ctx.filter='saturate(1.22) contrast(1.04)';ctx.drawImage(gl,0,0,1080,1920);ctx.filter='none'}}
   else{const vg=px.createRadialGradient(540,960,620,540,960,1250);vg.addColorStop(0,'rgba(40,24,10,0)');vg.addColorStop(1,'rgba(40,24,10,0.3)');px.fillStyle=vg;px.fillRect(0,0,1080,1920);
     const bc=document.createElement('canvas');bc.width=1080;bc.height=1920;const bx=bc.getContext('2d'),mk=bx.createLinearGradient(0,0,0,1920);
     mk.addColorStop(0,'rgba(0,0,0,1)');mk.addColorStop(0.16,'rgba(0,0,0,0)');mk.addColorStop(0.88,'rgba(0,0,0,0)');mk.addColorStop(1,'rgba(0,0,0,1)');
@@ -261,7 +272,7 @@ const G={trunk:new T3.CylinderGeometry(0.13,0.18,0.7,5).translate(0,0.35,0),pine
   ball:new T3.IcosahedronGeometry(0.95,0).translate(0,1.45,0),tent:new T3.ConeGeometry(0.62,0.95,6).translate(0,0.47,0),
   wall:new T3.BoxGeometry(0.95,0.6,0.95).translate(0,0.3,0),roof:new T3.ConeGeometry(0.86,0.6,4).rotateY(Math.PI/4).translate(0,0.9,0),
   rock:new T3.IcosahedronGeometry(0.6,0)};
-if(LC){G.trunk=new T3.CylinderGeometry(0.13,0.18,0.7,12).translate(0,0.35,0);G.pine=new T3.ConeGeometry(0.85,2.2,20).translate(0,1.7,0);G.ball=new T3.SphereGeometry(0.95,18,14).translate(0,1.45,0);G.rock=new T3.SphereGeometry(0.6,12,9)}
+if(LC||LT){G.trunk=new T3.CylinderGeometry(0.13,0.18,0.7,12).translate(0,0.35,0);G.pine=new T3.ConeGeometry(0.85,2.2,20).translate(0,1.7,0);G.ball=new T3.SphereGeometry(0.95,18,14).translate(0,1.45,0);G.rock=new T3.SphereGeometry(0.6,12,9)}
 const M4=new T3.Matrix4(),Q=new T3.Quaternion(),V=new T3.Vector3(),S=new T3.Vector3(),YAX=new T3.Vector3(0,1,0),C3=new T3.Color();
 function put(mesh,i,x,y,z,ry,sx,sy){Q.setFromAxisAngle(YAX,ry);M4.compose(V.set(x,y,z),Q,S.set(sx,sy==null?sx:sy,sx));mesh.setMatrixAt(i,M4)}
 function inst(geo,mat,n,shadow){const m=new T3.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.castShadow=shadow!==false&&!PHONE;m.receiveShadow=true;return m}
