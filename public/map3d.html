@@ -244,6 +244,13 @@ const PG=LG?{torso:new T3.CylinderGeometry(0.1,0.145,0.3,5).translate(0,0.41,0),
   hair:new T3.SphereGeometry(0.159,REC?14:10,REC?8:4,0,Math.PI*2,0,Math.PI*0.5).rotateX(-0.28).translate(0,0.728,-0.006),
   eyes:mergeGeo([new T3.SphereGeometry(0.02,REC?6:4,REC?5:3).translate(-0.055,0.725,0.139),new T3.SphereGeometry(0.02,REC?6:4,REC?5:3).translate(0.055,0.725,0.139)]),
   leg:new T3.CylinderGeometry(0.055,0.05,0.27,REC?8:6).translate(0,-0.135,0),arm:new T3.CylinderGeometry(0.042,0.04,0.25,REC?8:6).translate(0,-0.125,0),hand:new T3.SphereGeometry(0.048,REC?8:6,REC?6:4).translate(0,-0.27,0)}; // 지도 화면은 사람 조각을 덜 둥글게(삼각형 수를 줄여 빠르게), 영상은 그대로
+// 2026-12-08 사용자: 국민을 네모 머리 블록 캐릭터로(시험용 릴스와 같은 모양). ?look=round 로 옛 둥근 모양을 볼 수 있다
+const BLOCK=!LG&&!LC&&LOOK!=='round';
+if(BLOCK){const B=(w,h,d)=>new T3.BoxGeometry(w,h,d);
+  PG.torso=B(0.25,0.3,0.16).translate(0,0.41,0);PG.head=B(0.28,0.27,0.27).translate(0,0.715,0);
+  PG.hair=mergeGeo([B(0.3,0.085,0.29).translate(0,0.865,-0.004),B(0.3,0.17,0.06).translate(0,0.77,-0.119)]);
+  PG.eyes=mergeGeo([B(0.036,0.05,0.02).translate(-0.062,0.73,0.136),B(0.036,0.05,0.02).translate(0.062,0.73,0.136),B(0.07,0.016,0.02).translate(0,0.655,0.136)]);
+  PG.leg=B(0.105,0.27,0.12).translate(0,-0.135,0);PG.arm=B(0.08,0.25,0.1).translate(0,-0.125,0);PG.hand=B(0.085,0.075,0.105).translate(0,-0.275,0)}
 const ARM_L=PG.arm.clone().rotateZ(-0.12),ARM_R=PG.arm.clone().rotateZ(0.12),HAND_L=PG.hand.clone().rotateZ(-0.12),HAND_R=PG.hand.clone().rotateZ(0.12);
 const limb=(g,x,y,rz)=>g.clone().rotateZ(rz).translate(x,y,0);
 const bodyGeo=mergeGeo([PG.torso,limb(PG.arm,-0.16,0.54,-0.12),limb(PG.arm,0.16,0.54,0.12)]),headGeo=mergeGeo([PG.head,limb(PG.hand,-0.16,0.54,-0.12),limb(PG.hand,0.16,0.54,0.12)]),
