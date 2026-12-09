@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://followerkingdom.com/</loc></url>
-  <url><loc>https://followerkingdom.com/rules.html</loc></url>
-  <url><loc>https://followerkingdom.com/log.html</loc></url>
-  <url><loc>https://followerkingdom.com/jobs.html</loc></url>
-  <url><loc>https://followerkingdom.com/privacy.html</loc></url>
+  <url><loc>https://followerkingdom.com/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/rules.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/jobs.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/privacy.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/map3d.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day1.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day2.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day3.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day4.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day5.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day6.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day7.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/chronicle/day8.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/log.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/nation/yt.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/nation/tt.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/nation/ig.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/eras.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/about.html</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://followerkingdom.com/contact.html</loc><lastmod>2026-12-10</lastmod></url>
 </urlset>
