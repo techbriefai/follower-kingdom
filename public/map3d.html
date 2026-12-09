@@ -810,6 +810,14 @@ const MARK={
     [0.46,-0.34].forEach(q=>m.Cy(0x5b3a1e,x0+q,0.28,z0,0.56,0.1,{rz:PI2}));
     const a=m.act(-0.45,0.85,[0,3]),b=m.act(0.0,1.0,[0,3]),p=m.act(x0,z0,[0,0],0,0,0.8);
     m.up(t=>{idle(a,t);idle(b,t+2);aPose(p,p.p[0],p.p[1],p.ry,{kneel:true,y:0.36,rx:-0.3,lx:-0.3})})}},
+  envoyno:{say:'돌아온 제안을 정리하는 중',r:2.0,h:2.9,f(m){ // 2026-12-10 인스타국 7일차 댓글에 받겠다는 말이 거의 없어(받자·죄인 받기 좋아요 합 3, 229개 중) 유튜브국 제안이 받아들여지지 않음(사용자)
+    m.Cy(0xb9b2a3,0,0,0,2.3,0.2);m.Cy(0x5b3a1e,-0.65,0.2,-0.45,0.07,2.5);m.Sp(0xffc93c,-0.65,2.74,-0.45,0.13);m.B(0xff4d4d,-1.15,1.95,-0.45,0.95,0.62,0.05);m.B(0xffffff,-1.15,2.14,-0.41,0.3,0.22,0.03);
+    m.Cy(0x5b3a1e,0.65,0.2,-0.45,0.07,2.5);m.Sp(0xffc93c,0.65,2.74,-0.45,0.13);m.B(0xf0569a,0.9,0.26,-0.2,0.55,0.08,0.4,{ry:0.3}); // 인스타국 깃발은 올라가지 않고 접혀 있다
+    m.B(0x8a5a33,0,0.68,0.0,1.0,0.08,0.55);[[-0.42,-0.2],[0.42,-0.2],[-0.42,0.2],[0.42,0.2]].forEach(q=>m.B(0x6b4423,q[0],0.2,q[1],0.07,0.5,0.07));
+    m.Cy(0xf4ecd8,0.1,0.8,0.0,0.14,0.5,{rz:PI2});m.Sp(0xc1121f,-0.15,0.83,0.06,0.08); // 열어 보지 않은 채 돌아온 두루마리
+    const x0=1.55,z0=0.35;m.B(0x6b4423,x0,0.3,z0,0.8,0.08,0.8);[0.46,-0.34].forEach(q=>m.Cy(0x5b3a1e,x0+q,0.28,z0,0.56,0.1,{rz:PI2})); // 빈 수레(태워 보낼 사람 없음)
+    const a=m.act(-0.45,0.85,[0,0]),b=m.act(0.45,0.95,[0,0]);
+    m.up(t=>{aPose(a,a.p[0],a.p[1],a.ry,{rx:-0.5+0.15*Math.sin(t*2),lx:-0.5+0.15*Math.sin(t*2)});idle(b,t+1)})}},
   battery:{say:'전지를 시험하는 중',r:2.0,h:2.3,f(m){ // 2026-12-10 유튜브 7일차 1등 댓글: 초석과 황을 태워 황산 → 전지(사용자: 작은 전지까지 성공, 기계를 돌릴 만큼은 아직)
     m.Cy(0xbfe3e8,-1.45,0,0.45,0.46,0.95);m.Sp(0xbfe3e8,-1.45,0.95,0.45,0.46,0.3,0.46);m.Cy(0xe8d66b,-1.45,0.04,0.45,0.22,0.1);m.Cy(0xf0ede4,-1.25,0.04,0.6,0.12,0.08); // 황산 만드는 유리 종: 황(노랑)과 초석(흰)
     const fm=m.dyn(p=>[[0,0,0,0.2],[0.1,0.14,0.04,0.15],[-0.08,0.22,-0.03,0.13]].forEach(q=>p.Sp(0xf2efe0,q[0],q[1],q[2],q[3])));
@@ -999,7 +1007,7 @@ function shopSign(S,c,G){const g=new T3.Group(),M=(geo,col,basic)=>{const m=new 
   draw();if(document.fonts&&document.fonts.load)document.fonts.load('400 70px Jua',S.title).then(draw).catch(()=>{}); /* 글꼴이 늦게 오면 다시 그린다. 한글 글꼴은 글자 묶음별로 따로 받으므로 간판 글자를 같이 넘겨야 그 글자가 다 온다(안 넘기면 몇 글자만 다른 글꼴로 나옴) */
   const pg=new T3.PlaneGeometry(1.44,0.56);G.push(pg);[0,Math.PI].forEach(r=>{const bd=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));bd.position.set(0,2.12,SZ+Math.cos(r)*0.04);bd.rotation.y=r;g.add(bd)});return g}
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
-function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.mark!=='aura'&&e.t<=T).filter((e,i,L)=>!(e.mark==='ally'&&L.some(x=>x.mark==='allied'))):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
+function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.mark!=='aura'&&e.t<=T).filter((e,i,L)=>!(e.mark==='ally'&&L.some(x=>x.mark==='allied'))&&!(e.mark==='envoy'&&L.some(x=>x.mark==='envoyno'))):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
   if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];c.road=null;
   const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
@@ -2267,6 +2275,7 @@ Object.assign(SCN,{
   turtle:markScn('turtle',0.5,{fd:8.4}),   // 인스타국 6일차 1등: 거북선 조선
   navy:markScn('navy',-0.3,{fd:7.6}),      // 틱톡국 6일차 1등: 해군
   envoy:markScn('envoy',1.7,{ty:1.5,fd:6.6,yaw:-0.3,d:6.6,p:0.55}),   // 유튜브국 6일차 1등: 인스타국에 유학생·죄인 인도 제안(답 기다림)
+  envoyno:markScn('envoyno',1.7,{ty:1.5,fd:6.6,yaw:-0.3,d:6.6,p:0.55}),   // 인스타국이 유튜브국 제안을 받지 않음
   battery:markScn('battery',-0.8,{d:7.4,fd:6.6,p:0.5,shot:1}),   // 유튜브국 7일차 1등: 황산과 첫 전지(작은 불꽃까지)
   rifles:markScn('rifles',0.8,{fd:7.4,p:0.5,shot:1}),   // 틱톡국 7일차 1등: 총 만들기
   aura:{ // 인스타국 4일차 뽑힌 댓글: 국민들의 아우라가 2배. 서 있던 국민들 몸에서 금빛이 올라온다(ph0), 다 같이 팔을 든다(ph1)
