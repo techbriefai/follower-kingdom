@@ -49,7 +49,7 @@ body.rec #warp{display:none}
 #say a.lk{color:#ffcd46;font-weight:700}
 #chips{position:fixed;z-index:3;top:112px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
 #chips button{font:700 13px "Noto Sans KR",sans-serif;border:0;border-radius:999px;background:rgba(14,26,58,.85);color:#fff;padding:0 14px;min-height:34px;cursor:pointer}#chips button:first-child{background:#ffcd46;color:#0e1a3a}
-body.walk #chips,body.rec #chips,body.emb #chips{display:none!important}body.walk #quit{display:block}body.walk:not(.tp) #quit{top:64px}
+body.walk #chips,body.rec #chips,body.emb #chips{display:none!important}body.walk #quit{display:block}body.walk:not(.tp) #quit{top:112px}#hint{white-space:normal;max-width:92vw;width:max-content;box-sizing:border-box;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #who:focus-visible{border-color:#ffcd46;box-shadow:0 0 0 3px rgba(255,205,70,.55)}button:focus-visible,a:focus-visible{outline:3px solid #ffcd46;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#live i{animation:none}}
@@ -1084,7 +1084,7 @@ function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),po
   if(!name||name==='all'){const b=worldBox(),d=Math.max(56*b.hw/Math.tan(hf),70*b.zr/Math.tan(FOV/2));return {tx:0,ty:0,tz:(port?16:8)+b.zc,d:d*(1-0.004*t),p:0.9,yaw:0,fov:32}}
   if(name==='fleet'){let z0=1e9;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17)); // 섬 위 하늘에서 먼바다를 본다: 아래에 섬, 가운데에 다가오는 배. 카메라는 거의 서 있고 배가 움직인다
     return {tx:0,ty:3,tz:z0-46,d:40,p:0.08+0.008*Math.sin(t*1.4),yaw:0.04*Math.sin(t*0.6),fov:50}} // 바다 높이(섬 뒤 바닷가)에서 다가오는 배를 올려다본다
-  if(name==='pt'&&ptT){const c=ptT.c;return {tx:c.x+ptT.x,ty:1.4,tz:c.z+ptT.z,d:Math.max(9,ptT.r*3+7)*(1-0.01*t),p:0.42,yaw:Math.atan2(ptT.x,ptT.z)+0.35+0.03*t,fov:50}}
+  if(name==='pt'&&ptT){const c=ptT.c;return {tx:c.x+ptT.x,ty:1.4,tz:c.z+ptT.z,d:Math.max(13,ptT.r*3+10)*(1-0.01*t),p:0.6,yaw:Math.atan2(ptT.x,ptT.z)+0.35+0.03*t,fov:50}}
   if(name==='cit'&&pick){const c=pick.c,P=citPos(c,pick.q);return {tx:c.x+P[0],ty:GY+0.5*c.psc,tz:c.z+P[1],d:Math.max(5.5,9*c.psc),p:0.42,yaw:0.4+0.05*t,fov:40}}
   const kind=name.split('_')[1]||'',c=CITIES.find(x=>x.id===name.split('_')[0])||CITIES[0],d0=Math.max(23.5/Math.tan(hf),30/Math.tan(FOV/2))*(c.isc||1);
   if(kind==='dock'){const D=c.dock.D;return {tx:c.x+D[0]*0.78,ty:1.4,tz:c.z+D[1]*0.78,d:17*(1-0.012*t),p:0.24,yaw:Math.atan2(-D[0],-D[1])+0.38-0.02*t,fov:56}}
