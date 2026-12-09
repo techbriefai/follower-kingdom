@@ -810,7 +810,7 @@ const MARK={
     [0.46,-0.34].forEach(q=>m.Cy(0x5b3a1e,x0+q,0.28,z0,0.56,0.1,{rz:PI2}));
     const a=m.act(-0.45,0.85,[0,3]),b=m.act(0.0,1.0,[0,3]),p=m.act(x0,z0,[0,0],0,0,0.8);
     m.up(t=>{idle(a,t);idle(b,t+2);aPose(p,p.p[0],p.p[1],p.ry,{kneel:true,y:0.36,rx:-0.3,lx:-0.3})})}},
-  oil:{say:'석유를 찾고 비행기를 설계하는 중',r:2.1,h:3.4,f(m){ // 2026-12-10 인스타 7일차 1등 댓글: 천연가스·석유로 비행기(사용자: 땅에서 석유를 찾고 비행기 설계도를 그리기 시작함까지)
+  oil:{say:'석유를 찾고 비행기를 설계하는 중',r:2.1,h:3.4,out:1,f(m){ // 2026-12-10 인스타 7일차 1등 댓글: 천연가스·석유로 비행기(사용자: 땅에서 석유를 찾고 비행기 설계도를 그리기 시작함까지)
     const dx=-0.9,dz=-0.5;[[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]].forEach(q=>m.B(0x7a5236,dx+q[0]*0.7,0,dz+q[1]*0.7,0.09,2.95,0.09,{rx:-q[1]*0.25,rz:q[0]*0.25})); // 나무 시추탑
     [0.7,1.5,2.3].forEach(y=>{const w=1.0-y*0.22;m.B(0x8a5a33,dx,y,dz-w/2,w,0.06,0.06);m.B(0x8a5a33,dx,y,dz+w/2,w,0.06,0.06);m.B(0x8a5a33,dx-w/2,y,dz,0.06,0.06,w);m.B(0x8a5a33,dx+w/2,y,dz,0.06,0.06,w)});
     m.B(0x6b4423,dx,2.95,dz,0.5,0.12,0.5);m.Cy(0x5b3a1e,dx,2.95,dz,0.18,0.1,{rx:PI2});m.Cy(0x4a4e55,dx,0,dz,0.08,2.9); // 도르래와 쇠 막대
@@ -844,14 +844,19 @@ const MARK={
       aPose(a,a.p[0],a.p[1],a.ry,on?{rx:-1.1,lx:-1.1,y:0.05}:{rx:-0.9,lx:-0.9});idle(b,t)})}},
   rifles:{say:'총 쏘는 연습 중',r:2.0,h:2.3,f(m){ // 2026-12-10 틱톡 7일차 1등 댓글: 총을 만듭시다(대포 다음, 화승총)
     m.B(0x8d8579,0,0,0,2.6,0.08,2.4);
-    [-1.45,-0.25].forEach(x=>m.Cy(0x7a5236,x,0,0.55,0.09,1.05));m.B(0x7a5236,-0.85,0.98,0.55,1.4,0.08,0.1);
-    [-1.3,-1.05,-0.8,-0.55,-0.35].forEach(x=>{m.Cy(0x6b4423,x,0,0.82,0.075,1.25,{rx:-0.2});m.Cy(0x33363b,x,0.52,0.7,0.05,0.85,{rx:-0.2})}); // 새로 만든 총 걸이
-    m.Cy(0x5b3a1e,0.7,0,-1.05,0.07,1.0);m.Cy(0xffffff,0.7,1.15,-1.05,0.44,0.05,{rx:PI2});m.Cy(0xc1121f,0.7,1.15,-1.02,0.3,0.05,{rx:PI2});m.Cy(0xffffff,0.7,1.15,-0.99,0.17,0.05,{rx:PI2});m.Cy(0xc1121f,0.7,1.15,-0.96,0.07,0.05,{rx:PI2}); // 과녁
-    const gx=0.7,gz=0.25;[-0.12,0.12].forEach(x=>m.Cy(0x5b3a1e,gx+x,0,gz,0.04,0.86,{rz:x*1.2}));m.B(0x5b3a1e,gx,0.86,gz,0.26,0.05,0.06); // 총을 얹는 작은 받침
-    m.B(0x6b4423,gx,0.93,gz+0.45,0.1,0.13,0.5);m.Cy(0x33363b,gx,0.95,gz-0.15,0.05,0.9,{rx:PI2});m.B(0x8f989e,gx,0.88,gz+0.25,0.04,0.06,0.08); // 나무 개머리와 쇠 총열
-    const pf=m.dyn(p=>[[0,0,0,0.22],[0.1,0.08,0,0.17],[-0.08,0.06,0.04,0.15]].forEach(q=>p.Sp(0xffffff,q[0],q[1],q[2],q[3]))),fl=m.glow(0xffb347,gx,0.95,gz-0.65,0.16,0.16,0.16);
-    const a=m.act(gx,gz+1.0,[gx,-1.05]),b=m.act(-0.9,1.3,[-0.85,0.55]);
-    m.up(t=>{const u=(t%4)/4,k=m.c.shotK!=null?m.c.shotK:u<0.25?u/0.25:0;pf.visible=k>0&&k<1;pf.position.set(gx+0.1*k,1.0+0.4*k,gz-0.75-0.5*k);pf.scale.setScalar(0.4+1.2*k);fl.visible=k>0&&k<0.18;
+    // 화승총 한 자루: 누운 것(muzzle 이 -z)과 세운 것(총구가 위). 나무 개머리·손잡이·앞나무, 검은 쇠 총열, 쇠 띠·방아쇠 울·용두(불 붙이는 쇠)
+    const musket=(x,y,z)=>{m.B(0x6b4423,x,y-0.1,z+0.62,0.1,0.24,0.36);m.B(0x7a5236,x,y-0.02,z+0.32,0.075,0.12,0.3);m.B(0x7a5236,x,y,z-0.25,0.085,0.08,0.82);
+      m.Cy(0x24262a,x,y+0.08,z+0.2,0.06,1.35,{rx:-PI2});m.Cy(0x8f989e,x,y+0.08,z-1.1,0.075,0.05,{rx:-PI2});[-0.05,-0.45].forEach(q=>m.B(0x8f989e,x,y-0.01,z+q,0.1,0.13,0.035));
+      m.B(0x8f989e,x+0.05,y+0.01,z+0.22,0.02,0.08,0.16);m.B(0x8f989e,x+0.05,y+0.09,z+0.28,0.02,0.09,0.03);m.B(0x8f989e,x,y-0.1,z+0.3,0.02,0.07,0.12)};
+    const upright=x=>{m.B(0x6b4423,x,0.06,0.72,0.1,0.34,0.2);m.B(0x7a5236,x,0.4,0.72,0.075,0.75,0.09);m.Cy(0x24262a,x,0.45,0.7,0.06,1.2);m.B(0x8f989e,x,0.75,0.7,0.1,0.03,0.1);m.B(0x8f989e,x,1.6,0.7,0.075,0.04,0.075)};
+    [-1.5,-0.2].forEach(x=>m.Cy(0x7a5236,x,0,0.55,0.09,1.35));m.B(0x7a5236,-0.85,1.28,0.55,1.45,0.08,0.1);m.B(0x7a5236,-0.85,0.06,0.72,1.45,0.06,0.3); // 총 걸이(바닥에 개머리 받침)
+    [-1.3,-1.0,-0.7,-0.4].forEach(upright);
+    m.Cy(0x5b3a1e,0.7,0,-1.35,0.07,1.0);m.Cy(0xffffff,0.7,1.15,-1.35,0.5,0.05,{rx:PI2});m.Cy(0xc1121f,0.7,1.15,-1.32,0.34,0.05,{rx:PI2});m.Cy(0xffffff,0.7,1.15,-1.29,0.19,0.05,{rx:PI2});m.Cy(0xc1121f,0.7,1.15,-1.26,0.08,0.05,{rx:PI2}); // 과녁
+    const gx=0.7,gz=0.15;[-0.1,0.1].forEach(x=>m.Cy(0x5b3a1e,gx+x,0,gz-0.2,0.04,0.95,{rz:x*1.1}));m.B(0x5b3a1e,gx,0.9,gz-0.2,0.2,0.04,0.05); // 총을 얹는 갈래 받침
+    musket(gx,0.96,gz);
+    const pf=m.dyn(p=>[[0,0,0,0.22],[0.1,0.08,0,0.17],[-0.08,0.06,0.04,0.15]].forEach(q=>p.Sp(0xffffff,q[0],q[1],q[2],q[3]))),fl=m.glow(0xffb347,gx,1.04,gz-1.2,0.18,0.18,0.18);
+    const a=m.act(gx,gz+1.05,[gx,-1.35]),b=m.act(-0.85,1.45,[-0.85,0.55]);
+    m.up(t=>{const u=(t%4)/4,k=m.c.shotK!=null?m.c.shotK:u<0.25?u/0.25:0;pf.visible=k>0&&k<1;pf.position.set(gx+0.1*k,1.05+0.4*k,gz-1.25-0.5*k);pf.scale.setScalar(0.4+1.2*k);fl.visible=k>0&&k<0.18;
       aPose(a,a.p[0],a.p[1],a.ry,{rx:-1.35,lx:-1.2,y:k>0&&k<0.15?-0.03:0});idle(b,t)})}},
   catapult:{say:'투석기를 시험하는 중',r:2.3,h:3.2,f(m){ // 2026-12-06 인스타 3일차: 1등(티라노사우루스)은 직업 신청이라 2등 "투석기만들기"가 사건(사용자)
     if(!(MDL.catapult&&m.glb('catapult',0,0,0.1,3.0,1.95/MDL.catapult.h))){ // 3D 모델은 팔 없는 틀(바퀴·기둥·가로대). 던지는 팔과 돌은 아래 그대로 움직인다
@@ -1022,11 +1027,12 @@ function shopSign(S,c,G){const g=new T3.Group(),M=(geo,col,basic)=>{const m=new 
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
 function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.mark!=='aura'&&e.t<=T).filter((e,i,L)=>!(e.mark==='ally'&&L.some(x=>x.mark==='allied'))&&!(e.mark==='envoy'&&L.some(x=>x.mark==='envoyno'))):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
-  if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];c.road=null;
+  if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.outN=0;c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];c.road=null;
   const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
   const PL=cityOn(c)?cityPlan(c):null,bpN=c.bpos.length;
   const place=(kind,name)=>{const D=MARK[kind]||MARK.sign;let x,z,k;
-    if(PL){const sp=PL.spots[si];if(!sp||si>=PL.spots.length-bpN)return;si++;k=Math.max(0.6,Math.min(K0,1.5/D.r));x=sp.x;z=sp.z} // 도시: 둥근 골목 길가 자리
+    if(D.out){const a=da+2.5+0.6*(c.outN=(c.outN||0)+1)-0.6,tt=Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),r0=Math.hypot(...edge(c,tt,PL?WALLF+0.03:0.6)),r1=Math.hypot(...edge(c,tt,0.88));k=Math.max(0.6,Math.min(K0,(r1-r0)/2/D.r));x=Math.cos(a)*(r0+r1)/2;z=Math.sin(a)*(r0+r1)/2} // 시추탑처럼 마을 밖에 있어야 그럴싸한 것: 성벽과 바닷가 사이
+    else if(PL){const sp=PL.spots[si];if(!sp||si>=PL.spots.length-bpN)return;si++;k=Math.max(0.6,Math.min(K0,1.5/D.r));x=sp.x;z=sp.z} // 도시: 둥근 골목 길가 자리
     else{let a=null;while(si<16&&a==null){const j=si++,t=da+(j%2?-1:1)*(0.42+0.37*(j>>1));if(Math.abs(wrapA(t-PI2))>0.3&&!c.bpos.some(b=>Math.abs(wrapA(Math.atan2(b.z,b.x)-t))<0.4))a=t}if(a==null)return;
     // 사람들이 선 자리와 바닷가 사이에 들어가게 크기를 맞춘다
     const e=edge(c,Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),0.87),room=(Math.hypot(e[0],e[1])-(c.Rc+0.3))/2;k=Math.max(0.7,Math.min(K0,room/D.r));const r=Math.min(Math.max(11,c.Rc+0.3+D.r*k),Math.hypot(e[0],e[1])-D.r*k);x=Math.cos(a)*r;z=Math.sin(a)*r}
@@ -2272,7 +2278,7 @@ Object.assign(SCN,{
 });
 // 5일차(2026-12-07): 마을에 남는 MARK 물건 하나가 서고 국민들이 모여드는 장면을 한 틀로 만든다(cata 와 같은 흐름). ph0 물건이 서고 모여듦, ph1 기뻐함
 const markScn=(mk,th,o)=>({
-  prep(c,s){const f=sFrame(c,s,Math.PI/2+th,Math.min(14.4,c.Rc+4.4)),L=s.L;s.ups=[];s.M=sMark(c,s,f,mk,0,-0.6,0);s.T=L(0,-0.6);
+  prep(c,s){const an=Math.PI/2+th,ta=Math.atan2(Math.sin(an)/RZ,Math.cos(an)/RX),f=sFrame(c,s,an,o.out?(Math.hypot(...edge(c,ta,cityOn(c)?WALLF+0.03:0.6))+Math.hypot(...edge(c,ta,0.88)))/2:Math.min(14.4,c.Rc+4.4)),L=s.L;s.ups=[];s.M=sMark(c,s,f,mk,0,-0.6,0);s.T=L(0,-0.6);
     s.W=[0,1,2,3,4,5,6].map(i=>{const a=sAct(c,s,i+2),an=-1.2+i*0.4;return {a,p0:L(Math.sin(an)*7.5,2+Math.cos(an)*6),p1:L(Math.sin(an)*(o.r||3.4),-0.3+Math.cos(an)*(o.r||3.4))}});
     c.keep=[{x:s.C[0],z:s.C[1],r:5.2*s.K}];s.cam={x:s.C[0],z:s.C[1],yaw:s.ry+(o.yaw||0.35),d:o.d||9.5}},
   upd(c,s,ph,v){if(o.shot){const sh=x=>v>x&&v<x+0.3?(v-x)/0.3:0;c.shotK=ph>=1?Math.max(sh(0.12),sh(0.58)):0}s.ups.forEach(fn=>fn(now));const e=ph<0?0:ph>0?1:cl((v-0.04)/0.14);sShow(s.M.g,e);s.M.acts.forEach(a=>{a.g.visible=e>=1});
@@ -2288,7 +2294,7 @@ Object.assign(SCN,{
   turtle:markScn('turtle',0.5,{fd:8.4}),   // 인스타국 6일차 1등: 거북선 조선
   navy:markScn('navy',-0.3,{fd:7.6}),      // 틱톡국 6일차 1등: 해군
   envoy:markScn('envoy',1.7,{ty:1.5,fd:6.6,yaw:-0.3,d:6.6,p:0.55}),   // 유튜브국 6일차 1등: 인스타국에 유학생·죄인 인도 제안(답 기다림)
-  oil:markScn('oil',0.5,{fd:8.4,ty:1.6,p:0.5}),   // 인스타국 7일차 1등: 석유 찾기와 비행기 설계도
+  oil:markScn('oil',-0.9,{fd:8.4,ty:1.6,p:0.5,out:1,r:2.6}),   // 인스타국 7일차 1등: 석유 찾기와 비행기 설계도
   envoyno:markScn('envoyno',1.7,{ty:1.5,fd:6.6,yaw:-0.3,d:6.6,p:0.55}),   // 인스타국이 유튜브국 제안을 받지 않음
   battery:markScn('battery',-0.8,{d:7.4,fd:6.6,p:0.5,shot:1}),   // 유튜브국 7일차 1등: 황산과 첫 전지(작은 불꽃까지)
   rifles:markScn('rifles',0.8,{fd:7.4,p:0.5,shot:1}),   // 틱톡국 7일차 1등: 총 만들기
