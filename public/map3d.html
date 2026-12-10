@@ -90,6 +90,8 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <script>
 (function(){
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
+/* 2026-12-10 사용자: 애드센스 심사 동안 쿠팡 상점을 숨긴다. 영상 뽑기(#rec)와 ?shop=1 에서만 가게가 선다 */
+const SHOP_ON=REC||new URLSearchParams(location.search).has('shop');
 if(REC)document.body.classList.add('rec');
 /* 영상 그림체 시험(2026-12-07 사용자: 더 퀄리티 있는 3D 예시). 주소에 ?look=gouache(각진 과슈) 또는 ?look=ceramic(채색 도자기)을 붙였을 때만 바뀐다. 없으면 예전 그대로 */
 const LOOK=(new URLSearchParams(location.search).get('look')??'toy'), /* 2026-12-09 사용자: "다 본서버에 적용" → 장난감 모습(바다 포함)이 기본. 예전 모습은 ?look=old */LG=LOOK==='gouache',LC=LOOK==='ceramic',LT=LOOK==='toy'; // toy: 장난감 플라스틱 느낌(2026-12-08 사용자: 더 장난감스러운 3D)
@@ -1054,10 +1056,10 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
     const D=c.dock.D,dl=Math.hypot(D[0],D[1]),ux=D[0]/dl,uz=D[1]/dl,r1=c.Rc+0.2,pb=PB(),ry=Math.atan2(ux,uz);
     for(let d=r1,i=0;d<dl+0.3;d+=0.62,i++)[-0.33,0.33].forEach((o,j)=>pb.B((i+j)%2?0xb9b4a8:0xa39e92,ux*d-uz*o,0.035,uz*d+ux*o,0.58,0.05,0.58,{ry}));
     const body=pb.mesh();body.position.y=GY;c.mgG.push(body.geometry);g.add(body);c.road={ux,uz,r1,dl};for(let d=r1+0.6;d<dl;d+=1.2)c.keep.push({x:ux*d,z:uz*d,r:0.9});c.mk.push({x:ux*(r1+dl)/2,z:uz*(r1+dl)/2,h:1.2,name:TNAME[13],r:0})}
-  c.shopP=[];SHOP.forEach(S=>{let M=null;for(const n of S.at){M=c.mk.find(m=>m.name===n&&m.r>0);if(M)break}/* 광장 한가운데 모닥불처럼 크기 없는 자리는 사람들 사이라 건너뛴다 */if(!M)return;
+  c.shopP=[];if(SHOP_ON)SHOP.forEach(S=>{let M=null;for(const n of S.at){M=c.mk.find(m=>m.name===n&&m.r>0);if(M)break}/* 광장 한가운데 모닥불처럼 크기 없는 자리는 사람들 사이라 건너뛴다 */if(!M)return;
     const D=Math.hypot(M.x,M.z)||1,u=Math.max(0,D-M.r-(PL?0.25:0.9))/D,o=0.9,sx=M.x*u+M.z/D*o,sz=M.z*u-M.x/D*o,sg=shopSign(S,c,c.mgG);/* 자리 앞(광장 쪽), 일하는 사람 자리와 살짝 비켜서. 모닥불처럼 크기가 없는 자리는 옆으로 */
     sg.position.set(sx,GY,sz);sg.rotation.y=Math.atan2(-sx,-sz);g.add(sg);c.shopP.push({S,p:[sx,GY+1.25,sz],s:[sx,GY+2.12,sz]});M.shop=1;c.keep.push({x:sx,z:sz,r:1.0})});
-  SHOP.forEach(S=>{if(!S.free)return;let x,z; /* 2026-12-07 free 가게: 기념 자리를 다 놓고 남은 빈터(도시는 남는 골목 자리, 그 전에는 섬 둘레)에 세운다 */
+  if(SHOP_ON)SHOP.forEach(S=>{if(!S.free)return;let x,z; /* 2026-12-07 free 가게: 기념 자리를 다 놓고 남은 빈터(도시는 남는 골목 자리, 그 전에는 섬 둘레)에 세운다 */
     if(PL){const sp=PL.spots[si];if(sp&&si<PL.spots.length-bpN){si++;x=sp.x;z=sp.z}
       else{const lo=PL.lots.filter(o=>o.b===0&&o.row===0&&!c.keep.some(k=>Math.hypot(k.x-o.x,k.z-o.z)<k.r+0.85)&&!c.bpos.some(k=>Math.hypot(k.x-o.x,k.z-o.z)<2.9)).sort((u,v)=>angD(u.a,Math.PI/2)-angD(v.a,Math.PI/2))[0];if(!lo)return;x=lo.x;z=lo.z}} // 남는 골목 자리가 없으면 광장 둘레 집 터 하나를 가게로
     else{let a=null;while(si<16&&a==null){const j=si++,t=da+(j%2?-1:1)*(0.42+0.37*(j>>1));if(Math.abs(wrapA(t-PI2))>0.3&&!c.bpos.some(b=>Math.abs(wrapA(Math.atan2(b.z,b.x)-t))<0.4))a=t}if(a==null)return;

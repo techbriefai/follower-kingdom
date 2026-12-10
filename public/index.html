@@ -151,7 +151,7 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
   </section>
 
   <!-- 왕국 상점: 쿠팡 파트너스 링크. 그날 영상과 이어지는 물건 2~3개만. 방문자가 직접 눌러야만 이동한다(자동 이동 금지) -->
-  <section class="shop" aria-label="왕국 상점">
+  <section class="shop" aria-label="왕국 상점" style="display:none">
     <h3>왕국 상점 <small>최근 1등 댓글로 일어난 일과 이어지는 것들</small></h3>
     <div class="goods" id="goods"></div>
     <p class="ad">이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
@@ -248,7 +248,7 @@ function buildSegs(){CITIES.forEach(c=>{const ev=evFor(c),pts=new Set(HIST.map(h
   c.builds=ev.filter(e=>e.type==='build')})}
 /* 왕국 상점(2026-12-06 사용자): 가장 최근 1등 댓글 사건(world.json events 의 mark)에 맞는 가게를 알아서 띄운다. 링크는 사용자가 준 쿠팡 파트너스 링크만 쓰고, 누를 때만 이동한다 */
 const SHOPEV={fire:['🔥','모닥불 가게','캠핑 화로대','https://link.coupang.com/a/jd6dtFO1vg','crEBlO'],coal:['🔥','모닥불 가게','캠핑 화로대','https://link.coupang.com/a/jd6dtFO1vg','crEBlO'],weapons:['⚔️','무기 가게','블록 칼과 방패 만들기','https://link.coupang.com/a/jeuDNWwi2C','crEZ6C'],warflag:['⚔️','무기 가게','블록 칼과 방패 만들기','https://link.coupang.com/a/jeuDNWwi2C','crEZ6C'],retreat:['⛺','병사 쉼터','캠핑 의자·텐트','https://link.coupang.com/a/jfFQDF3ZBs','crFHyf'],ally:['🚩','깃발 가게','만국기·깃발 만들기','https://link.coupang.com/a/jfFR5smp9E','crFHzQ'],catapult:['🪨','공성 무기 공방','나무 투석기 만들기','https://link.coupang.com/a/jfFOLIwQLs','crFHwg'],build:['🪚','나무꾼 공방','원목 공구함 만들기','https://link.coupang.com/a/jet8wOJsRM','crEZA5'],powder:['🌋','화약 공방','화산 폭발 실험 키트','https://link.coupang.com/a/jjAJHXVGz6','crJTBd'],cannon:['💨','대포 공방','공기대포 만들기','https://link.coupang.com/a/jjAL9P8apo','crJTE8'],guns:['🧩','대포 공방','중세 대포 나무 퍼즐','https://link.coupang.com/a/jjAOEt6R0C','crJTIk']};SHOPEV.allied=SHOPEV.ally;SHOPEV.armory=SHOPEV.weapons; // 2026-12-07 맺어진 동맹 깃발·무기고는 같은 가게
-function renderShop(evs){const box=document.getElementById('goods');if(!box)return;const sec=box.closest('.shop'),now=Date.now();
+function renderShop(evs){const box=document.getElementById('goods');if(!box)return;if(!new URLSearchParams(location.search).has('shop')){box.closest('.shop').style.display='none';return} /* 2026-12-10 사용자: 애드센스 심사 동안 숨김 */const sec=box.closest('.shop'),now=Date.now();
   const L=(evs||[]).map(e=>({t:Date.parse(e.t),to:e.to,label:e.label||e.name||'',S:SHOPEV[e.mark]||(e.type==='build'?SHOPEV.build:null)})).filter(e=>isFinite(e.t)&&e.t<=now&&e.S);
   if(!L.length){sec.style.display='none';return}sec.style.display='';const T=Math.max(...L.map(e=>e.t)),pick=L.filter(e=>e.t>T-12*3600000).slice(-3);box.textContent='';
   pick.forEach(e=>{const c=CITIES.find(q=>q.id===e.to),f=document.createElement('figure'),cap=document.createElement('figcaption'),em=document.createElement('em'),b=document.createElement('b'),ic=document.createElement('span'),a=document.createElement('a');
