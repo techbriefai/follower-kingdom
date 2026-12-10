@@ -1815,10 +1815,43 @@ const _fxv=new T3.Vector3();
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';say.classList.add('pc');
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
-  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b)}if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
+  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
 function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'팔로워 왕국',text:'팔로워 왕국에 사는 내 국민',url:u}).catch(()=>{});return}
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요. 친구에게 붙여 넣어 보내 보세요'),()=>toast(u))}
+/* 주민증 이미지(2026-12-10 사용자 "응": 성장 기획서 '자기 캐릭터를 공유하게 만든다'). 스토리 크기 1080×1920.
+   지금 화면(내 캐릭터를 비추는 3D 지도) 가운데를 잘라 넣고 아이디·나라·직업·지금 하는 일을 적는다. 등록 번호는 넣지 않는다 */
+async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만드는 중이에요');
+  try{await Promise.all(['900 64px "Noto Sans KR"','700 40px "Noto Sans KR"','500 34px "Noto Sans KR"'].map(f=>document.fonts.load(f)))}catch(e){}
+  // 증명사진: 내 캐릭터만 따로(레이어 7) 밝은 배경에 찍는다. 주변 사람·지붕에 가리지 않게. 찍고 나서 그대로 되돌린다
+  const cp=camera.position.clone(),cq=camera.quaternion.clone(),cf=camera.fov,cn=camera.near,cm=camera.layers.mask,sb=scene.background,sf=scene.fog,lit=[];
+  if(q.a&&q.a.g){const g=q.a.g,P=g.getWorldPosition(new T3.Vector3()),h=q.a.sc*0.9,f=new T3.Vector3(0,0,1).applyQuaternion(g.getWorldQuaternion(new T3.Quaternion()));f.y=0;f.normalize();
+    g.traverse(o=>{o.layers.enable(7);lit.push(o)});scene.traverse(o=>{if(o.isLight){o.layers.enable(7);lit.push(o)}});camera.layers.set(7);
+    scene.background=new T3.Color(0xcfe6f5);scene.fog=null;camera.fov=Math.min(60,30/Math.pow(Math.min(1,camera.aspect),0.75));camera.near=0.02;camera.updateProjectionMatrix();
+    camera.position.set(P.x+f.x*h*3.1,P.y+h*1.0,P.z+f.z*h*3.1);camera.lookAt(P.x,P.y+h*0.55,P.z)}
+  const pr=renderer.getPixelRatio(),need=1100/(Math.min(gl.clientWidth,gl.clientHeight)*0.8);if(need>pr)renderer.setPixelRatio(Math.min(need,4));
+  renderer.render(scene,camera);const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#16224a');bg.addColorStop(1,'#0b1230');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  x.textAlign='center';x.fillStyle='#f1c66b';x.font='700 40px "Noto Sans KR"';x.fillText('팔로워 왕국 주민증',W/2,150);
+  x.fillStyle='#ffffff';x.font='900 64px "Noto Sans KR"';x.fillText(c.name+' 국민',W/2,240);
+  // 사진: 3D 화면 가운데를 정사각형으로
+  const gw=gl.width,gh=gl.height,sq=Math.min(gw,gh)*0.8,sx=(gw-sq)/2,sy=(gh-sq)/2,P=900,PX=(W-P)/2,PY=310;
+  x.save();rr(PX,PY,P,P,40);x.clip();x.drawImage(gl,sx,sy,sq,sq,PX,PY,P,P);x.restore();renderer.setPixelRatio(pr);lit.forEach(o=>o.layers.disable(7));camera.layers.mask=cm;scene.background=sb;scene.fog=sf;camera.position.copy(cp);camera.quaternion.copy(cq);camera.fov=cf;camera.near=cn;camera.updateProjectionMatrix();renderer.render(scene,camera);
+  x.lineWidth=10;x.strokeStyle='#f1c66b';rr(PX,PY,P,P,40);x.stroke();
+  // 글
+  let y=PY+P+130;const fit=(t,max,f)=>{let n=f;do{x.font='900 '+n+'px "Noto Sans KR"'}while(x.measureText(t).width>max&&(n-=4)>30)};
+  x.fillStyle='#ffffff';fit('@'+q.id,960,84);x.fillText('@'+q.id,W/2,y);
+  const job=jobOf(c,q)||'아직 없음',act=actOf(q,c);y+=70;
+  const row=(k,v)=>{y+=78;x.textAlign='left';x.fillStyle='#9aa6c8';x.font='500 34px "Noto Sans KR"';x.fillText(k,150,y);x.fillStyle='#ffffff';x.font='700 40px "Noto Sans KR"';let t=v;while(x.measureText(t).width>640&&t.length>2)t=t.slice(0,-2)+'…';x.fillText(t,300,y)};
+  x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;x.beginPath();x.moveTo(150,y-20);x.lineTo(930,y-20);x.stroke();
+  row('나라',c.name);row('직업',job);row('지금',act);x.textAlign='center';
+  x.fillStyle='#f1c66b';rr(150,1700,780,120,30);x.fill();x.fillStyle='#0b1230';x.font='900 40px "Noto Sans KR"';x.fillText('나도 국민 되기 · followerkingdom.com',W/2,1752);
+  x.font='500 30px "Noto Sans KR"';x.fillText("영상 댓글에 '국민 등록'이라고 쓰면 캐릭터가 생겨요",W/2,1798);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
+  const name='팔로워왕국_주민증_'+q.id+'.png',file=new File([blob],name,{type:'image/png'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'팔로워 왕국 주민증'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('주민증을 저장했어요. 스토리에 올려 친구를 불러 보세요')}
 function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
 /* 내 캐릭터 카드의 "내 직업 가게": 직업에 맞는 가게(SHOP title). 위에서부터 먼저 맞는 줄. 그 나라에 그 가게가 서 있을 때만 보인다 */
 const JOBSHOP=[[/공룡|사우루스|브라키오|스피노|파키|타르보|티라노|익룡|랩터/,'공룡 박물관'],[/마법|주술|초능력|요정|마녀|마술/,'마법 상점'],[/가수|아이돌|래퍼|스트리머|댄서|가수|배우/,'왕국 무대'],
