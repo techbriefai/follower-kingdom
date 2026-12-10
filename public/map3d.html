@@ -73,6 +73,18 @@ body.walk #chips,body.rec #chips,body.emb #chips{display:none!important}body.wal
 body.walk #guard{bottom:202px}body.rec #guard,body.emb #guard{display:none!important}body.gd #tip{bottom:100px}
 /* 첫 화면에 끼워 넣는 모습(?embed): 지도만 보이고 단추는 없다 */
 body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb #stick,body.emb #hint,body.emb #warp,body.emb #vote,body.emb #toast{display:none!important}
+/* 2026-12-10 사용자: 휴대폰에서 국민 카드와 수비대 막대가 화면을 너무 가림 → 카드는 위쪽 작은 띠로, 수비대는 작은 알약으로 */
+@media(max-width:700px){
+  #say.pc{top:158px;bottom:auto;left:10px;right:10px;max-height:32vh;padding:6px 40px 7px 12px;font-size:13px;line-height:1.4;background:rgba(14,26,58,.82)}
+  #say.pc .nm{font-size:15px;margin:0}
+  #say.pc .ln{display:inline;margin-right:4px}#say.pc .ln+.ln:before{content:'· ';color:#9fb6d6}
+  #say.pc .ln i{display:none}
+  #say.pc .jshop{display:inline-block;margin:5px 0 0;padding:5px 10px;font-size:12.5px}
+  #say.pc .x{width:38px;height:38px;font-size:17px}
+  #guard{font-size:12px;padding:5px 10px 6px;border-radius:11px}#guard .bar{height:3px;margin-top:4px}
+  body.walk #guard{bottom:auto;top:158px;left:50%;transform:translateX(-50%);max-width:none;white-space:nowrap}body.walk #guard .gx{display:none}body.walk #live{display:none!important}
+  body:has(#say.pc[style*="block"]) #guard{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -1200,9 +1212,9 @@ function guardNow(){const g=GUARD;if(!g||REC)return null;const T=Date.now(),pv=G
   const by={};let n=0;CITIES.forEach((c,i)=>{const v=pv>=0?Math.round(pv*[0.16,0.14,0.7][i]):Math.max(0,(VISITS[c.id]||0)-(g.base[c.id]||0)-(LATE[c.id]||0));by[c.id]=v;n+=v});
   return {g,by,n,over:pv<0&&T>=g.end,k:GK!=null?Math.max(0,Math.min(1,+GK||0)):Math.max(0,Math.min(1,(T-g.start)/Math.max(1,g.end-g.start)))}}
 function guardShow(){const el=document.getElementById('guard'),s=guardNow();if(!el)return;if(!s||EMB){if(gdTxt){gdTxt='';el.style.display='none';document.body.classList.remove('gd')}return}
-  const N=x=>x.toLocaleString('ko-KR'),t='🛡️ 수비대 <b>'+N(s.n)+'</b> / '+N(s.g.goal)+'명 · '+(s.over?'마감':leftK(s.g.end-Date.now()))+(!s.over&&!visitedToday()?' · <b>수비병 되기 ▶</b>':'')+'<span class="bar"><i style="width:'+Math.min(100,s.n/s.g.goal*100).toFixed(1)+'%"></i></span>';
+  const N=x=>x.toLocaleString('ko-KR'),t='🛡️<span class="gx"> 수비대</span> <b>'+N(s.n)+'</b> / '+N(s.g.goal)+'<span class="gx">명</span> · '+(s.over?'마감':leftK(s.g.end-Date.now()))+(!s.over&&!visitedToday()?' · <b>수비병 되기 ▶</b>':'')+'<span class="bar"><i style="width:'+Math.min(100,s.n/s.g.goal*100).toFixed(1)+'%"></i></span>';
   if(t!==gdTxt){gdTxt=t;el.innerHTML=t;el.style.display='block';document.body.classList.add('gd')}}
-function guardCard(){const s=guardNow(),say=document.getElementById('say');if(!s)return;pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';const g=s.g,N=x=>x.toLocaleString('ko-KR'),rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일';
+function guardCard(){const s=guardNow(),say=document.getElementById('say');if(!s)return;pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';say.classList.remove('pc');const g=s.g,N=x=>x.toLocaleString('ko-KR'),rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일';
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};
   el('nm','⚔️ '+g.foe+'이 오고 있어요');
   el('ln',s.over?'마감됐어요. 수비대 '+N(s.n)+'명이 '+g.foe+' '+N(g.goal)+'명을 맞아요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 세 나라가 수비대 '+N(g.goal)+'명을 모으면 막아 내요.');
@@ -1798,7 +1810,7 @@ function citFx(c,q,act){const want=REC||!PFX.lib?null:act==='magic'?'rune':act==
   if(!want||q.fxE)return;const P=q.a.g.position;if(camera.position.distanceTo(_fxv.set(c.x+P.x,P.y,c.z+P.z))>40)return;
   q.fxE=pfxSpawn(want,c.g,P.x,P.y+0.02,P.z,pfxK(q)*(want==='heal'?0.6:0.75))}
 const _fxv=new T3.Vector3();
-function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';
+function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';say.classList.add('pc');
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
   say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b)}if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
@@ -1816,10 +1828,10 @@ const JOBSHOP=[[/공룡|사우루스|브라키오|스피노|파키|타르보|티
 function jobShop(c,job){if(!job||!c.shopP)return null;for(const [re,t] of JOBSHOP)if(re.test(job)){const o=c.shopP.find(o=>o.S.title===t);if(o)return o.S}return null} /* 그 가게가 이 나라에 없으면 다음 맞는 가게 */
 function shopAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;let best=null,bd=1e9;for(const c of CITIES)for(const o of c.shopP||[]){const P=o.p,q=proj(c.x+P[0],P[1],c.z+P[2],r.width,r.height),t=proj(c.x+P[0],P[1]+1.25,c.z+P[2],r.width,r.height);if(!q||!t)continue;const hh=Math.max(16,q[1]-t[1]),d=Math.hypot((x-q[0])/Math.max(18,hh*0.7),(y-q[1])/hh);if(d<1&&d-0.3*Math.log2(hh)<bd){bd=d-0.3*Math.log2(hh);best={c,S:o.S}}}return best}
 function jobAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.top;for(const c of CITIES)for(const j of c.jobs||[]){const t=proj(c.x+j.x,GY+j.h+0.15,c.z+j.z,r.width,r.height),b=proj(c.x+j.x,GY,c.z+j.z,r.width,r.height);if(!t||!b)continue;const hh=b[1]-t[1];if(hh>6&&Math.abs(x-t[0])<Math.max(20,hh*0.3)&&y>t[1]-8&&y<b[1]+8)return {c,j}}return null}
-function showJob(h){const c=h.c,j=h.j,say=document.getElementById('say');pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';
+function showJob(h){const c=h.c,j=h.j,say=document.getElementById('say');pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';say.classList.remove('pc');
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v))};
   el('nm',j.user||j.job);ln('나라',c.name);ln('자리',j.job);ln('',LEAD.test(j.job)?'좋아요 1등 댓글로 뽑힌 최고 권위자예요':'좋아요 1등 댓글로 뽑혔어요')}
-function showShop(h){const c=h.c,S=h.S,say=document.getElementById('say');if(!h.back)pick=null;say._shop=1;say.style.display='block';say.textContent='';
+function showShop(h){const c=h.c,S=h.S,say=document.getElementById('say');if(!h.back)pick=null;say._shop=1;say.style.display='block';say.textContent='';say.classList.remove('pc');
   const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
   el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story.replace('{n}',c.name));
   const a=el('a','shop',(S.btn||S.item)+' ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';
@@ -1833,7 +1845,7 @@ function personAt(px,py){const r=gl.getBoundingClientRect(),x=px-r.left,y=py-r.t
   CITIES.forEach(c=>{if(!c.fig)return;const reg={};(c.cit||[]).forEach(q=>{reg[q.slot]=q;if(q.a&&q.a.g.visible){const P=q.a.g.position;tryP(c,q,c.x+P.x,P.y,c.z+P.z,q.a.sc)}});
     (c.mkA||[]).forEach(q=>{const P=q.a.g.position;tryP(c,q,c.x+P.x,P.y,c.z+P.z,q.a.sc)});
     const m=c.arrM,n=Math.min(c.body.count,c.fig);for(let i=0;i<n;i++){if(c.gone&&c.gone[i])continue;const o=i*16;tryP(c,reg[i]||{slot:i,id:''},c.x+m[o+12],m[o+13],c.z+m[o+14],c.psc)}});return best}
-function findCit(raw){const id=normId(raw),say=document.getElementById('say');if(!id)return;say.style.display='block';say.textContent='';
+function findCit(raw){const id=normId(raw),say=document.getElementById('say');if(!id)return;say.style.display='block';say.textContent='';say.classList.remove('pc');
   const add=(t,b)=>{const e=document.createElement(b?'b':'span');e.textContent=t;say.appendChild(e)};
   for(const c of CITIES){const q=(c.cit||[]).find(x=>x.id===id);if(!q)continue;
     if(q.slot>=figTotal(c)){add('@'+q.id,1);add(' 님은 '+c.name+'에 등록됐어요. 아직 섬에 자리가 모자라서, 국민이 더 오면 나타나요.');pick=null;return}
@@ -2359,10 +2371,10 @@ if(!REC){let drag=null;
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z){const r=gl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,z)}else goAll()}));
   /* 오늘의 사건: 가장 최근 날짜의 사건(자리가 있는 것) 목록. 누르면 그 자리로 간다 */
   function evList(){const say=document.getElementById('say'),D=t=>new Date(t+KST).toISOString().slice(0,10);const has=EVENTS.filter(e=>e.mark&&e.t<=Date.now());if(!has.length)return;const day=D(has[has.length-1].t),list=has.filter(e=>D(e.t)===day);
-    exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';const nm=document.createElement('span');nm.className='nm';const d=new Date(has[has.length-1].t+KST);nm.textContent='📜 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 사건';say.appendChild(nm);
+    exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';say.classList.remove('pc');const nm=document.createElement('span');nm.className='nm';const d=new Date(has[has.length-1].t+KST);nm.textContent='📜 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 사건';say.appendChild(nm);
     list.forEach(e=>{const cs=CITIES.filter(c=>e.to==='all'||e.to===c.id);cs.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='evb';const h=document.createElement('b');h.textContent=c.name+' · '+(e.label||MARK_NAME[e.mark]||e.name);b.appendChild(h);b.appendChild(document.createElement('br'));b.appendChild(document.createTextNode(e.text));
       b.addEventListener('click',()=>{const nmk=e.label||MARK_NAME[e.mark]||e.text,m=(c.mk||[]).find(x=>x.name===nmk);if(!m){shotName=c.id;shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;hideCard();return}ptT={c,x:m.x,z:m.z,r:m.r||1};shotName='pt';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;navMark('');hideCard()});say.appendChild(b)})})}
-  function helpCard(){const say=document.getElementById('say');exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';
+  function helpCard(){const say=document.getElementById('say');exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';say.classList.remove('pc');
     const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};el('nm','팔로워 왕국은 이런 곳이에요');
     el('ln','유튜브·틱톡·인스타 팔로워가 각 나라의 국민이에요. 영상 댓글에 \'국민 등록 (직업)\'을 쓰면 내 캐릭터가 섬에 생겨요.');
     el('ln','매일 좋아요 1등 댓글이 다음 날 실제 사건이 되어 지도에 지어져요. 위의 📜 오늘의 사건에서 볼 수 있어요.');
