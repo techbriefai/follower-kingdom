@@ -104,6 +104,8 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
 /* 2026-12-10 사용자: 애드센스 심사 동안 쿠팡 상점을 숨긴다. 영상 뽑기(#rec)와 ?shop=1 에서만 가게가 선다 */
 const SHOP_ON=REC||new URLSearchParams(location.search).has('shop');
+/* 상점 클릭 세기(2026-12-10): 가게 카드를 연 것(open)과 쿠팡으로 넘어간 것(go)을 /api/click 에 숫자로만 보낸다. 영상 뽑기에서는 안 센다 */
+const clk=(a,k)=>{if(REC||EMB)return;try{navigator.sendBeacon('/api/click',JSON.stringify({p:'map',a,k}))}catch(e){}};
 if(REC)document.body.classList.add('rec');
 /* 영상 그림체 시험(2026-12-07 사용자: 더 퀄리티 있는 3D 예시). 주소에 ?look=gouache(각진 과슈) 또는 ?look=ceramic(채색 도자기)을 붙였을 때만 바뀐다. 없으면 예전 그대로 */
 const LOOK=(new URLSearchParams(location.search).get('look')??'toy'), /* 2026-12-09 사용자: "다 본서버에 적용" → 장난감 모습(바다 포함)이 기본. 예전 모습은 ?look=old */LG=LOOK==='gouache',LC=LOOK==='ceramic',LT=LOOK==='toy'; // toy: 장난감 플라스틱 느낌(2026-12-08 사용자: 더 장난감스러운 3D)
@@ -1834,7 +1836,7 @@ function showJob(h){const c=h.c,j=h.j,say=document.getElementById('say');pick=nu
 function showShop(h){const c=h.c,S=h.S,say=document.getElementById('say');if(!h.back)pick=null;say._shop=1;say.style.display='block';say.textContent='';say.classList.remove('pc');
   const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
   el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story.replace('{n}',c.name));
-  const a=el('a','shop',(S.btn||S.item)+' ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';
+  clk('open',S.title);  const a=el('a','shop',(S.btn||S.item)+' ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';a.addEventListener('click',()=>clk('go',S.title+' · '+(S.btn||S.item)));
   el('span','ad','누르면 쿠팡으로 이동해요. 이 간판은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.');
   if(h.back){const b=el('button','jshop','← 내 캐릭터로');b.type='button';b.addEventListener('click',()=>{pick={c,q:h.back};say._shop=0;shotName='cit';shotT0=now;showCard(c,h.back);playBtn(c,h.back)})}}
 function hideCard(){pick=null;document.getElementById('say')._shop=0;document.getElementById('say').style.display='none'}

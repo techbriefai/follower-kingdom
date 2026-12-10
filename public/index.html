@@ -253,8 +253,11 @@ function renderShop(evs){const box=document.getElementById('goods');if(!box)retu
   if(!L.length){sec.style.display='none';return}sec.style.display='';const T=Math.max(...L.map(e=>e.t)),pick=L.filter(e=>e.t>T-12*3600000).slice(-3);box.textContent='';
   pick.forEach(e=>{const c=CITIES.find(q=>q.id===e.to),f=document.createElement('figure'),cap=document.createElement('figcaption'),em=document.createElement('em'),b=document.createElement('b'),ic=document.createElement('span'),a=document.createElement('a');
     em.textContent=(c?c.name+' · ':'')+e.label;b.textContent=e.S[2];cap.append(em,b);f.append(cap);
-    if(e.S[4]){const fr=document.createElement('iframe');fr.src='https://coupa.ng/'+e.S[4];fr.width=120;fr.height=240;fr.setAttribute('frameborder','0');fr.setAttribute('scrolling','no');fr.referrerPolicy='unsafe-url';fr.loading='lazy';fr.title='쿠팡 상품: '+e.S[2];f.append(fr)} // 사용자가 보낸 쿠팡 위젯(사진 상자)
-    else{ic.className='gi';ic.textContent=e.S[0];a.className='gbtn';a.href=e.S[3];a.target='_blank';a.rel='noopener sponsored nofollow';a.textContent=e.S[2];f.append(ic,a)}box.append(f)})}
+    if(e.S[4]){const fr=document.createElement('iframe');fr.src='https://coupa.ng/'+e.S[4];fr.width=120;fr.height=240;fr.setAttribute('frameborder','0');fr.setAttribute('scrolling','no');fr.referrerPolicy='unsafe-url';fr.loading='lazy';fr.title='쿠팡 상품: '+e.S[2];fr.dataset.ck=e.S[1]+' · '+e.S[2];f.append(fr)} // 사용자가 보낸 쿠팡 위젯(사진 상자)
+    else{ic.className='gi';ic.textContent=e.S[0];a.className='gbtn';a.href=e.S[3];a.target='_blank';a.rel='noopener sponsored nofollow';a.textContent=e.S[2];a.addEventListener('click',()=>shopClk(e.S[1]+' · '+e.S[2]));f.append(ic,a)}box.append(f)})}
+/* 상점 클릭 세기(2026-12-10): 쿠팡 상품 상자(다른 사이트의 iframe)는 안쪽 클릭이 안 보여서, 창이 포커스를 잃는 순간 그 상자가 눌린 것으로 센다 */
+function shopClk(k){try{navigator.sendBeacon('/api/click',JSON.stringify({p:'home',a:'go',k}))}catch(e){}}
+window.addEventListener('blur',()=>{setTimeout(()=>{const f=document.activeElement;if(f&&f.tagName==='IFRAME'&&f.dataset.ck){shopClk(f.dataset.ck);f.blur()}},0)});
 function setWorld(w){renderShop(w.events);setGuard(w.guard);
   EVENTS=(w.events||[]).map(e=>({t:Date.parse(e.t),to:e.to||'all',type:e.type||'news',text:e.text||'',name:e.name||'기념 건물',
     boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
