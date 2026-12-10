@@ -319,7 +319,7 @@ function guardShow(){const el=document.getElementById('guard'),g=GUARD,T=Date.no
   const pv=GQ!=null?Math.max(0,+GQ||0):-1;if(!g||(pv<0&&T<g.start)||document.documentElement.classList.contains('rec')||/#(rec|demo|sim)/.test(location.hash)){if(gdTxt){gdTxt='';el.hidden=true}return}
   const N=x=>x.toLocaleString('ko-KR'),nm={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},by={};let n=0;['yt','tt','ig'].forEach((k,i)=>{n+=by[k]=pv>=0?Math.round(pv*[0.16,0.14,0.7][i]):Math.max(0,(VISITS[k]||0)-(g.base[k]||0)-(LATE[k]||0))});
   const over=pv<0&&T>=g.end,rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일',
-    t='<strong>⚔️ '+g.foe+'이 오고 있어요</strong>'+(over?'마감됐어요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 수비대를 모으면 막아 내요.')+
+    t='<strong>⚔️ '+g.foe+'이 오고 있어요</strong>'+(over?'마감됐어요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 수비대를 모으면 막아 내요. 못 막으면 세 나라의 건물과 무기가 전부 무너져요.')+
     '<span class="bar"><i style="width:'+Math.min(100,n/g.goal*100).toFixed(1)+'%"></i></span>🛡️ 수비대 <b>'+N(n)+'</b> / '+N(g.goal)+'명'+(over?' · 마감':' · '+leftK(g.end-T))+
     '<small>'+['yt','tt','ig'].map(k=>nm[k]+' '+N(by[k])+'명').join(' · ')+'</small>'+(over?'':'<span class="go">나라에 들어가 수비병 되기 ▶</span>');
   if(t!==gdTxt){gdTxt=t;el.innerHTML=t;el.hidden=false}}

@@ -1219,7 +1219,7 @@ function guardShow(){const el=document.getElementById('guard'),s=guardNow();if(!
 function guardCard(){const s=guardNow(),say=document.getElementById('say');if(!s)return;pick=null;say._shop=1;say._act=null;say.style.display='block';say.textContent='';say.classList.remove('pc');const g=s.g,N=x=>x.toLocaleString('ko-KR'),rd=WDK[new Date(g.raid+KST).getUTCDay()]+'요일';
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};
   el('nm','⚔️ '+g.foe+'이 오고 있어요');
-  el('ln',s.over?'마감됐어요. 수비대 '+N(s.n)+'명이 '+g.foe+' '+N(g.goal)+'명을 맞아요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 세 나라가 수비대 '+N(g.goal)+'명을 모으면 막아 내요.');
+  el('ln',s.over?'마감됐어요. 수비대 '+N(s.n)+'명이 '+g.foe+' '+N(g.goal)+'명을 맞아요. 결과는 '+rd+' 영상에서 나와요.':'배 '+g.ships+'척, '+N(g.goal)+'명이 '+rd+'에 쳐들어와요. '+whenK(g.end)+'까지 세 나라가 수비대 '+N(g.goal)+'명을 모으면 막아 내요. 못 막으면 세 나라의 건물과 무기가 전부 무너져요.');
   el('ln',CITIES.map(c=>c.name+' '+N(s.by[c.id])+'명').join(' · '));
   el('ln','하루 한 번 방문 기여를 하면 수비병 1명이 늘어요. 지도에는 '+g.per+'명마다 한 명이 서 있어요.');
   if(!s.over&&!visitedToday()){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🛡️ 수비병 되기';b.addEventListener('click',()=>{hideCard();guardAsk(true)});say.appendChild(b)}}
@@ -1313,7 +1313,7 @@ function visitedToday(){let k='';try{k=localStorage.getItem('fk_visit')||''}catc
 function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
 function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
   const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
-  {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'⚔️ '+gs.g.foe+' 배 '+gs.g.ships+'척이 오고 있어요':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라 수비병이 될까요? 지금 수비대 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
+  {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'⚔️ '+gs.g.foe+' 배 '+gs.g.ships+'척이 오고 있어요':"🏗️ 오늘의 방문 기여");el('span','q',on?'못 막으면 세 나라가 전부 무너져요. 어느 나라 수비병이 될까요? 지금 수비대 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
   const on2=(()=>{const gs=guardNow();return gs&&!gs.over})();CITIES.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n.name+(on2?' 수비병 되기':' 발전시키기');b.style.background=n.color;b.addEventListener('click',()=>voteAsk(n,on2));row.appendChild(b)});
   const x=el('button','later','나중에');x.type='button';x.addEventListener('click',()=>{box.style.display='none'});box.style.display='block'}
 /* 2026-12-09 디자인 검사: 나라 이름만 있는 단추는 위쪽 이동 단추와 헷갈려 잘못 누르기 쉽다 → 한 번 더 묻는다 */
