@@ -7,6 +7,8 @@ const KST = 9 * 3600 * 1000;
 const dayOf = (t) => new Date(t + KST).toISOString().slice(0, 10);
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const PAGES = ['home', 'map'], ACTS = ['open', 'go'];
+// 숫자는 사용자만 본다(2026-12-10 "나만 알면 되는거야"). 열쇠는 instagram/click_key.env 에만 있고, 여기에는 그 SHA-256 값만 둔다. 맞는 ?key 가 없으면 404
+const KEY_SHA = '6bd4646fd6f2a2e16f8a22b21cf0651d8904bdc1161582027d3412f6ef31a264';
 
 async function setup(db) {
   await db.batch([
@@ -47,8 +49,11 @@ export async function onRequestPost({ request, env }) {
 }
 
 export async function onRequestGet({ request, env }) {
+  const q = new URL(request.url).searchParams;
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(q.get('key') || ''));
+  if ([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') !== KEY_SHA) return new Response('not found', { status: 404 });
   if (!env.DB) return json({ ok: false });
-  const q = new URL(request.url).searchParams, days = Math.max(1, Math.min(90, +q.get('days') || 14));
+  const days = Math.max(1, Math.min(90, +q.get('days') || 14));
   const from = dayOf(Date.now() - (days - 1) * 86400000), site = q.get('site') === 'test' ? 'test' : 'main';
   return withTables(env.DB, async () => {
     const { results } = await env.DB.prepare('SELECT day, page, act, item, n, u FROM click_day WHERE day >= ? AND site = ? ORDER BY day DESC, n DESC').bind(from, site).all();
