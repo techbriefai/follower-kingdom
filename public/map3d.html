@@ -54,7 +54,7 @@ body.walk #chips,body.rec #chips,body.emb #chips{display:none!important}body.wal
 #who:focus-visible{border-color:#ffcd46;box-shadow:0 0 0 3px rgba(255,205,70,.55)}button:focus-visible,a:focus-visible{outline:3px solid #ffcd46;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#live i{animation:none}}
 #say .jshop{display:block;margin:7px auto 2px;padding:7px 14px;border:0;border-radius:10px;background:#fff3d6;color:#4a2c18;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
-#say .ad{display:block;font-size:12px;color:#c3d3ea;margin-top:5px;line-height:1.45}
+#say .ad{display:block;font-size:12px;color:#c3d3ea;margin-top:5px;line-height:1.45}#say .ad.top{font-size:15.5px;font-weight:700;color:#ffd166;margin:0 0 7px;word-break:keep-all}
 #say .ln i{font-style:normal;color:#9fb6d6;display:inline-block;min-width:3.2em}
 #zoom{right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:46px;height:46px;padding:0;font-size:18px}
@@ -1849,7 +1849,7 @@ const _fxv=new T3.Vector3();
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';say.classList.add('pc');
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
-  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
+  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='[광고] 🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}
 function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'팔로워 왕국',text:'팔로워 왕국에 사는 내 국민',url:u}).catch(()=>{});return}
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요. 친구에게 붙여 넣어 보내 보세요'),()=>toast(u))}
@@ -1902,9 +1902,10 @@ function showJob(h){const c=h.c,j=h.j,say=document.getElementById('say');pick=nu
   el('nm',j.user||j.job);ln('나라',c.name);ln('자리',j.job);ln('',LEAD.test(j.job)?'좋아요 1등 댓글로 뽑힌 최고 권위자예요':'좋아요 1등 댓글로 뽑혔어요')}
 function showShop(h){const c=h.c,S=h.S,say=document.getElementById('say');if(!h.back)pick=null;say._shop=1;say.style.display='block';say.textContent='';say.classList.remove('pc');
   const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
+  el('span','ad top','[광고] 이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'); // 2026-12-11 쿠팡 반려: 대가 문구는 카드 맨 위에 크고 밝게
   el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story.replace('{n}',c.name));
   clk('open',S.title);  const a=el('a','shop',(S.btn||S.item)+' ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';a.addEventListener('click',()=>clk('go',S.title+' · '+(S.btn||S.item)));
-  el('span','ad','누르면 쿠팡으로 이동해요. 이 간판은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.');
+  el('span','ad','누르면 쿠팡으로 이동해요.');
   if(h.back){const b=el('button','jshop','← 내 캐릭터로');b.type='button';b.addEventListener('click',()=>{pick={c,q:h.back};say._shop=0;shotName='cit';shotT0=now;showCard(c,h.back);playBtn(c,h.back)})}}
 function hideCard(){pick=null;document.getElementById('say')._shop=0;document.getElementById('say').style.display='none'}
 // 누른 자리의 사람: 누른 곳이 몸 한가운데에 가장 가까운 사람을 고른다. 크게 보이는(앞에 선) 사람에게 점수를 조금 더 줘서 뒤에 가려진 사람이 잡히지 않게 한다
