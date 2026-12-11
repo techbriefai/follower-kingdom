@@ -692,7 +692,7 @@
   },
   {
    "id": "deep_blue_circle",
-   "job": "소방관"
+   "job": "인형 수집가"
   },
   {
    "id": "wjdalsry_1482",
@@ -2435,7 +2435,7 @@
   },
   {
    "id": "luhyun104",
-   "job": "선물가게 직원"
+   "job": "집사"
   },
   {
    "id": "saram74637",
@@ -2591,7 +2591,7 @@
   },
   {
    "id": "yvn.pal2te",
-   "job": "중대장"
+   "job": "곡예사"
   },
   {
    "id": "fa18ghspt",
@@ -2730,10 +2730,147 @@
   },
   {
    "id": "bagbeomjun671",
-   "job": "궁수"
+   "job": "검사"
   },
   {
    "id": "izzima7900"
+  },
+  {
+   "id": "min20127",
+   "job": "국방부 장관"
+  },
+  {
+   "id": "gihyeon2015"
+  },
+  {
+   "id": "scuderia_mj",
+   "job": "스포츠 스타"
+  },
+  {
+   "id": "h1yxn._.min",
+   "job": "교육부 장관"
+  },
+  {
+   "id": "jijaehu4",
+   "job": "신"
+  },
+  {
+   "id": "moonair_love",
+   "job": "정치인"
+  },
+  {
+   "id": "imsehyeon28",
+   "job": "농부"
+  },
+  {
+   "id": "h1_5se",
+   "job": "브라키오사우루스"
+  },
+  {
+   "id": "hfc_fc_tt"
+  },
+  {
+   "id": "cah_ppy"
+  },
+  {
+   "id": "reindeer.3360247",
+   "job": "패션 디자이너"
+  },
+  {
+   "id": "didwhdrms",
+   "job": "파일럿"
+  },
+  {
+   "id": "s.3hyuk_9"
+  },
+  {
+   "id": "jihoo_n7747",
+   "job": "닌자"
+  },
+  {
+   "id": "jjh_0zzz",
+   "job": "대장군"
+  },
+  {
+   "id": "ksy._o14"
+  },
+  {
+   "id": "mj._k14",
+   "job": "수박 농부"
+  },
+  {
+   "id": "gim73951",
+   "job": "전기뱀장어 훈련사"
+  },
+  {
+   "id": "r.la_11",
+   "job": "엔지니어"
+  },
+  {
+   "id": "hajiseok0107",
+   "job": "수박 농부"
+  },
+  {
+   "id": "eun._.hyouk",
+   "job": "마법사"
+  },
+  {
+   "id": "aengnali",
+   "job": "해군 참모의장"
+  },
+  {
+   "id": "yx.r1n_3"
+  },
+  {
+   "id": "kimjunseo1245",
+   "job": "밀정"
+  },
+  {
+   "id": "jx1hmn"
+  },
+  {
+   "id": "sctnb._.3",
+   "job": "해군 군단장"
+  },
+  {
+   "id": "zx03bn",
+   "job": "새"
+  },
+  {
+   "id": "iyeseong961",
+   "job": "항공우주 기술자"
+  },
+  {
+   "id": "kangsol0723"
+  },
+  {
+   "id": "zwj.n7",
+   "job": "발명가"
+  },
+  {
+   "id": "hegn012",
+   "job": "음악가"
+  },
+  {
+   "id": "doyun_929"
+  },
+  {
+   "id": "fantasy.lover888",
+   "job": "판사"
+  },
+  {
+   "id": "superunwoo"
+  },
+  {
+   "id": "lhw_0920",
+   "job": "농부"
+  },
+  {
+   "id": "sin_min_jun"
+  },
+  {
+   "id": "ieunseong2615",
+   "job": "얼음 마법사"
   }
  ],
  "yt": [
@@ -2924,6 +3061,14 @@
   {
    "id": "브마장최고",
    "job": "농사꾼"
+  },
+  {
+   "id": "sc-oneye",
+   "job": "장교"
+  },
+  {
+   "id": "just-loveing-m200",
+   "job": "전기공학 기술자"
   }
  ],
  "tt": [
@@ -3195,6 +3340,13 @@
   {
    "id": "potato_chips163",
    "job": "해군"
+  },
+  {
+   "id": "nnnnnnsididiw82wd",
+   "job": "공군 참모총장"
+  },
+  {
+   "id": "webtoonintroducer"
   }
  ]
 }
