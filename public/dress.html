@@ -149,6 +149,7 @@ function draw() {
     const lab = document.createElement('p'); lab.className = 'lab'; lab.textContent = '퀘스트를 하면 코인을 받아요. 코인으로 잠긴 물건을 열 수 있어요.'; panel.append(lab);
     for (const q of quests) {
       const why = q.done ? (q.daily ? '오늘은 받았어요. 내일 또 받을 수 있어요.' : '받았어요.') : q.can ? '' : q.id === 'link' ? '내 계정에서 연결 확인이 끝나면 받을 수 있어요.' : '아직 받을 수 없어요.';
+      if (q.id === 'card' && !q.done) { panel.append(box(q.name + ' · 코인 ' + q.reward + '개', '지도에서 내 캐릭터 카드의 "주민증 저장"을 누르면 바로 받아요.', '지도로 가기', true, () => { location.href = 'map3d.html'; })); continue; }
       panel.append(box(q.name + ' · 코인 ' + q.reward + '개', why, q.done ? '받음' : '받기', q.can, () => claim(q)));
     }
     return;

@@ -12,7 +12,7 @@ export async function onRequestPost({ request, env }) {
   if (!q) return json({ ok: false, error: 'quest' }, 400);
   const db = env.DB, room = roomOf(request);
   const link = await withLink(db, () => db.prepare("SELECT 1 x FROM member_link WHERE uid = ? AND status = 'ok'").bind(u.id).first());
-  if ((q.id === 'nick' && !u.nick_set) || (q.id === 'link' && !link)) return json({ ok: false, error: 'notyet' }, 400);
+  if ((q.id === 'nick' && !u.nick_set) || ((q.id === 'link' || q.id === 'card') && !link)) return json({ ok: false, error: 'notyet' }, 400);
   const got = await withCoin(db, async () => {
     await db.prepare('INSERT OR IGNORE INTO member_coin (uid, room, coins) VALUES (?, ?, 0)').bind(u.id, room).run();
     if (q.daily) return changed(await db.prepare('UPDATE member_coin SET coins = coins + ?, day = ? WHERE uid = ? AND (day IS NULL OR day <> ?)').bind(q.reward, dayKST(), u.id, dayKST()).run());

@@ -1993,6 +1993,8 @@ function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id)
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요. 친구에게 붙여 넣어 보내 보세요'),()=>toast(u))}
 /* 주민증 이미지(2026-12-10 사용자 "응": 성장 기획서 '자기 캐릭터를 공유하게 만든다'). 스토리 크기 1080×1920.
    지금 화면(내 캐릭터를 비추는 3D 지도) 가운데를 잘라 넣고 아이디·나라·직업·지금 하는 일을 적는다. 등록 번호는 넣지 않는다 */
+/* 퀘스트 '내 주민증 만들기'(2026-12-12 사용자): 로그인해서 연결한 내 국민의 주민증을 만들면 코인. 남의 주민증은 해당 없음. 이미 받았으면 조용히 넘어간다 */
+function cardQuest(c,q){if(MINE!==c.id+':'+q.id)return;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'card'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🪪 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),2600)}).catch(()=>{})}
 async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만드는 중이에요');
   try{await Promise.all(['900 64px "Noto Sans KR"','700 40px "Noto Sans KR"','500 34px "Noto Sans KR"'].map(f=>document.fonts.load(f)))}catch(e){}
   // 증명사진: 내 캐릭터만 따로(레이어 7) 밝은 배경에 찍는다. 주변 사람·지붕에 가리지 않게. 찍고 나서 그대로 되돌린다
@@ -2021,7 +2023,7 @@ async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만�
   x.fillStyle='#f1c66b';rr(150,1700,780,120,30);x.fill();x.fillStyle='#0b1230';x.font='900 40px "Noto Sans KR"';x.fillText('나도 국민 되기 · followerkingdom.com',W/2,1752);
   x.font='500 30px "Noto Sans KR"';x.fillText("영상 댓글에 '국민 등록'이라고 쓰면 캐릭터가 생겨요",W/2,1798);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
-  const name='팔로워왕국_주민증_'+q.id+'.png',file=new File([blob],name,{type:'image/png'});
+  const name='팔로워왕국_주민증_'+q.id+'.png',file=new File([blob],name,{type:'image/png'});cardQuest(c,q);
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'팔로워 왕국 주민증'});return}catch(e){if(e&&e.name==='AbortError')return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('주민증을 저장했어요. 스토리에 올려 친구를 불러 보세요')}
 function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
@@ -2073,8 +2075,8 @@ function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').t
   Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
   /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 지도를 열면 바로 내 캐릭터가 되어 걸어 다닌다(2026-12-12 사용자: "조종해서 다니는 기능"). 주소에 me·go 가 있으면 그쪽이 먼저다 */
-  if(!me&&!REC&&!EMB&&!DRESS&&!new URLSearchParams(location.search).get('go'))fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
-    MINE=c.id+':'+id;if(!q0.a)applyCitizens(CITDATA);let n=0;const go=()=>{if(pick||walk)return;const q=(c.cit||[]).find(x=>x.id===id);if(!ready||!q||(!q.a&&q.slot<figTotal(c)&&n++<25)||(q.a&&!q.a.g.visible&&n++<25))return setTimeout(go,200);document.getElementById('who').value=id;findCit(id);if(pick&&pick.q===q&&q.a)playAs(c,q)};setTimeout(go,300)}).catch(()=>{})
+  if(!REC&&!EMB&&!DRESS)fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
+    MINE=c.id+':'+id;if(!q0.a)applyCitizens(CITDATA);if(me||new URLSearchParams(location.search).get('go'))return;let n=0;const go=()=>{if(pick||walk)return;const q=(c.cit||[]).find(x=>x.id===id);if(!ready||!q||(!q.a&&q.slot<figTotal(c)&&n++<25)||(q.a&&!q.a.g.visible&&n++<25))return setTimeout(go,200);document.getElementById('who').value=id;findCit(id);if(pick&&pick.q===q&&q.a)playAs(c,q)};setTimeout(go,300)}).catch(()=>{})
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
