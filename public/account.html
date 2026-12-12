@@ -52,7 +52,7 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
       <form id="nickForm">
         <label for="nick">닉네임 (2~12자, 한글·영문·숫자·밑줄)</label>
         <input type="text" id="nick" name="nick" maxlength="12" autocomplete="off" required>
-        <button class="btn gold" type="submit" id="bSave">닉네임 저장</button>
+        <button class="btn gold" type="submit" id="bSave">저장하고 다음으로</button>
       </form>
     </div>
     <button class="btn plain" type="button" id="bOut">로그아웃</button>
@@ -71,6 +71,8 @@ const ERR = {
   state: '로그인 도중에 창이 바뀌었어요. 처음부터 다시 눌러 주세요.',
   fail: '로그인을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
 };
+// 닉네임을 저장하면 넘어갈 곳. 2026-12-12 사용자: "저장 누르면 다음 화면으로". '내 국민 연결하기' 화면이 생기면 그쪽으로 바꾼다
+const NEXT = 'map3d.html';
 const INAPP = /Instagram|FBAN|FBAV|musical_ly|Bytedance|TikTok|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
 
 function show(d) {
@@ -107,7 +109,8 @@ $('nickForm').addEventListener('submit', async (ev) => {
   $('bSave').disabled = true;
   try {
     const { ok } = await call('/api/me', 'POST', { nick: v });
-    say(ok ? '닉네임을 저장했어요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', ok ? 'good' : 'bad');
+    if (ok) { say('닉네임을 저장했어요. 다음 화면으로 넘어가요.', 'good'); setTimeout(() => { location.href = NEXT; }, 700); return; }
+    say('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
   } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
   $('bSave').disabled = false;
 });
