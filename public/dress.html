@@ -35,6 +35,14 @@ h1{font-size:24px;margin:0 0 6px}
 .save[disabled]{opacity:.55;cursor:default}
 .msg{font-size:14px;min-height:20px;margin:4px 2px}
 .msg.bad{color:#ffb4a8}.msg.good{color:#b7f0c1}
+.opt small{display:block;font-size:13px;font-weight:500;color:var(--gold);margin-top:2px}
+.coin{display:inline-block;margin:6px 2px 0;padding:4px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-weight:700;font-size:15px}
+.box{margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.box p{margin:0;flex:1 1 180px}
+.box .sub{font-size:14px;color:var(--muted)}
+.mini{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--gold);background:var(--gold);color:#1b2a3a;font:700 15px var(--body);cursor:pointer}
+.mini[disabled]{opacity:.5;cursor:default;background:transparent;color:var(--fg);border-color:var(--line)}
+.mini:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
 </style>
@@ -56,6 +64,7 @@ h1{font-size:24px;margin:0 0 6px}
     <div class="stage">
       <div class="view"><div class="wait" id="wait">캐릭터를 불러오는 중이에요.</div><iframe id="pv" title="내 캐릭터 미리 보기" hidden></iframe></div>
       <p class="who" id="who"></p>
+      <span class="coin" id="coin" aria-live="polite"></span>
       <div class="tabs" role="tablist" aria-label="꾸밀 곳" id="tabs"></div>
     </div>
     <p class="msg" id="msg" role="status" aria-live="polite"></p>
@@ -72,16 +81,51 @@ const COLOR_NAME = { '#ff595e': '빨강', '#ff924c': '주황', '#ffca3a': '노�
   '#2f3b52': '짙은 청색', '#3d3d3d': '짙은 회색', '#5b4636': '갈색', '#274060': '군청', '#4a5a3a': '풀색', '#f2f2f2': '하양', '#7a1f1f': '자주', '#1c1c1c': '검정',
   '#111111': '검정', '#2b1d14': '흑갈색', '#5a3b22': '갈색', '#8a5a2b': '밝은 갈색', '#d9b36a': '금발', '#c0392b': '빨강', '#ff8fab': '분홍', '#5b8def': '파랑', '#e8e8e8': '은색', '#7b2cbf': '보라',
   '#f6d2b1': '밝은 살구', '#eebf98': '살구', '#d9a273': '황갈', '#b97d54': '갈색', '#8b5a3c': '짙은 갈색', '#fbe0c6': '아주 밝은 살구' };
-let CAT = null, look = null, saved = '', tab = 'colors', pvReady = false;
+let CAT = null, look = null, saved = '', tab = 'colors', pvReady = false, coins = 0, owned = [], quests = [], busy = false;
 
 function send() { if (pvReady) $('pv').contentWindow.postMessage({ t: 'fk-look', look }, location.origin); }
-function changed() { $('save').disabled = JSON.stringify(look) === saved; $('save').textContent = $('save').disabled ? '저장됐어요' : '저장하기'; }
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
+const itemOf = (id) => { for (const p of CAT.parts) { const x = p.list.find((y) => y.id === id); if (x) return x; } return null; };
+const isLocked = (id) => !!id && itemOf(id).price > 0 && !owned.includes(id);
+const lockedNow = () => CAT.parts.map((p) => look[p.key]).filter(isLocked);
+function wallet(d) { coins = d.coins || 0; owned = d.owned || []; quests = d.quests || []; $('coin').textContent = '코인 ' + coins + '개'; }
+function changed() {
+  const same = JSON.stringify(look) === saved, lock = lockedNow().length > 0;
+  $('save').disabled = same || lock;
+  $('save').textContent = lock ? '잠긴 물건을 열면 저장할 수 있어요' : same ? '저장됐어요' : '저장하기';
+}
+async function post(url, body) {
+  if (busy) return null; busy = true;
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({})); d.status = r.status; return d;
+  } catch (e) { return { status: 0 }; } finally { busy = false; }
+}
+async function unlock(o) {
+  const d = await post('/api/unlock', { item: o.id }); if (!d) return;
+  if (d.ok) { wallet(d); say(o.name + josa(o.name, '을', '를') + ' 열었어요.', 'good'); }
+  else say(d.error === 'poor' ? '코인이 모자라요. 퀘스트에서 코인을 모을 수 있어요.' : d.status === 401 ? '로그인이 풀렸어요. 내 계정에서 다시 로그인해 주세요.' : '열지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
+  changed(); draw();
+}
+async function claim(q) {
+  const d = await post('/api/quest', { id: q.id }); if (!d) return;
+  if (d.ok) { wallet(d); say('코인 ' + d.reward + '개를 받았어요.', 'good'); }
+  else say(d.error === 'done' ? '이미 받은 보상이에요.' : d.status === 401 ? '로그인이 풀렸어요. 내 계정에서 다시 로그인해 주세요.' : '받지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
+  draw();
+}
+function box(text, sub, label, on, fn) {
+  const b = document.createElement('div'); b.className = 'box';
+  const t = document.createElement('p'); t.textContent = text;
+  if (sub) { const s2 = document.createElement('span'); s2.className = 'sub'; s2.textContent = sub; t.append(document.createElement('br'), s2); }
+  const k = btn('mini', label); k.disabled = !on; if (on) k.addEventListener('click', fn);
+  b.append(t, k); return b;
+}
 function set(key, val) { look[key] = val; send(); changed(); say(''); draw(); }
 const btn = (cls, text) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; if (text != null) b.textContent = text; return b; };
 
 function draw() {
   const tabs = $('tabs'); tabs.textContent = '';
-  const all = [{ key: 'colors', name: '색' }, ...CAT.parts];
+  const all = [{ key: 'colors', name: '색' }, ...CAT.parts, { key: 'quests', name: '퀘스트' }];
   for (const t of all) {
     const b = btn('tab', t.name); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(tab === t.key));
     b.addEventListener('click', () => { tab = t.key; draw(); }); tabs.append(b);
@@ -100,12 +144,24 @@ function draw() {
     }
     return;
   }
+  if (tab === 'quests') {
+    const lab = document.createElement('p'); lab.className = 'lab'; lab.textContent = '퀘스트를 하면 코인을 받아요. 코인으로 잠긴 물건을 열 수 있어요.'; panel.append(lab);
+    for (const q of quests) {
+      const why = q.done ? (q.daily ? '오늘은 받았어요. 내일 또 받을 수 있어요.' : '받았어요.') : q.can ? '' : q.id === 'link' ? '내 계정에서 연결 확인이 끝나면 받을 수 있어요.' : '아직 받을 수 없어요.';
+      panel.append(box(q.name + ' · 코인 ' + q.reward + '개', why, q.done ? '받음' : '받기', q.can, () => claim(q)));
+    }
+    return;
+  }
   const p = CAT.parts.find((x) => x.key === tab), grid = document.createElement('div'); grid.className = 'grid';
   for (const o of [{ id: '', name: '없음' }, ...p.list]) {
     const b = btn('opt', o.name); b.setAttribute('aria-pressed', String((look[p.key] || '') === o.id));
+    if (isLocked(o.id)) { const sm = document.createElement('small'); sm.textContent = '잠김 · 코인 ' + o.price; b.append(sm); }
     b.addEventListener('click', () => set(p.key, o.id)); grid.append(b);
   }
   panel.append(grid);
+  const cur = look[p.key];
+  if (isLocked(cur)) { const o = itemOf(cur), enough = coins >= o.price;
+    panel.append(box(o.name + josa(o.name, '은', '는') + ' 아직 잠겨 있어요. 미리 보기만 돼요.', enough ? '코인 ' + o.price + '개로 열 수 있어요. 지금 ' + coins + '개 있어요.' : '코인 ' + o.price + '개가 필요해요. 지금 ' + coins + '개 있어요. 퀘스트에서 모을 수 있어요.', '코인 ' + o.price + '개로 열기', enough, () => unlock(o))); }
 }
 function need(text) { $('need').hidden = false; $('needText').textContent = text; }
 
@@ -116,7 +172,7 @@ async function load() {
   if (!d.ok) return need('지금은 꾸미기를 열 수 없어요. 조금 뒤에 다시 와 주세요.');
   if (!d.nickSet) return need('닉네임을 먼저 정해 주세요.');
   if (!d.link || d.link.status === 'no') return need('먼저 내 국민을 연결해 주세요. 어느 캐릭터를 꾸밀지 알아야 해요.');
-  CAT = d.catalog;
+  CAT = d.catalog; wallet(d);
   look = d.look || Object.assign({}, ...CAT.colors.map((c) => ({ [c.key]: c.list[0] })), ...CAT.parts.map((p) => ({ [p.key]: '' })));
   saved = d.look ? JSON.stringify(look) : '';
   $('app').hidden = false; $('bar').hidden = false;
@@ -135,7 +191,7 @@ $('save').addEventListener('click', async () => {
     const r = await fetch('/api/look', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ look }), cache: 'no-store', credentials: 'same-origin' });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.ok) { saved = JSON.stringify(look); say('저장했어요. 지도에는 1분쯤 뒤에 바뀐 모습이 보여요.', 'good'); }
-    else say(r.status === 401 ? '로그인이 풀렸어요. 내 계정에서 다시 로그인해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
+    else say(r.status === 401 ? '로그인이 풀렸어요. 내 계정에서 다시 로그인해 주세요.' : d.error === 'locked' ? '잠긴 물건이 있어서 저장하지 못했어요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
   } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
   changed();
 });
