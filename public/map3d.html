@@ -265,7 +265,8 @@ function inSolid(c,x,z,pad){return solids(c).some(b=>inB(b,x,z,pad))}
 /* 섬 크기: 국민이 늘면 섬이 실제로 넓어진다(200명까지 1배, 2천 명이면 약 1.33배, 2만 명이면 1.66배). 2026-12-06 사용자: "도시가 된건데 좀 도시처럼 보였으면" */
 function iscFor(p){return Math.round(Math.min(2.2,1+0.33*Math.log10(Math.max(1,p/200)))*50)/50}
 // 섬이 커진 만큼 세 섬 사이를 벌린다(세 섬 한가운데에서 바깥쪽으로)
-function placeCity(c){const s=(c.isc||1)-1;c.x=c.bx+c.ux*s*34;c.z=c.bz+c.uz*s*34;c.g.position.set(c.x,0,c.z)}
+let ISPUSH=0;const APUSH=7; // 가운데 경기장 섬 자리를 내려고 세 섬을 바깥으로 민 정도(0~1)와 거리
+function placeCity(c){const s=(c.isc||1)-1,d=s*34+ISPUSH*APUSH;c.x=c.bx+c.ux*d;c.z=c.bz+c.uz*d;c.g.position.set(c.x,0,c.z)}
 // 부두: 섬 크기가 바뀌면 다시 놓는다
 function dockBuild(c){const th=[1.95,1.2,1.05][c.k],D=edge(c,th,0.92),M=edge(c,th,1.22),F=edge(c,th,2.3),ry=Math.atan2(D[0]-M[0],D[1]-M[1]),ax=Math.sin(ry),az=Math.cos(ry);
   const B=[[2.3,0.4],[-2.3,0.4],[0,-3.9]].map(o=>[M[0]+az*o[0]+ax*o[1],M[1]-ax*o[0]+az*o[1]]);c.dock={D,M,B,fx:F[0]-M[0],fz:F[1]-M[1],ry};
@@ -1221,6 +1222,7 @@ function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),po
   if(EMB){const b=worldBox(),E=[45*b.hw,45*b.zr,9+b.zc,1.0],d=Math.max(E[0]/Math.tan(hf),E[1]/Math.tan(FOV/2));return {tx:0,ty:0,tz:E[2],d,p:E[3],yaw:0,fov:32}} // 첫 화면에 끼운 모습: 세 섬이 칸에 꽉 차게
   if(!name||name==='all'){const b=worldBox(),d=Math.max(56*b.hw/Math.tan(hf),70*b.zr/Math.tan(FOV/2));return {tx:0,ty:0,tz:(port?16:8)+b.zc,d:d*(1-0.004*t),p:0.9,yaw:0,fov:32}}
   if(name==='arena'){const A=ARENA;return {tx:A.x,ty:GY+0.8,tz:A.z,d:Math.max(9,A.Ro*3.6)*(port?1.3:1),p:1.0,yaw:WAR.yaw+0.015*t,fov:50}} // 토요일 대결: 경기장 안이 보이게 비스듬히 위에서
+  if(name==='mid'){const A=ARENA;return {tx:A.x,ty:1.5,tz:A.z+2,d:64*(port?1.3:1)*(1-0.004*t),p:0.66,yaw:0.3+0.02*t,fov:40}} // 세 섬 사이 가운데를 비스듬히: 섬이 밀려나고 건물이 솟는 장면
   if(name==='warship')return {tx:WAR.bx,ty:GY+0.5,tz:WAR.bz,d:16*(port?1.3:1),p:0.8,yaw:WAR.yaw+0.01*t,fov:50}; // 발명품 상자를 따라간다
   if(name==='siege'){const b=worldBox(),d=Math.max(56*b.hw/Math.tan(hf),70*b.zr/Math.tan(FOV/2))*1.4;return {tx:0,ty:0,tz:b.zc+4,d:d*(1-0.006*t),p:0.95,yaw:0.05*t,fov:32}} // 배가 세 섬을 둘러싼 모습을 높이서 본다
   if(name==='fleet'){let z0=1e9;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17)); // 섬 위 하늘에서 먼바다를 본다: 아래에 섬, 가운데에 다가오는 배. 카메라는 거의 서 있고 배가 움직인다
@@ -1267,7 +1269,7 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
     ctx.fillStyle=c.color;rr(ctx,x-w/2+16*k,y-h/2,w-32*k,6*k,3*k);ctx.fill();
     ctx.fillStyle='#fff';ctx.font='400 '+46*k+'px Jua, "Noto Sans KR", sans-serif';ctx.fillText(t1,x,y-2*k);
     ctx.fillStyle='#c5d3e0';ctx.font='700 '+31*k+'px "Noto Sans KR", sans-serif';ctx.fillText(t2,x,y+35*k)});
-  if(ARENA.on&&ARENA.key&&!WAR.cfg&&!(tight&&Math.hypot(ARENA.x-cam.tx,ARENA.z-cam.tz)>24)){const q=proj(ARENA.x,GY+3,ARENA.z-ARENA.R*1.15,W,H); /* 경기장을 가리지 않게 섬 북쪽 바다 위에 */if(q){const t='콜로세움';ctx.font='400 '+38*k+'px Jua, "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+40*k,h=58*k;
+  if(ARENA.on&&ARENA.key&&ARENA.name&&ARENA.rise>=1&&!WAR.cfg&&!(tight&&Math.hypot(ARENA.x-cam.tx,ARENA.z-cam.tz)>24)){const q=proj(ARENA.x,GY+3,ARENA.z-ARENA.R*1.15,W,H); /* 경기장을 가리지 않게 섬 북쪽 바다 위에 */if(q){const t='콜로세움';ctx.font='400 '+38*k+'px Jua, "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+40*k,h=58*k;
     ctx.fillStyle='rgba(10,24,38,.84)';rr(ctx,q[0]-w/2,q[1]-h/2,w,h,16*k);ctx.fill();ctx.fillStyle='#ffcd46';rr(ctx,q[0]-w/2+14*k,q[1]-h/2,w-28*k,5*k,2.5*k);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,q[0],q[1]+13*k)}}}
 function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)||Math.max(0,Math.floor((Date.now()-DAY0)/DAY))+1,a='시즌 1',b=day+'일차';
   ctx.textAlign='center';ctx.lineJoin='round';
@@ -2086,14 +2088,16 @@ function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').t
 /* ---------- 콜로세움 섬과 다리(2026-12-12 사용자: "섬 가운데에 콜로세움을 만들어서 거기서 싸움", "섬에서 가운데 콜로세움으로 갈 수 있는 길") ----------
    세 섬 사이 바다 한가운데에 작은 섬을 띄우고 돌로 된 원형 경기장을 짓는다. 나라마다 성문으로 나가는 큰길 끝에서 나무다리가 경기장 문까지 이어진다.
    섬은 국민 수에 따라 커지고 밖으로 밀려나므로, 섬 자리가 바뀌면 경기장 섬 크기와 다리를 다시 만든다. 영상 뽑기(#rec)에서는 주소 해시에 arena 가 있을 때만 보인다(월요일 규칙 발표 전에는 영상에 안 나오게) */
-const ARENA={on:!REC||/arena/.test(location.hash),g:new T3.Group(),key:'',x:0,z:0,R:6,Ro:4,Ri:2.2,br:[],gates:[]};scene.add(ARENA.g);ARENA.g.visible=ARENA.on;
+const ARENA={on:!REC||/arena/.test(location.hash),g:new T3.Group(),key:'',x:0,z:0,R:6,Ro:4,Ri:2.2,br:[],gates:[]};scene.add(ARENA.g);ARENA.g.visible=ARENA.on;ARENA.rise=1;ARENA.name=!REC;if(ARENA.on){ISPUSH=1;CITIES.forEach(c=>{if(c.g)placeCity(c)})}
+/* 영상 첫 장면(2026-12-12 사용자: "섬 한가운데에 건물이 생겼습니다 하고 세 섬이 바깥으로 이동하는 걸 찍자"): u 0→1 동안 먼저 세 섬이 밖으로 밀려나고(앞 55%), 이어서 가운데 섬과 건물이 바다에서 솟는다(뒤 55%) */
+function arenaIn(u){const e=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};ARENA.on=u>0;ISPUSH=e(u/0.55);ARENA.rise=e((u-0.45)/0.55);CITIES.forEach(placeCity)}
 function arenaSpot(){let x=0,z=0;CITIES.forEach(c=>{x+=c.x/3;z+=c.z/3});const rEdge=(c,X,Z)=>{const dx=X-c.x,dz=Z-c.z,e=edge(c,Math.atan2(dz/RZ,dx/RX),1.06);return Math.hypot(e[0],e[1])};
   let G=[];for(let it=0;it<120;it++){G=CITIES.map(c=>{const d=Math.hypot(x-c.x,z-c.z)||1;return {c,g:d-rEdge(c,x,z),ux:(x-c.x)/d,uz:(z-c.z)/d}});const m=G.reduce((a,b)=>a+b.g,0)/G.length;G.forEach(o=>{x-=(o.g-m)*o.ux*0.25;z-=(o.g-m)*o.uz*0.25})}
   return {x,z,gap:Math.min(...G.map(o=>o.g))}}
 // 경기장 섬 위 높이: 가운데 풀밭(GY) → 모래밭 → 물. 경기장 바닥은 조금 높다
 function arenaGround(d){const R=ARENA.R;if(d<=ARENA.Ri)return GY+0.2;if(d<=0.72*R)return GY;if(d<=0.8*R)return GY-(d-0.72*R)/(0.08*R)*0.2;if(d<=0.86*R)return 0.8-(d-0.8*R)/(0.06*R)*0.38;return 0.42-(d-0.86*R)/(0.14*R)*0.36}
 function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.children.pop();o.traverse(m=>{if(m.geometry)m.geometry.dispose()})}
-  const sp=arenaSpot();A.x=sp.x;A.z=sp.z;A.R=Math.max(4.5,Math.min(7.5,sp.gap-3.2));const R=A.R;A.Ro=R*0.64;A.Ri=A.Ro*0.5;g.position.set(A.x,0,A.z);
+  const sp=arenaSpot();A.x=sp.x;A.z=sp.z;A.R=Math.max(4.5,Math.min(10.5,sp.gap-3.2));const R=A.R;A.Ro=R*0.64;A.Ri=A.Ro*0.5;g.position.set(A.x,0,A.z);
   const hsl=(h,s2,l)=>new T3.Color().setHSL(h,s2,l).getHex(),V=(r,y)=>new T3.Vector2(r,y);
   const grass=new T3.Mesh(new T3.LatheGeometry([V(0,GY),V(0.72*R,GY),V(0.8*R,GY-0.2)],48),std(hsl(0.305,0.42,0.52)));
   const sand=new T3.Mesh(new T3.LatheGeometry([V(0.8*R,GY-0.2),V(0.86*R,0.42),V(R,0.06),V(1.14*R,-0.7)],48),std(hsl(0.125,0.62,0.77)));
@@ -2121,6 +2125,7 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
     if(y0>0){const p=new T3.Path();p.moveTo(-aw,y0);p.lineTo(-aw,y0+sh);if(sh>0.3)p.absarc(0,y0+sh,aw,Math.PI,0,true);else p.lineTo(aw,y0+sh);p.lineTo(aw,y0);p.lineTo(-aw,y0);s.holes.push(p)}return new T3.ExtrudeGeometry(s,{depth:TH,bevelEnabled:false,curveSegments:8})};
   const bays=[],posts=[];arcs.forEach(([s0,len])=>{if(len<=0.05)return;const n=Math.max(1,Math.round(len*Ro/0.9)),dt=len/n,w=2*Ro*Math.tan(dt/2);for(let i=0;i<n;i++)bays.push({a:s0+(i+0.5)*dt,w});for(let i=0;i<=n;i++)posts.push({a:s0+i*dt,r:(Ro+TH)/Math.cos(dt/2)})});
   const rnd=i=>{const v=Math.sin(i*12.9898+4.1)*43758.5453;return v-Math.floor(v)},inst=(geo,mat,L,fn,sh)=>{const im=new T3.InstancedMesh(geo,mat,L.length);L.forEach((o,i)=>{fn(o,i);M4.compose(Vv,Q,Sc);im.setMatrixAt(i,M4);im.setColorAt(i,C3a)});im.castShadow=sh!==false;im.receiveShadow=true;g.add(im);return im};
+  const NR=Math.max(4,Math.round((Ro-Ri)/0.55)),rowY=k=>GY+0.55+1.5*k/(NR-1); // 관중석 줄 수는 경기장 크기에 맞춘다
   const Y1=GY,Y2=GY+H1+CH,Y3=Y2+H2+CH,YT=Y3+H3;
   [[archGeo(H1,0.3,0,0.62),Y1],[archGeo(H2,0.27,0.16,0.48),Y2],[archGeo(H3,0.13,0.26,0.26),Y3]].forEach(([geo,y],t)=>inst(geo,std(0xffffff),bays,(o,i)=>{Vv.set(Math.cos(o.a)*Ro,y,Math.sin(o.a)*Ro);Q.setFromAxisAngle(YA,Math.PI/2-o.a);Sc.set(o.w,1,1);C3a.set(0xdccba6).multiplyScalar(0.9+0.14*rnd(i*3+t))}));
   [Y2-CH,Y3-CH,YT].forEach((y,t)=>inst(new T3.BoxGeometry(1.08,CH,TH+0.28),std(0xffffff),bays,o=>{const r=Ro+TH/2+0.05;Vv.set(Math.cos(o.a)*r,y+CH/2,Math.sin(o.a)*r);Q.setFromAxisAngle(YA,Math.PI/2-o.a);Sc.set(o.w,t===2?1.4:1,1);C3a.set(t===2?0xcdbb92:0xc4b189)}));
@@ -2130,8 +2135,7 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
   // three.js 의 원통·회전체 각도 θ 는 (sinθ, cosθ) 쪽이라, x·z 평면의 각 a(=atan2(z,x)) 와는 θ = π/2 − a 로 바꾼다. 구간 [s0, s0+len] → θ 시작 π/2−s0−len
   arcs.forEach(([s0,len,cA,cB])=>{if(len<=0.05)return;const th0=Math.PI/2-s0-len,seg=Math.max(6,Math.round(len*14));
     const shade=new T3.Mesh(new T3.CylinderGeometry(Ro-0.03,Ro-0.03,Y3-GY,seg,1,true,th0,len),std(0x4a3d31));shade.position.y=GY+(Y3-GY)/2;g.add(shade); // 밖에서 본 아치 속 그늘(안에서는 안 보인다)
-    const r1=Ri+(Ro-Ri)*0.25,r2=Ri+(Ro-Ri)*0.5,r3=Ri+(Ro-Ri)*0.75;
-    const st=new T3.Mesh(new T3.LatheGeometry([V(Ri,GY+0.2),V(Ri,GY+0.55),V(r1,GY+0.55),V(r1,GY+1.05),V(r2,GY+1.05),V(r2,GY+1.55),V(r3,GY+1.55),V(r3,GY+2.05),V(Ro-0.02,GY+2.05)],seg,th0,len),std(0xcbb894));
+    const st=new T3.Mesh(new T3.LatheGeometry((()=>{const P=[V(Ri,GY+0.2)];for(let k=0;k<NR;k++){P.push(V(Ri+(Ro-Ri)*k/NR,rowY(k)));P.push(V(k+1<NR?Ri+(Ro-Ri)*(k+1)/NR:Ro-0.02,rowY(k)))}return P})(),seg,th0,len),std(0xcbb894));
     st.material.side=T3.DoubleSide;st.receiveShadow=true;g.add(st);
     [[cB,th0,len/2],[cA,th0+len/2,len/2]].forEach(([c,t0,l])=>{const band=new T3.Mesh(new T3.CylinderGeometry(Ri-0.015,Ri-0.015,0.2,Math.max(4,seg>>1),1,true,t0+0.02,l-0.04),std(new T3.Color(c.color).getHex()));band.material.side=T3.DoubleSide;band.position.y=GY+0.4;g.add(band)})});
   /* 관중석(2026-12-12 사용자 "응응": 관중석에 나라별 국민 앉히기). 문 사이 관중석을 반으로 나눠 가까운 문의 나라 국민이 앉는다.
@@ -2139,7 +2143,7 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
   {const seat=new Map();A.br.forEach(b=>seat.set(b.c,[]));const gi=A.gates.map((g,j)=>j).sort((p,q)=>A.gates[p]-A.gates[q]);
     gi.forEach((j,i)=>{const s0=A.gates[j]+gw,e=i+1<gi.length?A.gates[gi[i+1]]+Math.PI*2*(gi[i+1]===gi[0]?1:0):A.gates[gi[0]]+Math.PI*2,len=e-gw-s0;if(len<=0.05)return;
       const cA=A.br[j].c,cB=A.br[i+1<gi.length?gi[i+1]:gi[0]].c;
-      for(let k=0;k<4;k++){const r=Ri+(Ro-Ri)*(k+0.55)/4,y=GY+0.55+0.5*k,n=Math.floor(len*r/0.3);for(let m=0;m<n;m++){const v=(m+0.5)/n;seat.get(v<0.5?cA:cB).push({a:s0+v*len,r,y})}}});
+      for(let k=0;k<NR;k++){const r=Ri+(Ro-Ri)*(k+0.55)/NR,y=rowY(k),n=Math.floor(len*r/0.3);for(let m=0;m<n;m++){const v=(m+0.5)/n;seat.get(v<0.5?cA:cB).push({a:s0+v*len,r,y})}}});
     const P=[];seat.forEach((L,c)=>{const C=(c.cit||[]).filter(q=>q.look),N=Math.min(L.length,C.length);for(let m=0;m<N;m++){const q=C[Math.floor(m*C.length/N)],st=L[Math.floor(m*L.length/N)];P.push({...st,L:q.look,n:c.id})}});
     if(P.length){A.crowdG=new T3.Group();g.add(A.crowdG);A.crowdIM=[];A.seats=P;const mk=(geo,col)=>{const im=new T3.InstancedMesh(geo,std(0xffffff),P.length);im.castShadow=true;A.crowdIM.push(im);P.forEach((p,i)=>{const ry=p.ry=Math.atan2(-Math.cos(p.a),-Math.sin(p.a));Q.setFromAxisAngle(YA,ry);M4.compose(Vv.set(Math.cos(p.a)*p.r,p.y,Math.sin(p.a)*p.r),Q,Sc.set(1,1,1));im.setMatrixAt(i,M4);im.setColorAt(i,C3a.set(col(p.L)))});A.crowdG.add(im);return im};
       mk(new T3.BoxGeometry(0.17,0.2,0.12).translate(0,0.13,-0.02),L=>L.shirt);mk(new T3.BoxGeometry(0.15,0.07,0.17).translate(0,0.05,0.07),L=>L.pants);
@@ -2165,9 +2169,9 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
     const rt=Ro-0.2+GT/2,pole=new T3.Mesh(new T3.CylinderGeometry(0.05,0.05,1.5,6),std(0xeeeeee));pole.position.set(ux*rt,GY+Hg+1.3,uz*rt);g.add(pole);
     const fl=new T3.Mesh(new T3.BoxGeometry(0.04,0.55,0.85),std(col));fl.position.set(ux*rt+tx*0.44,GY+Hg+1.75,uz*rt+tz*0.44);fl.rotation.y=-a;g.add(fl)});
 }
-function arenaTick(){if(!ARENA.on)return;crowdShow();if(ARENA.flames)ARENA.flames.forEach(f=>{const v=1+0.18*Math.sin(now*11+f.userData.ph)+0.1*Math.sin(now*17.3+f.userData.ph*2);f.scale.set(1,v,1)});const k=CITIES.map(c=>c.x.toFixed(1)+','+c.z.toFixed(1)+','+(cityOn(c)&&c.plan?c.plan.key:'-')+','+(c.cit?c.cit.length:0)).join('|')+'|'+Object.keys(LOOKS).length;if(k===ARENA.key)return;ARENA.key=k;arenaBuild();crowdShow()}
+function arenaTick(){ARENA.g.visible=ARENA.on&&ARENA.rise>0;if(!ARENA.g.visible)return;ARENA.g.position.y=-(1-ARENA.rise)*5;crowdShow();if(ARENA.flames)ARENA.flames.forEach(f=>{const v=1+0.18*Math.sin(now*11+f.userData.ph)+0.1*Math.sin(now*17.3+f.userData.ph*2);f.scale.set(1,v,1)});const k=CITIES.map(c=>c.x.toFixed(1)+','+c.z.toFixed(1)+','+(cityOn(c)&&c.plan?c.plan.key:'-')+','+(c.cit?c.cit.length:0)).join('|')+'|'+Object.keys(LOOKS).length;if(k===ARENA.key)return;ARENA.key=k;arenaBuild();ARENA.g.position.y=-(1-ARENA.rise)*5;crowdShow()}
 // 걸어 다닐 때: 다리 위인지, 경기장 섬 땅인지. 맞으면 그 높이를, 아니면 null
-function arenaY(X,Z){if(!ARENA.on||!ARENA.key)return null;const A=ARENA;for(const b of A.br){const px=X-b.Sx,pz=Z-b.Sz,t=(px*b.dx+pz*b.dz)/b.L,perp=Math.abs(px*b.dz-pz*b.dx);if(t>=-0.08&&t<=1.04&&perp<0.6)return b.y(t)+0.1}
+function arenaY(X,Z){if(!ARENA.on||!ARENA.key||ARENA.rise<1)return null;const A=ARENA;for(const b of A.br){const px=X-b.Sx,pz=Z-b.Sz,t=(px*b.dx+pz*b.dz)/b.L,perp=Math.abs(px*b.dz-pz*b.dx);if(t>=-0.08&&t<=1.04&&perp<0.6)return b.y(t)+0.1}
   const d=Math.hypot(X-A.x,Z-A.z);return d<=0.9*A.R?arenaGround(d):null}
 // 경기장 벽은 문으로만 지나간다(관중석 위로도 못 올라간다)
 function arenaBlock(X,Z){const A=ARENA,dx=X-A.x,dz=Z-A.z,d=Math.hypot(dx,dz);if(d<A.Ri-0.25||d>A.Ro+0.4||!d)return [X,Z];const a=Math.atan2(dz,dx);if(A.gates.some(g=>angD(a,g)*d<1.0))return [X,Z];
@@ -2195,7 +2199,7 @@ function warCfg(x){const C=!x||x==='demo'?{demo:true,fight:[{id:'yt',weapon:'화
 function mkWeapon(col){const g=new T3.Group(),wood=std(0x8a5d3b),dk=std(0x3a3f46),body=new T3.Mesh(new T3.BoxGeometry(0.9,0.35,1.3),std(col));body.position.y=0.45;body.castShadow=true;g.add(body);
   for(const sx of [-1,1])for(const sz of [-1,1]){const w=new T3.Mesh(new T3.CylinderGeometry(0.25,0.25,0.12,12),wood);w.rotation.z=Math.PI/2;w.position.set(sx*0.5,0.25,sz*0.42);g.add(w)}
   const bar=new T3.Mesh(new T3.CylinderGeometry(0.16,0.2,1.2,12),dk);bar.rotation.x=Math.PI/2-0.45;bar.position.set(0,0.85,0.25);bar.castShadow=true;g.add(bar);g.userData.body=body;return g}
-function warStart(x){const A=ARENA;A.on=true;A.g.visible=true;if(!A.key)arenaTick();if(walk)exitWalk();hideCard();
+function warStart(x){const A=ARENA;if(!A.on||A.rise<1)arenaIn(1);A.g.visible=true;if(!A.key)arenaTick();if(walk)exitWalk();hideCard();
   const C=WAR.cfg=warCfg(x),g=WAR.g;WAR.t0=now;while(g.children.length)g.remove(g.children[0]);
   WAR.wp=C.fight.map((f,i)=>{const b=A.br.find(b=>b.c.id===f.id);if(!b)return null;const m=mkWeapon(new T3.Color(b.c.color).getHex());m.scale.setScalar(0.95);m.visible=false;g.add(m);
     return {f,i,a:Math.atan2(b.Ez-A.z,b.Ex-A.x),m,win:C.win.includes(f.id),x:0,y:0,z:0}}).filter(Boolean);
@@ -2781,7 +2785,7 @@ window.kingdomRec={_dbg:()=>({ARENA,walk,groundY,solids,edgeF,personAt,proj,came
   holdEvent:i=>{const c=CITIES[i];c.evHold=true;c.fire.visible=false},showEvent:i=>{const c=CITIES[i];c.evHold=false;c.evT=now;c.fire.visible=c.tech>=1},
   setJobs:list=>{JOBLIST=list;recompute()},setEra:(i,e,p)=>{const c=CITIES[i];c.eraF=e;c.eraP=p;recompute()},lookOf,setCitizens:d=>applyCitizens(d),
   prepScene:(i,kind)=>prepScene(CITIES[i],kind),scene:(i,kind,ph,v)=>{const c=CITIES[i],s=c.scns&&c.scns[kind];if(s)SCN[kind].upd(c,s,ph,v)},useScene:(i,kind)=>{const c=CITIES[i];if(c.scns&&c.scns[kind]){c.scn=c.scns[kind];const rd=k=>/^(steal_|raidfort)/.test(k);Object.keys(c.scns).forEach(k=>{c.scns[k].g.visible=rd(kind)?k===kind:!rd(k)})}},
-  arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)},fleet:(k,back)=>{recFleet=k;recBack=!!back},war:x=>warStart(x),warT:()=>WAR.cfg?now-WAR.t0:-1,warLen:WEND};
+  arrive:(i,dur,n)=>{const c=CITIES[i];startArrive(c,n!=null?n:figTotal(c),dur)},fleet:(k,back)=>{recFleet=k;recBack=!!back},arenaIn:u=>arenaIn(u),arenaName:b=>{ARENA.name=!!b},war:x=>warStart(x),warT:()=>WAR.cfg?now-WAR.t0:-1,warLen:WEND};
 if(!REC){let drag=null;
   let tap=null;
   gl.addEventListener('contextmenu',e=>e.preventDefault());
