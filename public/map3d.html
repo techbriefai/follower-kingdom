@@ -2121,6 +2121,16 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
     const r1=Ri+(Ro-Ri)*0.25,r2=Ri+(Ro-Ri)*0.5,r3=Ri+(Ro-Ri)*0.75;
     const st=new T3.Mesh(new T3.LatheGeometry([V(Ri,GY+0.2),V(Ri,GY+0.55),V(r1,GY+0.55),V(r1,GY+1.05),V(r2,GY+1.05),V(r2,GY+1.55),V(r3,GY+1.55),V(r3,GY+2.05),V(Ro-0.02,GY+2.05)],seg,th0,len),std(0xcbb894));
     st.material.side=T3.DoubleSide;st.receiveShadow=true;g.add(st)});
+  /* 관중석(2026-12-12 사용자 "응응": 관중석에 나라별 국민 앉히기). 문 사이 관중석을 반으로 나눠 가까운 문의 나라 국민이 앉는다.
+     앉는 사람은 그 나라 등록 국민을 명단 전체에서 고르게 뽑고, 저마다 지도에서와 같은 옷 색·피부·머리 색. 자리가 남으면 빈자리로 둔다 */
+  {const seat=new Map();A.br.forEach(b=>seat.set(b.c,[]));const gi=A.gates.map((g,j)=>j).sort((p,q)=>A.gates[p]-A.gates[q]);
+    gi.forEach((j,i)=>{const s0=A.gates[j]+gw,e=i+1<gi.length?A.gates[gi[i+1]]+Math.PI*2*(gi[i+1]===gi[0]?1:0):A.gates[gi[0]]+Math.PI*2,len=e-gw-s0;if(len<=0.05)return;
+      const cA=A.br[j].c,cB=A.br[i+1<gi.length?gi[i+1]:gi[0]].c;
+      for(let k=0;k<4;k++){const r=Ri+(Ro-Ri)*(k+0.55)/4,y=GY+0.55+0.5*k,n=Math.floor(len*r/0.3);for(let m=0;m<n;m++){const v=(m+0.5)/n;seat.get(v<0.5?cA:cB).push({a:s0+v*len,r,y})}}});
+    const P=[];seat.forEach((L,c)=>{const C=(c.cit||[]).filter(q=>q.look),N=Math.min(L.length,C.length);for(let m=0;m<N;m++){const q=C[Math.floor(m*C.length/N)],st=L[Math.floor(m*L.length/N)];P.push({...st,L:q.look})}});
+    if(P.length){const mk=(geo,col)=>{const im=new T3.InstancedMesh(geo,std(0xffffff),P.length);im.castShadow=true;P.forEach((p,i)=>{const ry=Math.atan2(-Math.cos(p.a),-Math.sin(p.a));Q.setFromAxisAngle(YA,ry);M4.compose(Vv.set(Math.cos(p.a)*p.r,p.y,Math.sin(p.a)*p.r),Q,Sc.set(1,1,1));im.setMatrixAt(i,M4);im.setColorAt(i,C3a.set(col(p.L)))});g.add(im);return im};
+      mk(new T3.BoxGeometry(0.17,0.2,0.12).translate(0,0.13,-0.02),L=>L.shirt);mk(new T3.BoxGeometry(0.15,0.07,0.17).translate(0,0.05,0.07),L=>L.pants);
+      mk(new T3.BoxGeometry(0.15,0.14,0.14).translate(0,0.31,-0.02),L=>L.skin);mk(new T3.BoxGeometry(0.16,0.05,0.15).translate(0,0.39,-0.03),L=>L.hair);A.crowd=P.length}else A.crowd=0}
   const floor=new T3.Mesh(new T3.CylinderGeometry(Ri,Ri,0.2,40),std(0xe9d49c));floor.position.y=GY+0.1;floor.receiveShadow=true;g.add(floor);
   A.br.forEach(b=>{const a=Math.atan2(b.Ez-A.z,b.Ex-A.x),c=b.c,ux=Math.cos(a),uz=Math.sin(a),tx=-uz,tz=ux;
     for(const sd of [-1,1]){const p=new T3.Mesh(new T3.BoxGeometry(0.5,HW+0.5,0.5),stone);p.position.set(ux*Ro+tx*sd*(gw*Ro+0.1),GY+(HW+0.5)/2,uz*Ro+tz*sd*(gw*Ro+0.1));p.castShadow=true;g.add(p)}
@@ -2129,7 +2139,7 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
     const fl=new T3.Mesh(new T3.BoxGeometry(0.04,0.55,0.85),std(new T3.Color(c.color).getHex()));fl.position.set(ux*Ro+tx*0.44,GY+HW+1.7,uz*Ro+tz*0.44);fl.rotation.y=-a;g.add(fl)});
   // 다음에 할 것: 관중석에 나라별 국민 앉히기, 토요일 무기 대결 장면(룰렛, 전력표)
 }
-function arenaTick(){if(!ARENA.on)return;const k=CITIES.map(c=>c.x.toFixed(1)+','+c.z.toFixed(1)+','+(cityOn(c)&&c.plan?c.plan.key:'-')).join('|');if(k===ARENA.key)return;ARENA.key=k;arenaBuild()}
+function arenaTick(){if(!ARENA.on)return;const k=CITIES.map(c=>c.x.toFixed(1)+','+c.z.toFixed(1)+','+(cityOn(c)&&c.plan?c.plan.key:'-')+','+(c.cit?c.cit.length:0)).join('|')+'|'+Object.keys(LOOKS).length;if(k===ARENA.key)return;ARENA.key=k;arenaBuild()}
 // 걸어 다닐 때: 다리 위인지, 경기장 섬 땅인지. 맞으면 그 높이를, 아니면 null
 function arenaY(X,Z){if(!ARENA.on||!ARENA.key)return null;const A=ARENA;for(const b of A.br){const px=X-b.Sx,pz=Z-b.Sz,t=(px*b.dx+pz*b.dz)/b.L,perp=Math.abs(px*b.dz-pz*b.dx);if(t>=-0.08&&t<=1.04&&perp<0.6)return b.y(t)+0.1}
   const d=Math.hypot(X-A.x,Z-A.z);return d<=0.9*A.R?arenaGround(d):null}
