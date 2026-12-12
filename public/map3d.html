@@ -1373,8 +1373,11 @@ const LIVE_SID=(()=>{try{let s=sessionStorage.getItem('fk_sid');if(!s){s=[...cry
 function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)return;if(d.n<1){el.style.display='none';return}
   const nm={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},N=liveNation(),here=N&&d.by[N]>1?' · '+nm[N]+'에 '+d.by[N]+'명':'';
   el.innerHTML=d.n===1?'<i></i>지금 <b>1명</b>(나)이 왕국에 있어요':'<i></i>지금 <b>'+d.n+'명</b>이 왕국에 있어요'+here;el.style.display='flex'}
+/* 접속 중인 회원 이름표(2026-12-12 사용자: "로그인해서 들어와있는사람만 이름이 뜨게"): 서버가 준 목록(나라:아이디 → 닉네임)의 국민 머리 위에 닉네임을 띄운다.
+   휴대폰에서 뒤쪽 자리라 몸이 없는 사람은 군중 자리 위에 뜬다. 내가 고른 사람은 원래 노란 이름표가 뜨므로 겹치지 않게 뺀다 */
+let WHO=new Map();function whoSet(L){const m=new Map();L.forEach(x=>{if(x&&typeof x.c==='string'&&typeof x.nick==='string'&&x.nick)m.set(x.c,x.nick.slice(0,20))});WHO=m}
 function livePing(){if(REC||EMB||DRESS||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
-  fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation()})}).then(r=>r.ok?r.json():null).then(liveShow).catch(()=>{}).finally(()=>{liveBusy=0})}
+  fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation(),m:1})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.who))whoSet(d.who);liveShow(d)}).catch(()=>{}).finally(()=>{liveBusy=0})}
 if(!REC&&!EMB){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
   ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{const idle=Date.now()-liveTouch>600000;liveTouch=Date.now();if(idle)livePing()},{passive:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePing()});
@@ -1950,7 +1953,11 @@ function drawCit(ctx,W,H,k){if(DRESS)return;const close=false; // 이름표는 �
   ctx.textAlign='center';[0,1].forEach(pass=>CITIES.forEach(c=>(c.cit||[]).forEach(q=>{const sel=!!pick&&pick.q===q;if(sel!==!!pass||(!sel&&!close)||q.slot>=c.vis)return;
   const P=citPos(c,q),s=proj(c.x+P[0],(q.a?q.a.g.position.y:GY)+c.psc*q.look.tall*1.0+0.12,c.z+P[1],W,H);if(!s||s[0]<-200||s[0]>W+200)return;const kk=k*(sel?1.5:1),t='@'+q.id;
   ctx.font='700 '+24*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk,h=38*kk;ctx.fillStyle=sel?'#ffcd46':'rgba(10,24,38,.82)';rr(ctx,s[0]-w/2,s[1]-h,w,h,h/2);ctx.fill();
-  ctx.fillStyle=sel?'#0e1a3a':'#fff';ctx.fillText(t,s[0],s[1]-h/2+8.5*kk)})))}
+  ctx.fillStyle=sel?'#0e1a3a':'#fff';ctx.fillText(t,s[0],s[1]-h/2+8.5*kk)})));
+  if(WHO.size&&!REC)CITIES.forEach(c=>(c.cit||[]).forEach(q=>{const nk=WHO.get(c.id+':'+q.id);if(!nk||(pick&&pick.q===q)||q.slot>=c.vis)return;
+    const P=citPos(c,q),s=proj(c.x+P[0],(q.a?q.a.g.position.y:GY)+c.psc*q.look.tall*1.0+0.12,c.z+P[1],W,H);if(!s||s[0]<-200||s[0]>W+200)return;
+    ctx.font='700 '+22*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(nk).width+40*k,h=36*k,x=s[0]-w/2,y=s[1]-h;ctx.fillStyle='rgba(14,26,58,.9)';rr(ctx,x,y,w,h,h/2);ctx.fill();
+    ctx.fillStyle='#4be07a';ctx.beginPath();ctx.arc(x+15*k,y+h/2,5*k,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(nk,s[0]+7*k,y+h/2+8*k)}))}
 // 사람 정보 카드: 누구인지, 지금 뭘 하는지, 직업이 뭔지. 사람을 누르거나 아이디로 찾으면 뜬다
 function jobOf(c,q){if(!q.id)return '';const T=Date.now(),last={};JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T)last[x.job]=x});let j=q.job||'';for(const k in last)if(!last[k].out&&normId(last[k].user)===q.id)j=k;return j} // 같은 자리는 가장 나중에 된 사람, 탄핵되면 빈다
 function actOf(q,c){return q.say?q.say:q.a&&q.s?ACTS[q.s.act]:c&&c.atF&&c.atF[q.slot]&&!q.a?'불을 쬐는 중':q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
