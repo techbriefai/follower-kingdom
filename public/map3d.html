@@ -1436,7 +1436,7 @@ function lookOf(id){const h=hashStr(normId(id)),r=n=>h01(h&0xffff,h>>>16,n),of=(
 const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수령/; // 우두머리 자리는 스스로 고르지 못한다. 좋아요 1등 댓글로만 된다(world.json jobs)
 /* 직접 꾸민 모습(2026-12-12 회원 꾸미기). /api/looks 가 { "ig:아이디": {col,leg,pc,hair,skin,hat,face,body,hand} } 를 준다.
    "내 국민 연결"이 확인된 사람은 직업 옷 대신 이것을 입는다. 서버가 없거나 답이 없으면 빈 모음으로 두고 지금처럼 돈다 */
-let LOOKS={},CITDATA=null;
+let LOOKS={},CITDATA=null,MINE=''; /* MINE: 로그인한 사람이 연결한 국민('ig:아이디'). 움직이는 사람 수를 넘는 자리여도 몸을 만들어 준다 */
 function lookCos(v){return {k:'outfit',face:1,keepHair:1,col:v.col,leg:v.leg,pc:v.pc,p:[v.hat,v.face,v.body,v.hand].filter(k=>k&&OPART[k]),cus:v}}
 function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
@@ -1445,7 +1445,7 @@ function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;if(q.cos&&q.cos.cus){L.hair=q.cos.cus.hair;L.skin=q.cos.cus.skin}c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
-    const t=L.hat-2;q.hm=null;if(!REC&&(i<MAXACT||(DRESS&&DRESS===c.id+':'+q.id))){mkCit(c,q);return}
+    const t=L.hat-2;q.hm=null;if(!REC&&(i<MAXACT||(DRESS&&DRESS===c.id+':'+q.id)||MINE===c.id+':'+q.id)){mkCit(c,q);return}
     if(t>=0&&n[t]<HATMAX){q.hm=c.hats[t];q.hi=n[t]++;q.hm.setColorAt(q.hi,C3.set(t===1?L.hair:L.hatc))}});
   c.hats.forEach((m,t)=>{m.count=n[t];if(m.instanceColor)m.instanceColor.needsUpdate=true});
   [c.body,c.armL,c.armR,c.head,c.handL,c.handR,c.hair,c.legL,c.legR].forEach(m=>m.instanceColor.needsUpdate=true)})}
@@ -2065,8 +2065,9 @@ addEventListener('message',e=>{if(!DRESS||e.origin!==location.origin||!e.data||e
 function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').then(r=>r.ok?r.json():null).catch(()=>null);
   Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
-  /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 바로 내 캐릭터로 간다(2026-12-12 사용자). 주소에 me·go 가 있으면 그쪽이 먼저다 */
-  if(!me&&!REC&&!EMB&&!DRESS&&!new URLSearchParams(location.search).get('go'))fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const go=()=>{if(!ready)return setTimeout(go,200);if(pick||walk)return;document.getElementById('who').value=l.sns;findCit(l.sns)};go()}).catch(()=>{})
+  /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 지도를 열면 바로 내 캐릭터가 되어 걸어 다닌다(2026-12-12 사용자: "조종해서 다니는 기능"). 주소에 me·go 가 있으면 그쪽이 먼저다 */
+  if(!me&&!REC&&!EMB&&!DRESS&&!new URLSearchParams(location.search).get('go'))fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
+    MINE=c.id+':'+id;if(!q0.a)applyCitizens(CITDATA);let n=0;const go=()=>{if(pick||walk)return;const q=(c.cit||[]).find(x=>x.id===id);if(!ready||!q||(!q.a&&q.slot<figTotal(c)&&n++<25)||(q.a&&!q.a.g.visible&&n++<25))return setTimeout(go,200);document.getElementById('who').value=id;findCit(id);if(pick&&pick.q===q&&q.a)playAs(c,q)};setTimeout(go,300)}).catch(()=>{})
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
