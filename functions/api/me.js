@@ -32,6 +32,8 @@ export async function onRequestDelete({ request, env }) {
   if (!sameOrigin(request)) return json({ ok: false, error: 'origin' }, 403);
   const u = await currentUser(request, env);
   if (!u) return json({ ok: false, error: 'login' }, 401);
+  // 연결 신청과 올린 캡처도 같이 지운다(표가 아직 없으면 넘어간다)
+  try { await env.DB.prepare('DELETE FROM member_link WHERE uid = ?').bind(u.id).run(); } catch (e) {}
   await env.DB.batch([
     env.DB.prepare('DELETE FROM member_session WHERE uid = ?').bind(u.id),
     env.DB.prepare('DELETE FROM member WHERE id = ?').bind(u.id),

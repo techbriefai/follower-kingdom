@@ -17,6 +17,8 @@
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .btn[disabled]{opacity:.55;cursor:default}
 label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+select,input[type=file]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e2135;color:var(--fg);font:500 16px var(--body)}
+select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e2135;color:var(--fg);font:500 17px var(--body)}
 .msg{min-height:24px;margin:8px 0;font-size:14px}
 .msg.bad{color:#ffb4a8}.msg.good{color:#b7f0c1}
@@ -60,6 +62,34 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
         <button class="btn gold" type="submit" id="bSave">저장하고 다음으로</button>
       </form>
     </div>
+    <!-- 내 국민 연결하기: 닉네임을 정한 뒤에 보인다 -->
+    <div class="card" id="linkCard" hidden>
+      <h2 style="margin:0 0 6px;font-size:21px">내 국민 연결하기</h2>
+      <div id="linkOk" hidden>
+        <p style="margin:0">연결됐어요. <b id="linkOkText"></b></p>
+      </div>
+      <div id="linkWait" hidden>
+        <p style="margin:0"><b id="linkWaitText"></b> 확인하고 있어요.</p>
+        <p class="note" style="margin:4px 0 0">확인은 보통 하루 안에 끝나요. 끝나면 올린 사진은 바로 지워요.</p>
+      </div>
+      <form id="linkForm" hidden>
+        <p class="note" id="linkNo" hidden style="color:#ffb4a8">지난번 캡처로는 확인하지 못했어요. 아이디와 "프로필 편집" 단추가 같이 보이게 다시 올려 주세요.</p>
+        <p class="note" style="margin-top:0">댓글로 국민 등록을 한 계정을 골라 주세요. 그 계정의 주인인지 확인한 뒤 이어 드려요.</p>
+        <label for="lNation">어느 나라 국민인가요?</label>
+        <select id="lNation" required>
+          <option value="ig">인스타국 (인스타그램)</option>
+          <option value="tt">틱톡국 (틱톡)</option>
+          <option value="yt">유튜브국 (유튜브)</option>
+        </select>
+        <label for="lSns">그 앱에서 쓰는 내 아이디</label>
+        <input type="text" id="lSns" maxlength="41" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="예: my_id_123" required>
+        <label for="lFile">내 프로필 화면 캡처</label>
+        <input type="file" id="lFile" accept="image/*" required>
+        <p class="note" id="lHelp">내 프로필에 들어가서 아이디와 "프로필 편집" 단추가 같이 보이게 캡처해 주세요.</p>
+        <img id="lPrev" alt="올릴 캡처 미리 보기" hidden style="display:block;max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);margin:8px 0">
+        <button class="btn gold" type="submit" id="bLink">확인 요청 보내기</button>
+      </form>
+    </div>
     <a class="btn gold" id="bNext" href="map3d.html">왕국 지도로 가기</a>
     <button class="btn plain" type="button" id="bOut">로그아웃</button>
     <button class="btn quiet" type="button" id="bDel">계정 지우기 (탈퇴)</button>
@@ -77,8 +107,22 @@ const ERR = {
   state: '로그인 도중에 창이 바뀌었어요. 처음부터 다시 눌러 주세요.',
   fail: '로그인을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
 };
-// 닉네임을 저장하면 넘어갈 곳. 2026-12-12 사용자: "저장 누르면 다음 화면으로". '내 국민 연결하기' 화면이 생기면 그쪽으로 바꾼다
-const NEXT = 'map3d.html';
+const NAT = { ig: '인스타국', tt: '틱톡국', yt: '유튜브국' };
+const HELP = {
+  ig: '인스타그램 내 프로필에서 아이디와 "프로필 편집" 단추가 같이 보이게 캡처해 주세요.',
+  tt: '틱톡 내 프로필에서 아이디(@로 시작)와 "프로필 편집" 단추가 같이 보이게 캡처해 주세요.',
+  yt: '유튜브 "내 채널"에서 핸들(@로 시작)과 "채널 맞춤설정" 단추가 같이 보이게 캡처해 주세요.',
+};
+const LERR = {
+  notfound: '그 아이디는 아직 국민 명단에 없어요. 나라와 아이디를 다시 확인해 주세요. 영상 댓글에 "국민 등록"을 남기면 명단에 올라가요.',
+  taken: '그 아이디는 이미 다른 계정과 연결돼 있어요. 내 아이디가 맞다면 문의로 알려 주세요.',
+  linked: '이미 연결이 끝난 계정이에요.',
+  img: '사진을 읽지 못했어요. 다른 캡처로 다시 올려 주세요.',
+  sns: '아이디를 다시 확인해 주세요.',
+  busy: '지금은 확인 요청이 많아요. 조금 뒤에 다시 보내 주세요.',
+  nick: '닉네임을 먼저 정해 주세요.',
+};
+let shot = null; // 줄여 놓은 캡처(data URL)
 const INAPP = /Instagram|FBAN|FBAV|musical_ly|Bytedance|TikTok|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
 
 function show(d) {
@@ -88,6 +132,8 @@ function show(d) {
     $('lead').textContent = NAME[u.provider] + '로 로그인했어요.';
     $('nick').value = u.nick; $('nickText').textContent = u.nick;
     $('nickForm').hidden = !!u.nickSet; $('nickDone').hidden = !u.nickSet; $('bNext').hidden = !u.nickSet;
+    $('linkCard').hidden = !u.nickSet;
+    if (u.nickSet) loadLink();
   } else {
     $('lead').textContent = '로그인하면 내 캐릭터를 직접 꾸밀 수 있게 돼요.';
     $('bKakao').hidden = !on.includes('kakao');
@@ -100,6 +146,34 @@ async function call(url, method, body) {
   const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'same-origin' });
   let d = {}; try { d = await r.json(); } catch (e) {}
   return { ok: r.ok && d.ok, d };
+}
+function showLink(l) {
+  const st = l && l.status, who = l ? NAT[l.nation] + ' @' + l.sns : '';
+  $('linkOk').hidden = st !== 'ok'; $('linkWait').hidden = st !== 'wait';
+  $('linkForm').hidden = st === 'ok' || st === 'wait'; $('linkNo').hidden = st !== 'no';
+  $('linkOkText').textContent = who; $('linkWaitText').textContent = who;
+  if (st === 'no') { $('lNation').value = l.nation; $('lSns').value = l.sns; $('lHelp').textContent = HELP[l.nation]; }
+}
+async function loadLink() {
+  try { const { ok, d } = await call('/api/link', 'GET'); showLink(ok ? d.link : null); }
+  catch (e) { showLink(null); }
+}
+// 캡처를 긴 쪽 1000px 아래의 JPEG 로 줄인다(약 300KB 아래). 원본은 보내지 않는다
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let side = 1000, q = 0.72, out = '';
+    for (let n = 0; n < 6; n++) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', q);
+      if (out.length <= 380000) return out;
+      side = Math.round(side * 0.82); q = Math.max(0.5, q - 0.06);
+    }
+    return out.length <= 400000 ? out : null;
+  } finally { URL.revokeObjectURL(url); }
 }
 async function load() {
   const q = new URLSearchParams(location.search);
@@ -120,17 +194,39 @@ $('nickForm').addEventListener('submit', async (ev) => {
     const { ok, d } = await call('/api/me', 'POST', { nick: v });
     if (!ok && d.error === 'taken') { say('이미 다른 국민이 쓰는 닉네임이에요. 다른 이름으로 정해 주세요.', 'bad'); $('bSave').disabled = false; $('nick').focus(); return; }
     if (!ok && d.error === 'locked') { say('닉네임은 이미 정해져 있어서 바꿀 수 없어요.', 'bad'); $('bSave').disabled = false; return load(); }
-    if (ok) { say('닉네임을 저장했어요. 다음 화면으로 넘어가요.', 'good'); setTimeout(() => { location.href = NEXT; }, 700); return; }
+    // 다음 화면 = 내 국민 연결하기(같은 쪽의 다음 칸)
+    if (ok) { $('bSave').disabled = false; await load(); say('닉네임을 정했어요. 이제 내 국민을 연결해 주세요.', 'good'); $('linkCard').scrollIntoView({ block: 'start' }); return; }
     say('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
   } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
   $('bSave').disabled = false;
+});
+$('lNation').addEventListener('change', () => { $('lHelp').textContent = HELP[$('lNation').value]; });
+$('lFile').addEventListener('change', async () => {
+  const f = $('lFile').files[0]; shot = null; $('lPrev').hidden = true;
+  if (!f) return;
+  try { shot = await shrink(f); } catch (e) { shot = null; }
+  if (!shot) return say(LERR.img, 'bad');
+  $('lPrev').src = shot; $('lPrev').hidden = false; say('');
+});
+$('linkForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const sns = $('lSns').value.trim().replace(/^@+/, '').toLowerCase();
+  if (!sns || /\s/.test(sns)) return say(LERR.sns, 'bad');
+  if (!shot) return say('프로필 화면 캡처를 골라 주세요.', 'bad');
+  $('bLink').disabled = true;
+  try {
+    const { ok, d } = await call('/api/link', 'POST', { nation: $('lNation').value, sns, img: shot });
+    if (ok) { shot = null; $('lFile').value = ''; $('lPrev').hidden = true; showLink(d.link); say('확인 요청을 보냈어요.', 'good'); }
+    else say(LERR[d.error] || '보내지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
+  } catch (e) { say('보내지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
+  $('bLink').disabled = false;
 });
 $('bOut').addEventListener('click', async () => {
   try { await call('/auth/logout', 'POST'); } catch (e) {}
   say('로그아웃했어요.', 'good'); load();
 });
 $('bDel').addEventListener('click', async () => {
-  if (!confirm('계정을 지우면 닉네임과 로그인 기록이 바로 사라지고 되돌릴 수 없어요. 지울까요?')) return;
+  if (!confirm('계정을 지우면 닉네임, 국민 연결, 로그인 기록이 바로 사라지고 되돌릴 수 없어요. 지울까요?')) return;
   try {
     const { ok } = await call('/api/me', 'DELETE');
     say(ok ? '계정을 지웠어요.' : '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.', ok ? 'good' : 'bad');
