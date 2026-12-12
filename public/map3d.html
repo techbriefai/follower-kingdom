@@ -1522,7 +1522,7 @@ function costumeOf(job){if(!job)return null;
   if(/부엉이|올빼미/.test(job))return {k:'owl',col:'#a57a52',acc:'#f2dfbd'};
   if(/턱시도/.test(job))return {k:'cat',col:'#2b2b2b',leg:'#2b2b2b',acc:'#ffffff',tux:1}; // 2026-12-05 yuju14_0708 가 키우는 턱시도 고양이(검정·하양, 코에 검은 점)
   // 2026-12-06 6차 등록: 용, 원숭이, 쿼카, 엄청 큰 변신 로봇, 천년돌 (용병·용사는 사람이라 용 탈이 아님)
-  if(/드래곤|🐉|^용$|^용\s|\s용$/.test(job))return {k:'dragon',col:'#2f9e6e',acc:'#f2c14e',wing:'#8fd3b0',belly:'#f6e7b0'};
+  if(/드래곤|🐉|^용$|^용\s|\s용$|수호룡/.test(job))return {k:'dragon',col:'#2f9e6e',acc:'#f2c14e',wing:'#8fd3b0',belly:'#f6e7b0'};
   if(/원숭이|고릴라|침팬지/.test(job))return {k:'monkey',col:'#8b5a2b',leg:'#8b5a2b',acc:'#f1d3b0'};
   if(/쿼카/.test(job))return {k:'quokka',col:'#a98467',leg:'#a98467',acc:'#e3cfb4'};
   if(/로봇|사이보그|안드로이드/.test(job))return {k:'robot',col:'#d62828',leg:'#264653',acc:'#adb5bd',tall:/큰|거대|대형/.test(job)?1.35:1};
@@ -1530,7 +1530,7 @@ function costumeOf(job){if(!job)return null;
   if(/^양$|^양\s|어린\s*양|아기\s*양|^새끼\s*양/.test(job))return {k:'sheep',col:'#f7f4ec',leg:'#3b3b3b',acc:'#3b3b3b'}; // 2026-12-06 8차 jdh.e_
   if(/^새$/.test(job))return {k:'chick',col:'#6ec1e4',acc:'#2b7fb8',leg:'#ff9f1c'}; // 2026-12-11 18차(남의 새 캐릭터 → 새)
   if(/비둘기|비들기/.test(job))return {k:'chick',col:'#9aa3ad',acc:'#9aa3ad',leg:'#d9534f',dove:1}; // 2026-12-06 8차 lee.hb15
-  if(/강아지|댕댕|멍멍|^개$|리트리버|푸들|시바견/.test(job))return {k:'dog',col:'#e3b47c',leg:'#e3b47c',acc:'#fff3e0',ear:'#8b5a2b'}; // 2026-12-06 7차 kr_siwon67 "인스타국에 강아지"
+  if(/강아지|댕댕|멍멍|^개$|리트리버|푸들|시바견|치와와/.test(job))return {k:'dog',col:'#e3b47c',leg:'#e3b47c',acc:'#fff3e0',ear:'#8b5a2b'}; // 2026-12-06 7차 kr_siwon67 "인스타국에 강아지"
   if(/^나무$|^나무\s*한\s*그루$/.test(job))return {k:'tree',col:'#8b5a2b',leg:'#6b4423',hair:'#3f8f4a',acc:'#3f8f4a',face:1}; // 2026-12-07 틱톡 7125628227yy (나무꾼은 사람)
   if(/좀비/.test(job))return {k:'zombie',col:'#6f7d8c',leg:'#4a4458',hair:'#3b3b2f',skin:'#9cc28a',acc:'#55606e',face:1}; // 2026-12-07 틱톡 user8142636854891
   if(/토끼/.test(job))return {k:'rabbit',col:'#fdf6e3',leg:'#fdf6e3',acc:'#ffb3c1'}; // 2026-12-07 9차 korean_monkey_juwon
@@ -1539,12 +1539,34 @@ function costumeOf(job){if(!job)return null;
   if(/고양이|야옹/.test(job)&&!/집사/.test(job))return {k:'cat',col:'#f4a259',acc:'#fff1e0'}; // 2026-12-05 고구마 나눠주는 고양이
   if(/돼지|꿀꿀/.test(job))return {k:'pig',col:'#f7a8bb',acc:'#e9879f'};
   if(/거지|떠돌이|노숙/.test(job))return {k:'beggar',col:'#8c7b5c',leg:'#5d5141',hair:'#3b2f25',face:1}; // 2026-12-05 사용자: "거지 이미지도 거지처럼" → 기운 누더기 옷, 빈 그릇
+  // 2026-12-12 사용자 "직업에 맞게 국민 꾸며놔줘": 옷이 없던 직업 57가지. 새 탈을 만들지 않고 가장 가까운 탈에 색만 바꿨다
+  if(/코알라/.test(job))return {k:'quokka',col:'#9aa0a6',leg:'#9aa0a6',acc:'#eceff1'};
+  if(/다람쥐/.test(job))return {k:'quokka',col:'#b08968',leg:'#b08968',acc:'#f3e6d6'};
+  if(/박쥐/.test(job))return {k:'owl',col:'#3b3350',acc:'#7a6aa0'};
+  if(/매머드|맘모스/.test(job))return {k:'monkey',col:'#6b4a2e',leg:'#6b4a2e',acc:'#e8dcc8'};
+  if(/지렁이/.test(job))return {k:'lizard',col:'#e59aa5',acc:'#c9707e'};
+  if(/괴물|몬스터/.test(job))return {k:'dino',col:'#7b4fb0',acc:'#c9a0ff',teeth:1};
   for(const [re,o] of OUTFIT)if(re.test(job))return Object.assign({k:'outfit',face:1,keepHair:1},o);
   return null}
 /* 사람 직업은 그 직업다운 옷과 모자를 입는다(2026-12-05 사용자: "나머지 직업들도 그에 맞는 외형으로").
    col 윗옷(소매 포함), leg 바지, pc 모자·소품 색, p 붙일 것(OPART). 위에서부터 먼저 맞는 줄을 쓴다. 새 직업이 나오면 한 줄 더한다 */
 const OUTFIT=[
   [/산타/,{col:'#d62828',leg:'#d62828',pc:'#ffffff',p:['santa','belt']}], // 2026-12-06 8차 ffany.1012
+  // 2026-12-12 옷이 없던 직업들(먼저 맞아야 하는 것)
+  [/바나나\s*장수/,{col:'#ffe14d',leg:'#5a4632',pc:'#c9a86a',p:['apron','straw']}],
+  [/바나나/,{col:'#ffe14d',leg:'#ffe14d',pc:'#7a5a2e',p:['cap']}],
+  [/토마토/,{col:'#e63946',leg:'#e63946',pc:'#3f8f4a',p:['cap']}],
+  [/김밥/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#f5f5f5',p:['belt','headband']}],
+  [/폭탄/,{col:'#22252b',leg:'#22252b',pc:'#e63946',p:['helmet','belt']}],
+  [/로켓|^제트$/,{col:'#f5f5f5',leg:'#f5f5f5',pc:'#e63946',p:['helmet','goggles']}],
+  [/포크레인|굴착기|굴삭기/,{col:'#f2b705',leg:'#3a3f47',pc:'#f2b705',p:['helmet','belt']}],
+  [/햇살|햇빛|태양/,{col:'#ffd166',leg:'#ffd166',pc:'#ffb703',p:['halo']}],
+  [/귀신|유령/,{col:'#f5f5f5',leg:'#f5f5f5',pc:'#f5f5f5',p:['hood','robe']}],
+  [/외계인/,{col:'#b8c0cc',leg:'#8a93a0',pc:'#7ed957',p:['goggles','headband']}],
+  [/잠수/,{col:'#1f3a68',leg:'#1f3a68',pc:'#ffcd46',p:['goggles','helmet']}],
+  [/카페|바리스타/,{col:'#6f4e37',leg:'#3b3b3b',pc:'#fff4e6',p:['apron']}],
+  [/PD|피디|감독|애니메이터|촬영/,{col:'#3d5a80',leg:'#22252b',pc:'#111111',p:['headset','cap']}],
+  [/이장|촌장/,{col:'#7a5c3e',leg:'#3b3b3b',pc:'#d8b86a',p:['straw','medal']}],
   [/황태자|왕세자|왕자|공주/,{col:'#3a4fb0',leg:'#f2f2f2',pc:'#c1121f',p:['tiara','cape']}], // 2026-12-06 7차 un.1a28 황태자(왕 아들)
   [/^신$|^신[\s(]|여신|천신|신령|창조신/,{col:'#fffdf5',leg:'#fffdf5',pc:'#ffd166',p:['halo','robe']}],
   [/법정|검찰|변호/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['robe','collar','tie']}],
@@ -1552,7 +1574,7 @@ const OUTFIT=[
   [/예술|화가|미대|미술/,{col:'#3d5a80',leg:'#293241',pc:'#ee6c4d',p:['beret','scarf']}],
   [/댄서|춤|무용/,{col:'#ff4fa3',leg:'#22252b',pc:'#ffd166',p:['headband']}], // 2026-12-06 6차 등록
   [/어부|낚시꾼/,{col:'#3d6b8a',leg:'#2f3b52',pc:'#d9b26a',p:['straw']}],
-  [/혁명/,{col:'#7a1f1f',leg:'#2f2f2f',pc:'#1a1a1a',p:['beret','scarf']}],
+  [/혁명|운동가/,{col:'#7a1f1f',leg:'#2f2f2f',pc:'#1a1a1a',p:['beret','scarf']}],
   [/^집사$/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['collar','tie']}], // 2026-12-11 18차: 저택 집사(고양이 집사는 아래 줄)
   [/수집가/,{col:'#f7a8c4',leg:'#5a4632',pc:'#c97b5a',p:['scarf','backpack']}], // 18차 인형 수집가
   [/집사/,{col:'#f2c9a0',leg:'#5a4632',pc:'#fff4e6',p:['apron']}], // 2026-12-06 고양이 집사: 고양이 탈이 아니라 사람
@@ -1566,7 +1588,7 @@ const OUTFIT=[
   [/스트리머|유튜버|방송|bj|BJ/,{col:'#7b2cbf',leg:'#22252b',pc:'#111111',p:['headset']}],
   [/해커|프로그래머|개발자/,{col:'#2b2d31',leg:'#1f2023',pc:'#3a3d44',p:['hood','glasses']}],
   [/광부|광산/,{col:'#4a5a6a',leg:'#3a3f47',pc:'#f2c14e',p:['minerhat','pick']}],
-  [/엔지니어|기술자|정비|조선/,{col:'#2f5d8a',leg:'#2f5d8a',pc:'#ffcd46',p:['helmet','belt']}],
+  [/엔지니어|기술자|정비|조선|건축|수리/,{col:'#2f5d8a',leg:'#2f5d8a',pc:'#ffcd46',p:['helmet','belt']}],
   [/회사\s*사장|은행|기업가|회장|CEO|ceo|사업가|재벌|보스|부자|억만장자/,{col:'#22303f',leg:'#22303f',pc:'#c1121f',p:['tie','glasses']}],
   [/마검사/,{col:'#4a3a8c',leg:'#2f2a5a',pc:'#3b2d80',p:['wizard','armor']}],
   [/마법|마녀|요정|주술|현자/,{col:'#5b3fa8',leg:'#3b2a6e',pc:'#45308f',p:['wizard','robe']}],
@@ -1580,35 +1602,43 @@ const OUTFIT=[
   [/야구/,{col:'#f5f5f5',leg:'#f5f5f5',pc:'#1d4ed8',p:['cap']}],
   [/축구/,{col:'#e63946',leg:'#f5f5f5',pc:'#ffffff',p:['number']}],
   [/테니스|배드민턴|탁구/,{col:'#fafafa',leg:'#fafafa',pc:'#2a9d8f',p:['headband']}],
-  [/유도|격투|싸움|권투|태권|레슬링|운동선수|스포츠/,{col:'#fafafa',leg:'#fafafa',pc:'#e63946',p:['belt','headband']}],
+  [/유도|격투|싸움|권투|태권|레슬링|운동선수|스포츠|무술/,{col:'#fafafa',leg:'#fafafa',pc:'#e63946',p:['belt','headband']}],
   [/산적/,{col:'#6b4a2e',leg:'#3d2b1f',pc:'#1a1a1a',p:['mask','belt']}],
   [/밀정|스파이|국정원|간첩|그림자|의적|도둑|닌자|암살|결사/,{col:'#23272f',leg:'#1b1f27',pc:'#111317',p:['mask']}],
   [/해적/,{col:'#c0392b',leg:'#3d2b1f',pc:'#1a1a1a',p:['pirate','eyepatch','belt']}],
-  [/해군|선장|함장|항해|선원/,{col:'#1f3a68',leg:'#1f3a68',pc:'#ffffff',p:['sailor','medal']}],
+  [/해군|선장|함장|항해|선원|수병/,{col:'#1f3a68',leg:'#1f3a68',pc:'#ffffff',p:['sailor','medal']}],
   [/저격|스나이퍼|사수|궁수/,{col:'#5b6b3a',leg:'#4a5530',pc:'#4a5530',p:['helmet']}],
   [/총잡이|카우보이|보안관/,{col:'#9c6b3c',leg:'#3b4a6b',pc:'#6b4423',p:['cowboy','belt']}],
   [/헌터|사냥|조련|훈련사|목장/,{col:'#6b5a3a',leg:'#4a3d28',pc:'#3f4a2a',p:['cap']}],
-  [/기사|검사|검객|칼|무사|전사|검\s*달인|검술|용병|소드/,{col:'#aab4bf',leg:'#7d8792',pc:'#c1121f',p:['knight','armor']}],
+  [/기사|검사|검객|칼|무사|전사|검\s*달인|검술|용병|소드|탱커|수호자/,{col:'#aab4bf',leg:'#7d8792',pc:'#c1121f',p:['knight','armor']}],
   [/경찰|형사/,{col:'#1e3a8a',leg:'#1e293b',pc:'#1e3a8a',p:['police','tie']}],
-  [/장군|장교|대장|총장|여단장|군단장|선봉|국방|장관|사령관|사단장|참모/,{col:'#4b5d3a',leg:'#3e4d30',pc:'#3e4d30',p:['officer','medal']}],
-  [/군인|병사|군사|경비|용사|정찰|폭격기|조종사|파일럿|탱크|국군|특수부대|특전|부사관|공군|육군|해병|보병|요원/,{col:'#556b2f',leg:'#4b5a2a',pc:'#4b5a2a',p:['helmet']}],
-  [/빵|제빵|피자|떡볶이|요리|셰프|주방|국밥|식당|중국집|파티쉐|파티시에|파티셰|제과|디저트|케이크/,{col:'#fafafa',leg:'#333a44',pc:'#ffffff',p:['chef','apron']}],
+  [/장군|장교|대령|대장|총장|여단장|군단장|선봉|국방|장관|사령관|사단장|참모/,{col:'#4b5d3a',leg:'#3e4d30',pc:'#3e4d30',p:['officer','medal']}],
+  [/군인|병사|군사|경비|용사|정찰|폭격기|조종사|파일럿|탱크|국군|특수부대|특전|부사관|공군|육군|해병|보병|요원|병장|수비병|파수꾼|머스킷|포병|돌팔매/,{col:'#556b2f',leg:'#4b5a2a',pc:'#4b5a2a',p:['helmet']}],
+  [/빵|제빵|피자|떡볶이|요리|셰프|주방|국밥|식당|중국집|파티쉐|파티시에|파티셰|제과|디저트|케이크|볶음밥|시식/,{col:'#fafafa',leg:'#333a44',pc:'#ffffff',p:['chef','apron']}],
   [/가수|노래|아이돌|래퍼/,{col:'#ff4fa3',leg:'#22252b',pc:'#c0c0c0',p:['mic','shades']}],
   [/전기수|이야기|선비/,{col:'#f1e6d0',leg:'#f1e6d0',pc:'#1a1a1a',p:['gat','robe']}],
-  [/판사|재판|법관/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['robe','collar']}],
+  [/판사|재판|법관|대법원/,{col:'#1c1c1c',leg:'#1c1c1c',pc:'#ffffff',p:['robe','collar']}],
   [/국회|총리|의원|정치|외교|위원장|노조|후보/,{col:'#2c3e50',leg:'#2c3e50',pc:'#c1121f',p:['tie','medal']}],
   [/교장|지도사|선생|강사|교사|교수|비서/,{col:'#7a5c3e',leg:'#3b3b3b',pc:'#2b4c7e',p:['tie','glasses']}],
   [/학생|공부/,{col:'#1f3b5c',leg:'#2f2f2f',pc:'#c1121f',p:['tie','backpack']}],
   [/스타일리스트|네일|미용|디자이너|패션|옷집|옷가게/,{col:'#1d1d1f',leg:'#1d1d1f',pc:'#ff6fae',p:['beret','scarf']}],
   [/편의점|마트|슈퍼/,{col:'#3a86c8',leg:'#2f3b52',pc:'#f4f4f4',p:['apron']}], // 2026-12-05 편의점 사장(인스타 DM으로 한 번 바꿔 줌): 밀짚모자 없이 파란 셔츠에 흰 앞치마
   [/상인|장사|판매|가게|플로리스트|꽃집/,{col:'#d98e3c',leg:'#5a4632',pc:'#c9a86a',p:['apron','straw']}],
-  [/음유|악사|악단|음악/,{col:'#2a9d8f',leg:'#6b4423',pc:'#e76f51',p:['beret','lute']}],
+  [/음유|악사|악단|음악|기타|연주/,{col:'#2a9d8f',leg:'#6b4423',pc:'#e76f51',p:['beret','lute']}],
   [/서기|작가|시인|기록|책방|서점/,{col:'#c9b48a',leg:'#7a6a4a',pc:'#efe3c4',p:['robe','scroll']}],
   [/쉬었음|백수/,{col:'#8a8f98',leg:'#3a3f47',pc:'#8a8f98',p:['hood']}],
   [/똥|거름/,{col:'#7a5a2e',leg:'#7a5a2e',pc:'#c9a86a',p:['straw','bucket']}],
   [/곡예|서커스|광대/,{col:'#ffd166',leg:'#ef476f',pc:'#ef476f',p:['headband']}],
   [/농부|농사|일꾼|머슴/,{col:'#6aa84f',leg:'#4a6fa5',pc:'#d8b86a',p:['straw']}],
-  [/나무꾼|벌목/,{col:'#b23a3a',leg:'#3d4a5c',pc:'#7a2a2a',p:['cap']}]];
+  [/나무꾼|벌목/,{col:'#b23a3a',leg:'#3d4a5c',pc:'#7a2a2a',p:['cap']}],
+  // 2026-12-12 옷이 없던 직업들(맨 뒤: 앞 줄에 안 걸릴 때만)
+  [/사장|갑부|권문세족/,{col:'#22303f',leg:'#22303f',pc:'#c1121f',p:['tie','glasses']}],
+  [/거인/,{col:'#8a6f4d',leg:'#5a4632',pc:'#6b4423',p:['belt','headband']}],
+  [/노예/,{col:'#b9a27a',leg:'#7a6a4a',pc:'#7a6a4a',p:['belt']}],
+  [/엄마|어머니/,{col:'#f7a8c4',leg:'#5a4632',pc:'#fff4e6',p:['apron']}],
+  [/어린이|딸|아들|아이$/,{col:'#ffd166',leg:'#3a86c8',pc:'#e63946',p:['cap','backpack']}],
+  [/구경꾼/,{col:'#8ecae6',leg:'#3d4a5c',pc:'#2b4c7e',p:['cap']}],
+  [/만능|달인|마스터/,{col:'#2a9d8f',leg:'#264653',pc:'#e9c46a',p:['headband','belt']}]];
 /* 옷에 붙이는 것들. 몸: 몸통 y 0.26~0.56(반지름 앞 0.12 쯤), 머리 중심 y 0.72 반지름 0.15, 팔은 a.armL/armR(손은 -0.27) */
 const OPART={
   santa:(add,a,C)=>{add(new T3.ConeGeometry(0.15,0.3,14).rotateZ(-0.35).translate(0.04,1.0,0),C.col);add(new T3.TorusGeometry(0.145,0.03,6,16).rotateX(Math.PI/2).translate(0,0.87,0),C.pc);add(new T3.SphereGeometry(0.04,8,6).translate(0.13,1.1,0),C.pc);add(new T3.SphereGeometry(0.11,10,8).scale(1,0.85,0.55).translate(0,0.64,0.1),C.pc)},
