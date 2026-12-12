@@ -2192,7 +2192,7 @@ function crowdShow(){const A=ARENA;if(A.crowdG)A.crowdG.visible=!!WAR.cfg||(!REC
 const NOTINV=/^(ally|allied|aura|envoy|envoyno|retreat|warflag|fire|baby)$|gone$/;
 function invOf(c){const L=EVENTS.filter(e=>e.to===c.id&&e.mark&&e.t<=Date.now()),gone=new Set(L.filter(e=>/gone$/.test(e.mark)).map(e=>e.mark.replace(/gone$/,'')));
   return [...new Set(L.filter(e=>!NOTINV.test(e.mark)&&!gone.has(e.mark)).map(e=>e.label||MARK_NAME[e.mark]||e.text))]}
-function warCfg(x){const C=!x||x==='demo'?{demo:true,fight:[{id:'yt',weapon:'화약 폭탄',power:41},{id:'tt',weapon:'대포',power:66},{id:'ig',weapon:'투석기',power:73}],win:['ig'],from:'yt',to:'ig'}:JSON.parse(JSON.stringify(x));
+function warCfg(x){const C=!x||x==='demo'?{demo:true,fight:[{id:'yt',weapon:'화약 폭탄',power:23},{id:'tt',weapon:'대포',power:41},{id:'ig',weapon:'투석기',power:57}],win:['ig'],from:'yt',to:'ig',pool:['풍차','등대','대장간','물레방아','시계탑'],pick:'등대',names:{yt:'가 나라',tt:'나 나라',ig:'다 나라'}}:JSON.parse(JSON.stringify(x));
   const cf=CITIES.find(c=>c.id===C.from),ct=CITIES.find(c=>c.id===C.to);C.win=C.win||[];C.fight=C.fight||[];
   if(!C.pool&&cf&&ct){const have=new Set(invOf(ct));C.pool=invOf(cf).filter(n=>!have.has(n))}C.pool=C.pool||[];
   if(C.pick&&!C.pool.includes(C.pick))C.pool.push(C.pick);if(!C.pick&&C.pool.length)C.pick=C.pool[(C.pool.length*7+3)%C.pool.length];return C}
@@ -2201,7 +2201,7 @@ function mkWeapon(col){const g=new T3.Group(),wood=std(0x8a5d3b),dk=std(0x3a3f46
   const bar=new T3.Mesh(new T3.CylinderGeometry(0.16,0.2,1.2,12),dk);bar.rotation.x=Math.PI/2-0.45;bar.position.set(0,0.85,0.25);bar.castShadow=true;g.add(bar);g.userData.body=body;return g}
 function warStart(x){const A=ARENA;if(!A.on||A.rise<1)arenaIn(1);A.g.visible=true;if(!A.key)arenaTick();if(walk)exitWalk();hideCard();
   const C=WAR.cfg=warCfg(x),g=WAR.g;WAR.t0=now;WAR.tf=null;while(g.children.length)g.remove(g.children[0]);
-  WAR.wp=C.fight.map((f,i)=>{const b=A.br.find(b=>b.c.id===f.id);if(!b)return null;const m=mkWeapon(new T3.Color(b.c.color).getHex());m.scale.setScalar(0.95);m.visible=false;g.add(m);
+  WAR.wp=C.fight.map((f,i)=>{const b=A.br.find(b=>b.c.id===f.id);if(!b)return null;const m=mkWeapon(C.names?0x9aa3ad:new T3.Color(b.c.color).getHex());m.scale.setScalar(0.95);m.visible=false;g.add(m);
     return {f,i,a:Math.atan2(b.Ez-A.z,b.Ex-A.x),m,win:C.win.includes(f.id),x:0,y:0,z:0}}).filter(Boolean);
   WAR.balls=WAR.wp.map(()=>{const s=new T3.Mesh(new T3.SphereGeometry(0.22,12,10),std(0x2b2f36));s.visible=false;g.add(s);return s});
   {const bm=new T3.MeshBasicMaterial({color:0xffb030,transparent:true,depthWrite:false}),B=new T3.Group();for(let i=0;i<26;i++){const s=new T3.Mesh(new T3.SphereGeometry(0.28,8,6),bm),th=i*2.399,ph=Math.acos(1-2*(i+0.5)/26);s.userData.v=[Math.sin(ph)*Math.cos(th),Math.cos(ph)*0.8+0.4,Math.sin(ph)*Math.sin(th)];B.add(s)}B.userData.m=bm;B.visible=false;g.add(B);WAR.burst=B}
@@ -2210,7 +2210,7 @@ function warStart(x){const A=ARENA;if(!A.on||A.rise<1)arenaIn(1);A.g.visible=tru
     let L=0;P.forEach((p,i)=>{p[3]=L;if(i+1<P.length)L+=Math.hypot(P[i+1][0]-p[0],P[i+1][2]-p[2])});WAR.path=P;WAR.L=L;
     const bx=new T3.Group(),cr=new T3.Mesh(new T3.BoxGeometry(1.1,0.9,1.1),std(0xb07a48));cr.position.y=0.45;cr.castShadow=true;bx.add(cr);
     for(const s of [-1,1]){const st=new T3.Mesh(new T3.BoxGeometry(1.14,0.12,1.14),std(0x6e4a2f));st.position.y=0.45+s*0.3;bx.add(st)}
-    const pole=new T3.Mesh(new T3.CylinderGeometry(0.03,0.03,0.9,6),std(0xeeeeee));pole.position.set(0,1.3,-0.3);const fl=new T3.Mesh(new T3.BoxGeometry(0.04,0.38,0.6),std(new T3.Color(bt.c.color).getHex()));fl.position.set(0,1.55,0);bx.add(pole,fl);bx.visible=false;g.add(bx);WAR.box=bx}
+    const pole=new T3.Mesh(new T3.CylinderGeometry(0.03,0.03,0.9,6),std(0xeeeeee));pole.position.set(0,1.3,-0.3);const fl=new T3.Mesh(new T3.BoxGeometry(0.04,0.38,0.6),std(C.names?0x9aa3ad:new T3.Color(bt.c.color).getHex()));fl.position.set(0,1.55,0);bx.add(pole,fl);bx.visible=false;g.add(bx);WAR.box=bx}
   crowdShow();shotName='arena';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0}
 // 영상에서는 대본 줄이 장면 시간을 정한다(warAt). 규칙 발표 때 예시로 보여 주고(2026-12-12 사용자 "예시로 보여주면 좋지 않을까") 끝나면 치운다(warEnd)
 const warNow=()=>WAR.tf!=null?WAR.tf:now-WAR.t0;
@@ -2240,7 +2240,7 @@ function warTick(){const C=WAR.cfg;if(!C)return;const A=ARENA,t=warNow();
     WAR.box.position.set(WAR.bx,a[1]+(b[1]-a[1])*f+(u>0&&u<1?Math.abs(Math.sin(t*9))*0.05:0),WAR.bz);WAR.box.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2])}
   if(shotName==='arena'||shotName==='warship'){const want=WAR.box&&t>=27.3?'warship':'arena';if(shotName!==want){shotName=want;shotT0=now}}
   if(REC&&manual)setShot(shotName,now-shotT0,false)}
-function warDraw(ctx,W,H,k){const C=WAR.cfg;if(!C)return;const t=warNow(),cty=id=>CITIES.find(c=>c.id===id)||{name:id,color:'#fff'};ctx.save();ctx.textAlign='center';
+function warDraw(ctx,W,H,k){const C=WAR.cfg;if(!C)return;const t=warNow(),cty=id=>{const c=CITIES.find(c=>c.id===id)||{name:id,color:'#fff'};return C.names?{name:C.names[id]||c.name,color:'#9aa3ad'}:c};ctx.save();ctx.textAlign='center';
   if(t>=3.5&&t<21.5)WAR.wp.forEach(w=>{const q=proj(w.x,w.y+2.0+(w.i%2)*1.1,w.z,W,H);if(!q)return;const stop=9.5+1.6*w.i,u=wcl((t-6.5)/(stop-6.5)),v=t<6.5?null:spinVal(u,w.f.power,46+w.i*9,w.i);
     ctx.font='700 '+26*k+'px "Noto Sans KR", sans-serif';const bw=Math.max(170*k,ctx.measureText(w.f.weapon).width+36*k),bh=(v==null?66:122)*k,x=q[0]-bw/2,y=q[1]-bh;ctx.globalAlpha=wcl(21.5-t);
     ctx.fillStyle='rgba(10,24,38,.88)';rr(ctx,x,y,bw,bh,16*k);ctx.fill();ctx.fillStyle=cty(w.f.id).color;rr(ctx,x+14*k,y,bw-28*k,6*k,3*k);ctx.fill();
