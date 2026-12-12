@@ -90,7 +90,8 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
         <button class="btn gold" type="submit" id="bLink">확인 요청 보내기</button>
       </form>
     </div>
-    <a class="btn gold" id="bNext" href="map3d.html">왕국 지도로 가기</a>
+    <a class="btn gold" id="bDress" href="dress.html" hidden>내 캐릭터 꾸미기</a>
+    <a class="btn plain" id="bNext" href="map3d.html">왕국 지도로 가기</a>
     <button class="btn plain" type="button" id="bOut">로그아웃</button>
     <button class="btn quiet" type="button" id="bDel">계정 지우기 (탈퇴)</button>
   </section>
@@ -152,6 +153,7 @@ function showLink(l) {
   $('linkOk').hidden = st !== 'ok'; $('linkWait').hidden = st !== 'wait';
   $('linkForm').hidden = st === 'ok' || st === 'wait'; $('linkNo').hidden = st !== 'no';
   $('linkOkText').textContent = who; $('linkWaitText').textContent = who;
+  $('bDress').hidden = !(st === 'ok' || st === 'wait');
   if (st === 'no') { $('lNation').value = l.nation; $('lSns').value = l.sns; $('lHelp').textContent = HELP[l.nation]; }
 }
 async function loadLink() {

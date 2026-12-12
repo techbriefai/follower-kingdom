@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 캐릭터 꾸미기 · 팔로워 왕국</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="pages.css">
+<style>
+body{line-height:1.5}
+.wrap{padding-block:10px 96px}
+.top{margin-bottom:8px}
+h1{font-size:24px;margin:0 0 6px}
+.stage{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:8px}
+.view{position:relative;height:min(42vh,360px);min-height:220px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#a9dcf3}
+.view iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.view .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#16324a;font-weight:700;background:#a9dcf3}
+.who{font-size:14px;color:var(--muted);margin:6px 2px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:6px 0 4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:700 15px var(--body);cursor:pointer}
+.tab[aria-selected=true]{background:var(--gold);color:#1b2a3a;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.opt{min-height:52px;padding:8px 6px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--fg);font:500 15px var(--body);cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--gold);background:var(--panel2);font-weight:700}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin:6px 0 14px}
+.c{height:52px;border-radius:12px;border:2px solid var(--line);cursor:pointer;position:relative}
+.c[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--gold)}
+.lab{font-size:14px;color:var(--muted);margin:10px 2px 0}
+.tab:focus-visible,.opt:focus-visible,.c:focus-visible,.save:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(12,28,44,.96);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.save{flex:1;min-height:52px;border-radius:12px;border:1px solid var(--gold);background:var(--gold);color:#1b2a3a;font:700 17px var(--body);cursor:pointer}
+.save[disabled]{opacity:.55;cursor:default}
+.msg{font-size:14px;min-height:20px;margin:4px 2px}
+.msg.bad{color:#ffb4a8}.msg.good{color:#b7f0c1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="home" href="/">팔로워 왕국</a>
+    <nav><a href="account.html">내 계정</a><a href="map3d.html">지도</a></nav>
+  </div>
+  <h1>내 캐릭터 꾸미기</h1>
+
+  <div id="need" class="card" hidden>
+    <p id="needText" style="margin:0 0 10px"></p>
+    <a class="go" href="account.html" style="margin:0">내 계정으로 가기</a>
+  </div>
+
+  <div id="app" hidden>
+    <div class="stage">
+      <div class="view"><div class="wait" id="wait">캐릭터를 불러오는 중이에요.</div><iframe id="pv" title="내 캐릭터 미리 보기" hidden></iframe></div>
+      <p class="who" id="who"></p>
+      <div class="tabs" role="tablist" aria-label="꾸밀 곳" id="tabs"></div>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <div id="panel" role="tabpanel"></div>
+  </div>
+</div>
+<div class="bar" id="bar" hidden><div class="in"><button class="save" type="button" id="save">저장하기</button></div></div>
+<script>
+// 고를 수 있는 목록은 서버(/api/look)가 준다. 고를 때마다 아래 작은 지도(map3d.html?dress=…)에 보내 바로 입혀 본다.
+const $ = (id) => document.getElementById(id);
+const say = (t, kind) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); };
+const NAT = { ig: '인스타국', tt: '틱톡국', yt: '유튜브국' };
+const COLOR_NAME = { '#ff595e': '빨강', '#ff924c': '주황', '#ffca3a': '노랑', '#c5ca30': '연두빛 노랑', '#8ac926': '연두', '#36949d': '청록', '#1982c4': '파랑', '#4267ac': '남색', '#6a4c93': '보라', '#ff70a6': '분홍', '#ffffff': '하양', '#2b2d42': '짙은 남색', '#70d6ff': '하늘색', '#f4a261': '살구색',
+  '#2f3b52': '짙은 청색', '#3d3d3d': '짙은 회색', '#5b4636': '갈색', '#274060': '군청', '#4a5a3a': '풀색', '#f2f2f2': '하양', '#7a1f1f': '자주', '#1c1c1c': '검정',
+  '#111111': '검정', '#2b1d14': '흑갈색', '#5a3b22': '갈색', '#8a5a2b': '밝은 갈색', '#d9b36a': '금발', '#c0392b': '빨강', '#ff8fab': '분홍', '#5b8def': '파랑', '#e8e8e8': '은색', '#7b2cbf': '보라',
+  '#f6d2b1': '밝은 살구', '#eebf98': '살구', '#d9a273': '황갈', '#b97d54': '갈색', '#8b5a3c': '짙은 갈색', '#fbe0c6': '아주 밝은 살구' };
+let CAT = null, look = null, saved = '', tab = 'colors', pvReady = false;
+
+function send() { if (pvReady) $('pv').contentWindow.postMessage({ t: 'fk-look', look }, location.origin); }
+function changed() { $('save').disabled = JSON.stringify(look) === saved; $('save').textContent = $('save').disabled ? '저장됐어요' : '저장하기'; }
+function set(key, val) { look[key] = val; send(); changed(); say(''); draw(); }
+const btn = (cls, text) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; if (text != null) b.textContent = text; return b; };
+
+function draw() {
+  const tabs = $('tabs'); tabs.textContent = '';
+  const all = [{ key: 'colors', name: '색' }, ...CAT.parts];
+  for (const t of all) {
+    const b = btn('tab', t.name); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(tab === t.key));
+    b.addEventListener('click', () => { tab = t.key; draw(); }); tabs.append(b);
+  }
+  const panel = $('panel'); panel.textContent = '';
+  if (tab === 'colors') {
+    for (const c of CAT.colors) {
+      const lab = document.createElement('p'); lab.className = 'lab'; lab.textContent = c.name; panel.append(lab);
+      const sw = document.createElement('div'); sw.className = 'sw';
+      for (const col of c.list) {
+        const b = btn('c'); b.style.background = col; b.setAttribute('aria-pressed', String(look[c.key] === col));
+        b.setAttribute('aria-label', c.name + ' ' + (COLOR_NAME[col] || col)); b.title = COLOR_NAME[col] || col;
+        b.addEventListener('click', () => set(c.key, col)); sw.append(b);
+      }
+      panel.append(sw);
+    }
+    return;
+  }
+  const p = CAT.parts.find((x) => x.key === tab), grid = document.createElement('div'); grid.className = 'grid';
+  for (const o of [{ id: '', name: '없음' }, ...p.list]) {
+    const b = btn('opt', o.name); b.setAttribute('aria-pressed', String((look[p.key] || '') === o.id));
+    b.addEventListener('click', () => set(p.key, o.id)); grid.append(b);
+  }
+  panel.append(grid);
+}
+function need(text) { $('need').hidden = false; $('needText').textContent = text; }
+
+async function load() {
+  let r, d = {};
+  try { r = await fetch('/api/look', { cache: 'no-store', credentials: 'same-origin' }); d = await r.json(); } catch (e) {}
+  if (!r || r.status === 401) return need('로그인한 뒤에 꾸밀 수 있어요.');
+  if (!d.ok) return need('지금은 꾸미기를 열 수 없어요. 조금 뒤에 다시 와 주세요.');
+  if (!d.nickSet) return need('닉네임을 먼저 정해 주세요.');
+  if (!d.link || d.link.status === 'no') return need('먼저 내 국민을 연결해 주세요. 어느 캐릭터를 꾸밀지 알아야 해요.');
+  CAT = d.catalog;
+  look = d.look || Object.assign({}, ...CAT.colors.map((c) => ({ [c.key]: c.list[0] })), ...CAT.parts.map((p) => ({ [p.key]: '' })));
+  saved = d.look ? JSON.stringify(look) : '';
+  $('app').hidden = false; $('bar').hidden = false;
+  $('who').textContent = NAT[d.link.nation] + ' @' + d.link.sns + (d.link.status === 'wait' ? ' · 연결 확인이 끝나면 지도에 보여요' : ' · 저장하면 지도에 보여요');
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== $('pv').contentWindow || !e.data || e.data.t !== 'fk-dress-ready') return;
+    pvReady = true; $('wait').hidden = true; send();
+  });
+  $('pv').hidden = false;
+  $('pv').src = 'map3d.html?dress=' + encodeURIComponent(d.link.nation + ':' + d.link.sns);
+  draw(); changed();
+}
+$('save').addEventListener('click', async () => {
+  $('save').disabled = true;
+  try {
+    const r = await fetch('/api/look', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ look }), cache: 'no-store', credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok) { saved = JSON.stringify(look); say('저장했어요. 지도에는 1분쯤 뒤에 바뀐 모습이 보여요.', 'good'); }
+    else say(r.status === 401 ? '로그인이 풀렸어요. 내 계정에서 다시 로그인해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
+  } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
+  changed();
+});
+addEventListener('beforeunload', (e) => { if (look && JSON.stringify(look) !== saved) { e.preventDefault(); e.returnValue = ''; } });
+load();
+</script>
+</body>
+</html>

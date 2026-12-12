@@ -85,6 +85,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
   body.walk #guard{bottom:auto;top:158px;left:50%;transform:translateX(-50%);max-width:none;white-space:nowrap}body.walk #guard .gx{display:none}body.walk #live{display:none!important}
   body:has(#say.pc[style*="block"]) #guard{display:none!important}
 }
+body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toast,body.dress #vote,body.dress #chips,body.dress #zoom,body.dress #guard,body.dress #live,body.dress #tip,body.dress #quit,body.dress #warp{display:none!important}
 </style>
 </head>
 <body>
@@ -102,6 +103,8 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <script>
 (function(){
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
+// 꾸미기 미리 보기(2026-12-12): dress.html 이 ?dress=ig:아이디 로 이 지도를 작은 창에 띄운다. 단추·카드를 숨기고 그 국민만 가까이 비춘다
+const DRESS=REC?'':(new URLSearchParams(location.search).get('dress')||'').toLowerCase();if(DRESS)document.body.classList.add('dress');
 /* 2026-12-10 사용자: 애드센스 심사 동안 쿠팡 상점을 숨긴다. 영상 뽑기(#rec)와 ?shop=1 에서만 가게가 선다 */
 const SHOP_ON=REC||new URLSearchParams(location.search).has('shop');
 /* 상점 클릭 세기(2026-12-10): 가게 카드를 연 것(open)과 쿠팡으로 넘어간 것(go)을 /api/click 에 숫자로만 보낸다. 영상 뽑기에서는 안 센다 */
@@ -1221,7 +1224,7 @@ function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),po
   if(name==='fleet'){let z0=1e9;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17)); // 섬 위 하늘에서 먼바다를 본다: 아래에 섬, 가운데에 다가오는 배. 카메라는 거의 서 있고 배가 움직인다
     return {tx:0,ty:3,tz:z0-46,d:40,p:0.08+0.008*Math.sin(t*1.4),yaw:0.04*Math.sin(t*0.6),fov:50}} // 바다 높이(섬 뒤 바닷가)에서 다가오는 배를 올려다본다
   if(name==='pt'&&ptT){const c=ptT.c;return {tx:c.x+ptT.x,ty:1.4,tz:c.z+ptT.z,d:Math.max(13,ptT.r*3+10)*(1-0.01*t),p:0.6,yaw:Math.atan2(ptT.x,ptT.z)+0.35+0.03*t,fov:50}}
-  if(name==='cit'&&pick){const c=pick.c,P=citPos(c,pick.q);return {tx:c.x+P[0],ty:GY+0.5*c.psc,tz:c.z+P[1],d:Math.max(5.5,9*c.psc),p:0.42,yaw:0.4+0.05*t,fov:40}}
+  if(name==='cit'&&pick){const c=pick.c,P=citPos(c,pick.q);return {tx:c.x+P[0],ty:GY+(DRESS?0.44:0.5)*c.psc,tz:c.z+P[1],d:DRESS?3.5*c.psc:Math.max(5.5,9*c.psc),p:DRESS?0.2:0.42,yaw:DRESS?0.55*Math.sin(0.5*t):0.4+0.05*t,fov:40}}
   const kind=name.split('_')[1]||'',c=CITIES.find(x=>x.id===name.split('_')[0])||CITIES[0],d0=Math.max(23.5/Math.tan(hf),30/Math.tan(FOV/2))*(c.isc||1);
   if(kind==='dock'){const D=c.dock.D;return {tx:c.x+D[0]*0.78,ty:1.4,tz:c.z+D[1]*0.78,d:17*(1-0.012*t),p:0.24,yaw:Math.atan2(-D[0],-D[1])+0.38-0.02*t,fov:56}}
   if(kind==='build'&&c.bpos.length){const b=c.bpos[0];return {tx:c.x+b.x*0.8,ty:1.8,tz:c.z+b.z*0.8,d:15*(1-0.012*t),p:0.23,yaw:Math.atan2(-b.x,-b.z)+0.45-0.03*t,fov:56}}
@@ -1370,7 +1373,7 @@ const LIVE_SID=(()=>{try{let s=sessionStorage.getItem('fk_sid');if(!s){s=[...cry
 function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)return;if(d.n<1){el.style.display='none';return}
   const nm={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},N=liveNation(),here=N&&d.by[N]>1?' · '+nm[N]+'에 '+d.by[N]+'명':'';
   el.innerHTML=d.n===1?'<i></i>지금 <b>1명</b>(나)이 왕국에 있어요':'<i></i>지금 <b>'+d.n+'명</b>이 왕국에 있어요'+here;el.style.display='flex'}
-function livePing(){if(REC||EMB||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
+function livePing(){if(REC||EMB||DRESS||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
   fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation()})}).then(r=>r.ok?r.json():null).then(liveShow).catch(()=>{}).finally(()=>{liveBusy=0})}
 if(!REC&&!EMB){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
   ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{const idle=Date.now()-liveTouch>600000;liveTouch=Date.now();if(idle)livePing()},{passive:true}));
@@ -1383,7 +1386,7 @@ const KDAY=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 let visitAsked=false;
 // 2026-12-07 사용자: 수비병 되기를 더 쉽게 → 침공 기간에는 지도에 들어오자마자(나라에 들어가지 않아도) 고르는 창을 띄우고, 수비대 막대를 눌러도 다시 열린다
 function visitedToday(){let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}return k===KDAY()}
-function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
+function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||DRESS||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
 function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
   const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
   {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'⚔️ '+gs.g.foe+' 배 '+gs.g.ships+'척이 오고 있어요':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라 수비병이 될까요? 지금 수비대 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
@@ -1431,14 +1434,18 @@ function normId(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase()}
 function lookOf(id){const h=hashStr(normId(id)),r=n=>h01(h&0xffff,h>>>16,n),of=(a,n)=>a[Math.floor(r(n)*a.length)];
   return {shirt:of(CSHIRT,1),skin:of(SKIN,2),hair:of(CHAIR,3),pants:of(PANTS,4),hat:Math.floor(r(5)*5),hatc:of(CSHIRT,6),tall:0.9+r(7)*0.24}}
 const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수령/; // 우두머리 자리는 스스로 고르지 못한다. 좋아요 1등 댓글로만 된다(world.json jobs)
-function applyCitizens(data){CITIES.forEach(c=>{
+/* 직접 꾸민 모습(2026-12-12 회원 꾸미기). /api/looks 가 { "ig:아이디": {col,leg,pc,hair,skin,hat,face,body,hand} } 를 준다.
+   "내 국민 연결"이 확인된 사람은 직업 옷 대신 이것을 입는다. 서버가 없거나 답이 없으면 빈 모음으로 두고 지금처럼 돈다 */
+let LOOKS={},CITDATA=null;
+function lookCos(v){return {k:'outfit',face:1,keepHair:1,col:v.col,leg:v.leg,pc:v.pc,p:[v.hat,v.face,v.body,v.hand].filter(k=>k&&OPART[k]),cus:v}}
+function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';return {id:normId(e&&e.id||e),slot:i,job,cos:costumeOf(job)}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
-  c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;c.tall[i]=L.tall;
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):costumeOf(job)}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
+  c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;if(q.cos&&q.cos.cus){L.hair=q.cos.cus.hair;L.skin=q.cos.cus.skin}c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
-    const t=L.hat-2;q.hm=null;if(!REC&&i<MAXACT){mkCit(c,q);return}
+    const t=L.hat-2;q.hm=null;if(!REC&&(i<MAXACT||(DRESS&&DRESS===c.id+':'+q.id))){mkCit(c,q);return}
     if(t>=0&&n[t]<HATMAX){q.hm=c.hats[t];q.hi=n[t]++;q.hm.setColorAt(q.hi,C3.set(t===1?L.hair:L.hatc))}});
   c.hats.forEach((m,t)=>{m.count=n[t];if(m.instanceColor)m.instanceColor.needsUpdate=true});
   [c.body,c.armL,c.armR,c.head,c.handL,c.handR,c.hair,c.legL,c.legR].forEach(m=>m.instanceColor.needsUpdate=true)})}
@@ -1851,7 +1858,7 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   // 광장(군중·집)을 가로지르지 않게 섬 둘레를 따라 돌아서 간다: 각도와 중심 거리를 따로 잇는다
   const way=c.slotI&&cityOn(c)?cityRoute(c,here,to):detour(c,here,to),y0=S?S.y1||0:0;
   q.s=Object.assign(wSeg(here,way.length?way[0]:to,a,c.slotI?1.5:1),{via:way.length?way.slice(1).concat([to]):null,next,face:fc,y0,y1:way.length?y0:y1,fy:y1})}
-function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(walk&&walk.q===q){const w=walk;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,w.x,w.z,w.face,{walk:w.mv?w.wph:0,y:w.mv?Math.abs(Math.sin(w.wph))*0.05*a.sc:0});a.g.position.y+=(w.gy==null?groundY(c,w.x,w.z):w.gy)-GY;citFx(c,q,'');return} // 내가 움직이는 국민
+function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(DRESS&&pick&&pick.q===q){const z=cityOn(c)?wallAt(c,Math.PI/2)+1.6:Math.min((c.dirt.visible?c.dirt.scale.x:2)+2.2,edge(c,Math.PI/2,0.84)[1]);a.sc=c.psc*q.look.tall;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,0,z,0,{});a.g.position.y+=groundY(c,0,z)-GY;citFx(c,q,'');return} /* 꾸미기 미리 보기: 성문 앞 빈터에 앞을 보고 서 있는다(집이나 사람에 가리지 않게) */if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(walk&&walk.q===q){const w=walk;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,w.x,w.z,w.face,{walk:w.mv?w.wph:0,y:w.mv?Math.abs(Math.sin(w.wph))*0.05*a.sc:0});a.g.position.y+=(w.gy==null?groundY(c,w.x,w.z):w.gy)-GY;citFx(c,q,'');return} // 내가 움직이는 국민
   if(!q.s||now>=q.s.end)citNext(c,q);
   const S=q.s,u=now-S.start,x=S.to[0],z=S.to[1],act=S.act;const PF=PERF[act];a.rod.visible=act==='fish';a.tool.visible=act==='chop'||act==='farm'||!!(PF&&PF.p==='tool');for(const k in a.props)a.props[k].visible=!!(PF&&PF.p===k);
   if(act==='walk'){const v=Math.min(1,u/(S.end-S.start)),w=v*S.len*5.5/a.sc,P=f=>{const th=S.t0+S.dt*f,r=S.r0+(S.r1-S.r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]},A=P(v),B=P(Math.min(1,v+0.02)),C=v>0.98?P(v-0.02):A,D=v>0.98?A:B;
@@ -1887,7 +1894,7 @@ function separate(c,dt){if(REC||window.__nosep||!c.parts)return;const ox=c.ox||(
 
 const ring=new T3.Mesh(new T3.TorusGeometry(0.34,0.045,8,28).rotateX(Math.PI/2),new T3.MeshBasicMaterial({color:0xffcd46}));ring.visible=false;scene.add(ring);
 function citRing(){ring.visible=!!pick&&pick.q.slot<pick.c.vis;if(!ring.visible)return;const c=pick.c,P=citPos(c,pick.q);ring.position.set(c.x+P[0],(pick.q.a?pick.q.a.g.position.y:GY)+0.06,c.z+P[1]);ring.scale.setScalar(c.psc*(1+0.12*Math.sin(now*4)))}
-function drawCit(ctx,W,H,k){const close=false; // 이름표는 누른(찾은) 한 사람만 띄운다. 수백 명 이름표가 화면을 덮지 않게(사용자)
+function drawCit(ctx,W,H,k){if(DRESS)return;const close=false; // 이름표는 누른(찾은) 한 사람만 띄운다. 수백 명 이름표가 화면을 덮지 않게(사용자)
   ctx.textAlign='center';[0,1].forEach(pass=>CITIES.forEach(c=>(c.cit||[]).forEach(q=>{const sel=!!pick&&pick.q===q;if(sel!==!!pass||(!sel&&!close)||q.slot>=c.vis)return;
   const P=citPos(c,q),s=proj(c.x+P[0],(q.a?q.a.g.position.y:GY)+c.psc*q.look.tall*1.0+0.12,c.z+P[1],W,H);if(!s||s[0]<-200||s[0]>W+200)return;const kk=k*(sel?1.5:1),t='@'+q.id;
   ctx.font='700 '+24*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk,h=38*kk;ctx.fillStyle=sel?'#ffcd46':'rgba(10,24,38,.82)';rr(ctx,s[0]-w/2,s[1]-h,w,h,h/2);ctx.fill();
@@ -1998,7 +2005,13 @@ function findCit(raw){const id=normId(raw),say=document.getElementById('say');if
 function nearIds(id){const L=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return d[a.length][b.length]};
   const out=[];for(const c of CITIES)for(const q of c.cit||[])if(q.id&&(L(id,q.id)<=2||(id.length>=4&&q.id.indexOf(id)===0)))out.push(q.id);return out.slice(0,3)}
 loadVisits();
-function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
+function dressPick(first){const c=CITIES.find(x=>x.id===DRESS.slice(0,2)),q=c&&(c.cit||[]).find(x=>x.id===DRESS.slice(3));if(!q){pick=null;return}
+  const old=pick&&pick.q;if(old&&old!==q&&old.s){q.s=old.s;q.r=old.r} // 옷을 갈아입혀도 하던 일과 자리는 그대로
+  pick={c,q};if(first){CITIES.forEach(x=>{(x.parts||[]).concat(x.hats||[]).forEach(m=>m.visible=false)}); /* 둘레 사람들에 가리지 않게 군중은 숨긴다 */shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;setTimeout(()=>setShot('cit',0,true),120); /* 멀리서 날아오지 않고 바로 가까이 */try{parent.postMessage({t:'fk-dress-ready'},location.origin)}catch(e){}}}
+addEventListener('message',e=>{if(!DRESS||e.origin!==location.origin||!e.data||e.data.t!=='fk-look')return;
+  if(e.data.look)LOOKS[DRESS]=e.data.look;else delete LOOKS[DRESS];if(CITDATA&&ready){applyCitizens(CITDATA);dressPick(!pick)}});
+function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').then(r=>r.ok?r.json():null).catch(()=>null);
+  Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
