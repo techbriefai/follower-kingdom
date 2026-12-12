@@ -49,12 +49,18 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
   <!-- 로그인 뒤 -->
   <section id="in" hidden>
     <div class="card">
+      <div id="nickDone" hidden>
+        <p class="note" style="margin:0">닉네임</p>
+        <p id="nickText" style="font:700 22px var(--body);margin:2px 0 6px"></p>
+        <p class="note" style="margin:0">닉네임은 한 번 정하면 바꿀 수 없어요.</p>
+      </div>
       <form id="nickForm">
         <label for="nick">닉네임 (2~12자, 한글·영문·숫자·밑줄)</label>
         <input type="text" id="nick" name="nick" maxlength="12" autocomplete="off" required>
         <button class="btn gold" type="submit" id="bSave">저장하고 다음으로</button>
       </form>
     </div>
+    <a class="btn gold" id="bNext" href="map3d.html">왕국 지도로 가기</a>
     <button class="btn plain" type="button" id="bOut">로그아웃</button>
     <button class="btn quiet" type="button" id="bDel">계정 지우기 (탈퇴)</button>
   </section>
@@ -80,7 +86,8 @@ function show(d) {
   $('out').hidden = !!u; $('in').hidden = !u;
   if (u) {
     $('lead').textContent = NAME[u.provider] + '로 로그인했어요.';
-    $('nick').value = u.nick;
+    $('nick').value = u.nick; $('nickText').textContent = u.nick;
+    $('nickForm').hidden = !!u.nickSet; $('nickDone').hidden = !u.nickSet; $('bNext').hidden = !u.nickSet;
   } else {
     $('lead').textContent = '로그인하면 내 캐릭터를 직접 꾸밀 수 있게 돼요.';
     $('bKakao').hidden = !on.includes('kakao');
@@ -107,10 +114,11 @@ $('nickForm').addEventListener('submit', async (ev) => {
   const v = $('nick').value.trim();
   if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(v)) return say('닉네임은 2~12자, 한글·영문·숫자·밑줄만 쓸 수 있어요.', 'bad');
   // 2026-12-12 사용자: 저장하기 전에 이 닉네임으로 할지 한 번 더 묻는다
-  if (!confirm('"' + v + '" 닉네임으로 할까요?')) return say('닉네임을 다시 정해 주세요.');
+  if (!confirm('"' + v + '" 닉네임으로 할까요?\n한 번 정하면 바꿀 수 없어요.')) return say('닉네임을 다시 정해 주세요.');
   $('bSave').disabled = true;
   try {
-    const { ok } = await call('/api/me', 'POST', { nick: v });
+    const { ok, d } = await call('/api/me', 'POST', { nick: v });
+    if (!ok && d.error === 'locked') { say('닉네임은 이미 정해져 있어서 바꿀 수 없어요.', 'bad'); $('bSave').disabled = false; return load(); }
     if (ok) { say('닉네임을 저장했어요. 다음 화면으로 넘어가요.', 'good'); setTimeout(() => { location.href = NEXT; }, 700); return; }
     say('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
   } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
