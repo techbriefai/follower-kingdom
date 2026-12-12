@@ -2065,6 +2065,8 @@ addEventListener('message',e=>{if(!DRESS||e.origin!==location.origin||!e.data||e
 function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').then(r=>r.ok?r.json():null).catch(()=>null);
   Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
+  /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 바로 내 캐릭터로 간다(2026-12-12 사용자). 주소에 me·go 가 있으면 그쪽이 먼저다 */
+  if(!me&&!REC&&!EMB&&!DRESS&&!new URLSearchParams(location.search).get('go'))fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const go=()=>{if(!ready)return setTimeout(go,200);if(pick||walk)return;document.getElementById('who').value=l.sns;findCit(l.sns)};go()}).catch(()=>{})
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
