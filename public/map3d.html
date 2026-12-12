@@ -48,7 +48,7 @@ body.rec #warp{display:none}
 #say .evb{display:block;width:100%;text-align:left;margin:6px 0 0;padding:9px 12px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font:500 14px "Noto Sans KR",sans-serif;cursor:pointer;line-height:1.45}#say .evb b{color:#ffcd46}
 #say a.lk{color:#ffcd46;font-weight:700}
 #chips{position:fixed;z-index:3;top:112px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
-#chips button{font:700 13px "Noto Sans KR",sans-serif;border:0;border-radius:999px;background:rgba(14,26,58,.85);color:#fff;padding:0 14px;min-height:34px;cursor:pointer}#chips button:first-child{background:#ffcd46;color:#0e1a3a}
+#chips button{font:700 13px "Noto Sans KR",sans-serif;border:0;border-radius:999px;background:rgba(14,26,58,.85);color:#fff;padding:0 14px;min-height:34px;cursor:pointer}#chips button:first-child{background:#ffcd46;color:#0e1a3a}#chips a{font:700 13px "Noto Sans KR",sans-serif;border-radius:999px;background:#fff;color:#0e1a3a;padding:0 14px;min-height:34px;display:flex;align-items:center;text-decoration:none;margin-left:auto;white-space:nowrap;box-shadow:0 0 0 2px #0e1a3a inset}
 body.walk #chips,body.rec #chips,body.emb #chips{display:none!important}body.walk #quit{display:block}body.walk:not(.tp) #quit{top:112px}#hint{white-space:normal;max-width:92vw;width:max-content;box-sizing:border-box;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #who:focus-visible{border-color:#ffcd46;box-shadow:0 0 0 3px rgba(255,205,70,.55)}button:focus-visible,a:focus-visible{outline:3px solid #ffcd46;outline-offset:2px}
@@ -94,7 +94,7 @@ body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toas
 <div id="nav"><button type="button" data-n="all" class="on">전체</button><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div>
 <div id="say" role="status"></div><div id="toast" role="status"></div><div id="vote" role="dialog" aria-label="오늘의 방문 기여"></div>
 <div id="warp"></div>
-<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn">📜 오늘의 사건</button><button type="button" id="helpbtn">? 처음이라면</button></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
+<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn">📜 오늘의 사건</button><button type="button" id="helpbtn">? 처음이라면</button><a id="acct" href="account.html">👤 로그인</a></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><a href="./">지도</a></div>
 <button type="button" id="guard" aria-label="수비대 현황 보기"></button>
 <div id="live" role="status" aria-live="polite"></div>
@@ -2066,7 +2066,7 @@ function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').t
   Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
   /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 지도를 열면 바로 내 캐릭터가 되어 걸어 다닌다(2026-12-12 사용자: "조종해서 다니는 기능"). 주소에 me·go 가 있으면 그쪽이 먼저다 */
-  if(!me&&!REC&&!EMB&&!DRESS&&!new URLSearchParams(location.search).get('go'))fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
+  if(!me&&!REC&&!EMB&&!DRESS&&!new URLSearchParams(location.search).get('go'))fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
     MINE=c.id+':'+id;if(!q0.a)applyCitizens(CITDATA);let n=0;const go=()=>{if(pick||walk)return;const q=(c.cit||[]).find(x=>x.id===id);if(!ready||!q||(!q.a&&q.slot<figTotal(c)&&n++<25)||(q.a&&!q.a.g.visible&&n++<25))return setTimeout(go,200);document.getElementById('who').value=id;findCit(id);if(pick&&pick.q===q&&q.a)playAs(c,q)};setTimeout(go,300)}).catch(()=>{})
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
