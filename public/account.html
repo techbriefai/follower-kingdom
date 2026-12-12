@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 계정 · 팔로워 왕국</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="pages.css">
+<style>
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font:700 16px var(--body);text-decoration:none;cursor:pointer}
+.btn.kakao{background:#fee500;color:#191600;border-color:#fee500}
+.btn.google{background:#fff;color:#1f1f1f;border-color:#fff}
+.btn.plain{background:var(--panel2);color:var(--fg)}
+.btn.gold{background:var(--gold);color:#1b2a3a;border-color:var(--gold)}
+.btn.quiet{background:transparent;color:var(--muted);min-height:44px;font-weight:500;font-size:14px}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn[disabled]{opacity:.55;cursor:default}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e2135;color:var(--fg);font:500 17px var(--body)}
+.msg{min-height:24px;margin:8px 0;font-size:14px}
+.msg.bad{color:#ffb4a8}.msg.good{color:#b7f0c1}
+.note{font-size:14px;color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="home" href="/">팔로워 왕국</a>
+    <nav><a href="/">지도</a><a href="rules.html">규칙</a><a href="log.html">왕국 기록</a><a href="map3d.html">내 국민 찾기</a></nav>
+  </div>
+
+  <h1>내 계정</h1>
+  <p class="lead" id="lead">불러오는 중이에요.</p>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+  <!-- 로그인 전 -->
+  <section id="out" hidden>
+    <div class="card">
+      <a class="btn kakao" id="bKakao" href="/auth/kakao/start">카카오로 시작하기</a>
+      <a class="btn google" id="bGoogle" href="/auth/google/start">구글로 시작하기</a>
+      <p class="note" id="inapp" hidden>인스타그램·틱톡 앱 안에서는 구글 로그인이 열리지 않아요. 카카오로 시작하거나, 오른쪽 위 메뉴에서 "브라우저에서 열기"를 눌러 주세요.</p>
+      <p class="note" id="none" hidden>지금은 로그인을 준비하고 있어요.</p>
+    </div>
+    <p class="note">로그인하면 카카오·구글이 사람마다 붙여 주는 번호 하나만 저장해요. 이름, 이메일, 프로필 사진은 받지 않아요.</p>
+  </section>
+
+  <!-- 로그인 뒤 -->
+  <section id="in" hidden>
+    <div class="card">
+      <form id="nickForm">
+        <label for="nick">닉네임 (2~12자, 한글·영문·숫자·밑줄)</label>
+        <input type="text" id="nick" name="nick" maxlength="12" autocomplete="off" required>
+        <button class="btn gold" type="submit" id="bSave">닉네임 저장</button>
+      </form>
+    </div>
+    <button class="btn plain" type="button" id="bOut">로그아웃</button>
+    <button class="btn quiet" type="button" id="bDel">계정 지우기 (탈퇴)</button>
+  </section>
+
+  <footer><a href="privacy.html">개인정보 처리방침</a><a href="contact.html">문의</a></footer>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const say = (t, kind) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); };
+const NAME = { kakao: '카카오', google: '구글' };
+const ERR = {
+  setup: '지금은 로그인을 준비하고 있어요. 조금 뒤에 다시 와 주세요.',
+  cancel: '로그인을 끝내지 않고 돌아왔어요. 다시 눌러 주세요.',
+  state: '로그인 도중에 창이 바뀌었어요. 처음부터 다시 눌러 주세요.',
+  fail: '로그인을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+};
+const INAPP = /Instagram|FBAN|FBAV|musical_ly|Bytedance|TikTok|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
+
+function show(d) {
+  const u = d && d.user, on = (d && d.providers) || [];
+  $('out').hidden = !!u; $('in').hidden = !u;
+  if (u) {
+    $('lead').textContent = NAME[u.provider] + '로 로그인했어요.';
+    $('nick').value = u.nick;
+  } else {
+    $('lead').textContent = '로그인하면 내 캐릭터를 직접 꾸밀 수 있게 돼요.';
+    $('bKakao').hidden = !on.includes('kakao');
+    $('bGoogle').hidden = !on.includes('google') || INAPP;
+    $('inapp').hidden = !(on.includes('google') && INAPP);
+    $('none').hidden = on.length > 0;
+  }
+}
+async function call(url, method, body) {
+  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'same-origin' });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok && d.ok, d };
+}
+async function load() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('e')) say(ERR[q.get('e')] || ERR.fail, 'bad');
+  else if (q.get('new')) say('가입됐어요. 닉네임을 정해 주세요.', 'good');
+  if (location.search) history.replaceState(null, '', location.pathname);
+  try { const { d } = await call('/api/me', 'GET'); show(d); }
+  catch (e) { show(null); $('none').hidden = false; }
+}
+$('nickForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const v = $('nick').value.trim();
+  if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(v)) return say('닉네임은 2~12자, 한글·영문·숫자·밑줄만 쓸 수 있어요.', 'bad');
+  $('bSave').disabled = true;
+  try {
+    const { ok } = await call('/api/me', 'POST', { nick: v });
+    say(ok ? '닉네임을 저장했어요.' : '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', ok ? 'good' : 'bad');
+  } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
+  $('bSave').disabled = false;
+});
+$('bOut').addEventListener('click', async () => {
+  try { await call('/auth/logout', 'POST'); } catch (e) {}
+  say('로그아웃했어요.', 'good'); load();
+});
+$('bDel').addEventListener('click', async () => {
+  if (!confirm('계정을 지우면 닉네임과 로그인 기록이 바로 사라지고 되돌릴 수 없어요. 지울까요?')) return;
+  try {
+    const { ok } = await call('/api/me', 'DELETE');
+    say(ok ? '계정을 지웠어요.' : '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.', ok ? 'good' : 'bad');
+  } catch (e) { say('지우지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
+  load();
+});
+load();
+</script>
+</body>
+</html>
