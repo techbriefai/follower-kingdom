@@ -106,6 +106,8 @@ $('nickForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const v = $('nick').value.trim();
   if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(v)) return say('닉네임은 2~12자, 한글·영문·숫자·밑줄만 쓸 수 있어요.', 'bad');
+  // 2026-12-12 사용자: 저장하기 전에 이 닉네임으로 할지 한 번 더 묻는다
+  if (!confirm('"' + v + '" 닉네임으로 할까요?')) return say('닉네임을 다시 정해 주세요.');
   $('bSave').disabled = true;
   try {
     const { ok } = await call('/api/me', 'POST', { nick: v });
