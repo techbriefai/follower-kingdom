@@ -1488,7 +1488,7 @@ const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수�
 let LOOKS={},CITDATA=null,MINE=''; /* MINE: 로그인한 사람이 연결한 국민('ig:아이디'). 움직이는 사람 수를 넘는 자리여도 몸을 만들어 준다 */
 /* 2026-12-13 사용자: 직업 옷은 이제 지급하지 않는다. 그날까지 등록된 자리(나라별 수, lib/sets.js 의 CUT 과 같게)만 직업 옷을 입고, 그 뒤 등록은 기본 옷. 직업 옷은 세트(150코인)로 꾸미기에서 입는다 */
 /* 2026-12-13 사용자: 12월 20일(일)까지 국민 등록한 사람은 직업 옷을 그대로 준다. 그 주 댓글 등록을 마친 뒤 이 값에 나라별 등록 수를 적는다(null 이면 모두 직업 옷) */
-const OUTFIT_CUT=null;
+const OUTFIT_CUT={"ig":843,"yt":62,"tt":82}; // 2026-12-13 밤 사용자: 이제 직업 옷 없음, 20차까지 등록한 사람만 옷
 function lookCos(v){if(v.setJob){const s=costumeOf(v.setJob);if(s)return s.k==='outfit'?Object.assign({},s,{cus:v}):s}return {k:'outfit',face:1,keepHair:1,col:v.col,leg:v.leg,pc:v.pc,p:[v.hat,v.face,v.body,v.hand].filter(k=>k&&OPART[k]),cus:v}}
 function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
