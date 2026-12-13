@@ -6,7 +6,7 @@
 const KST = 9 * 3600 * 1000;
 const dayOf = (t) => new Date(t + KST).toISOString().slice(0, 10);
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-const PAGES = ['home', 'map'], ACTS = ['open', 'go'];
+const PAGES = ['home', 'map'], ACTS = ['open', 'go', 'card']; // card = 지도에서 주민증 저장(2026-12-13 사용자 "응"), k 는 나라(yt·tt·ig)
 // 숫자는 사용자만 본다(2026-12-10 "나만 알면 되는거야"). 열쇠는 instagram/click_key.env 에만 있고, 여기에는 그 SHA-256 값만 둔다. 맞는 ?key 가 없으면 404
 const KEY_SHA = '6bd4646fd6f2a2e16f8a22b21cf0651d8904bdc1161582027d3412f6ef31a264';
 
@@ -58,7 +58,11 @@ export async function onRequestGet({ request, env }) {
   return withTables(env.DB, async () => {
     const { results } = await env.DB.prepare('SELECT day, page, act, item, n, u FROM click_day WHERE day >= ? AND site = ? ORDER BY day DESC, n DESC').bind(from, site).all();
     const items = {};
-    for (const r of results || []) { const k = r.item, o = items[k] || (items[k] = { item: k, open: 0, go: 0, people: 0 }); o[r.act] += r.n; if (r.act === 'go') o.people += r.u; }
-    return json({ ok: true, site, from, rows: results || [], items: Object.values(items).sort((a, b) => b.go - a.go || b.open - a.open) });
+    const cards = {};
+    for (const r of results || []) {
+      if (r.act === 'card') { const o = cards[r.item] || (cards[r.item] = { nation: r.item, n: 0, people: 0 }); o.n += r.n; o.people += r.u; continue; }
+      const k = r.item, o = items[k] || (items[k] = { item: k, open: 0, go: 0, people: 0 }); o[r.act] += r.n; if (r.act === 'go') o.people += r.u;
+    }
+    return json({ ok: true, site, from, rows: results || [], items: Object.values(items).sort((a, b) => b.go - a.go || b.open - a.open), cards: Object.values(cards) });
   });
 }

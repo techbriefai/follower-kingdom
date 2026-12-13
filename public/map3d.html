@@ -2060,7 +2060,7 @@ async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만�
   x.fillStyle='#f1c66b';rr(150,1700,780,120,30);x.fill();x.fillStyle='#0b1230';x.font='900 40px "Noto Sans KR"';x.fillText('나도 국민 되기 · followerkingdom.com',W/2,1752);
   x.font='500 30px "Noto Sans KR"';x.fillText("영상 댓글에 '국민 등록'이라고 쓰면 캐릭터가 생겨요",W/2,1798);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
-  const name='팔로워왕국_주민증_'+q.id+'.png',file=new File([blob],name,{type:'image/png'});cardQuest(c,q);
+  const name='팔로워왕국_주민증_'+q.id+'.png',file=new File([blob],name,{type:'image/png'});cardQuest(c,q);clk('card',c.id);/* 주민증 만든 횟수를 나라별 숫자로만 센다(2026-12-13) */
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'팔로워 왕국 주민증'});return}catch(e){if(e&&e.name==='AbortError')return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('주민증을 저장했어요. 스토리에 올려 친구를 불러 보세요')}
 function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
