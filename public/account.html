@@ -194,6 +194,7 @@ $('nickForm').addEventListener('submit', async (ev) => {
   $('bSave').disabled = true;
   try {
     const { ok, d } = await call('/api/me', 'POST', { nick: v });
+    if (!ok && d.error === 'bad') { say('이 닉네임은 쓸 수 없어요. 나쁜 말이나 운영자처럼 보이는 이름은 받지 않아요.', 'bad'); $('bSave').disabled = false; $('nick').focus(); return; }
     if (!ok && d.error === 'taken') { say('이미 다른 국민이 쓰는 닉네임이에요. 다른 이름으로 정해 주세요.', 'bad'); $('bSave').disabled = false; $('nick').focus(); return; }
     if (!ok && d.error === 'locked') { say('닉네임은 이미 정해져 있어서 바꿀 수 없어요.', 'bad'); $('bSave').disabled = false; return load(); }
     // 다음 화면 = 내 국민 연결하기(같은 쪽의 다음 칸)

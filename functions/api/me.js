@@ -1,7 +1,7 @@
 // 내 계정: 보기(GET), 닉네임 정하기(POST, 한 번만), 탈퇴(DELETE).
 // 2026-12-12 사용자: 닉네임은 한 번 확정하면 못 바꾼다. 바꾸기는 나중에 코인으로 사는 기능으로 따로 만든다. 탈퇴하면 계정과 로그인 상태를 바로 지운다.
 import { deleteCoin } from '../../lib/coin.js';
-import { json, currentUser, sameOrigin, cleanNick, clearSession, keysOf, roomOf, PROVIDERS } from '../../lib/auth.js';
+import { json, currentUser, sameOrigin, cleanNick, nickBlocked, clearSession, keysOf, roomOf, PROVIDERS } from '../../lib/auth.js';
 
 export async function onRequestGet({ request, env }) {
   const on = PROVIDERS.filter((p) => env.DB && keysOf(env, p));
@@ -15,6 +15,7 @@ export async function onRequestPost({ request, env }) {
   let body = {}; try { body = await request.json(); } catch (e) {}
   const nick = cleanNick(body.nick);
   if (!nick) return json({ ok: false, error: 'nick' }, 400);
+  if (nickBlocked(nick)) return json({ ok: false, error: 'bad' }, 400); // 욕설·사칭 이름은 받지 않는다
   if (u.nick_set) return json({ ok: false, error: 'locked' }, 409);
   // 2026-12-12 사용자: 닉네임은 겹치면 안 된다. 확정한 닉네임끼리만 비교하고, 영문은 대소문자를 같게 본다.
   // 같은 순간에 두 사람이 같은 이름을 눌러도 하나만 들어가도록 데이터베이스에 "겹침 금지" 표시를 걸어 둔다.
