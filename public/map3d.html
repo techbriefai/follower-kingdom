@@ -2170,17 +2170,30 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
   {const pp=posts.filter((o,i)=>i%2===0);inst(new T3.CylinderGeometry(0.025,0.025,0.7,5),std(0xffffff),pp,o=>{Vv.set(Math.cos(o.a)*(Ro+0.15),YT+CH+0.35,Math.sin(o.a)*(Ro+0.15));Q.identity();Sc.set(1,1,1);C3a.set(0x6e4a2f)},false);
     inst(new T3.BoxGeometry(0.03,0.2,0.36).translate(0,0,0.2),std(0xffffff),pp,o=>{Vv.set(Math.cos(o.a)*(Ro+0.15),YT+CH+0.58,Math.sin(o.a)*(Ro+0.15));Q.setFromAxisAngle(YA,-o.a);Sc.set(1,1,1);C3a.set(natAt(o.a).color)},false)}
   // three.js 의 원통·회전체 각도 θ 는 (sinθ, cosθ) 쪽이라, x·z 평면의 각 a(=atan2(z,x)) 와는 θ = π/2 − a 로 바꾼다. 구간 [s0, s0+len] → θ 시작 π/2−s0−len
+  A.aisles=[];A.niche=[];
   arcs.forEach(([s0,len,cA,cB])=>{if(len<=0.05)return;const th0=Math.PI/2-s0-len,seg=Math.max(6,Math.round(len*14));
     const shade=new T3.Mesh(new T3.CylinderGeometry(Ro-0.03,Ro-0.03,Y3-GY,seg,1,true,th0,len),std(0x4a3d31));shade.position.y=GY+(Y3-GY)/2;g.add(shade); // 밖에서 본 아치 속 그늘(안에서는 안 보인다)
-    const st=new T3.Mesh(new T3.LatheGeometry((()=>{const P=[V(Ri,GY+0.2)];for(let k=0;k<NR;k++){P.push(V(Ri+(Ro-Ri)*k/NR,rowY(k)));P.push(V(k+1<NR?Ri+(Ro-Ri)*(k+1)/NR:Ro-0.02,rowY(k)))}return P})(),seg,th0,len),std(0xcbb894));
+    const st=new T3.Mesh(new T3.LatheGeometry((()=>{const P=[V(Ri,GY+0.2)];for(let k=0;k<NR;k++){P.push(V(Ri+(Ro-Ri)*k/NR,rowY(k)));P.push(V(k+1<NR?Ri+(Ro-Ri)*(k+1)/NR:Ro-0.02,rowY(k)))}return P})(),seg,th0,len).toNonIndexed(),std(0xffffff,{vertexColors:true}));
+    {const sp=st.geometry.attributes.position,cl=[],y0=rowY(0)+0.001,dy=1.5/(NR-1);for(let f=0;f<sp.count;f+=3){const ax=sp.getX(f),ay=sp.getY(f),az=sp.getZ(f),bx=sp.getX(f+1)-ax,by=sp.getY(f+1)-ay,bz=sp.getZ(f+1)-az,cx=sp.getX(f+2)-ax,cy=sp.getY(f+2)-ay,cz=sp.getZ(f+2)-az,nx=by*cz-bz*cy,ny=bz*cx-bx*cz,nz=bx*cy-by*cx,my=Math.max(ay,sp.getY(f+1),sp.getY(f+2)),k=Math.round((my-GY-0.55)/dy);
+      C3a.set(Math.abs(ny)>0.7*Math.hypot(nx,ny,nz)?(k%2?0xc9b083:0xd8c398):my<=y0?0xf2ebdc:0x6f5a40);for(let v=0;v<3;v++)cl.push(C3a.r,C3a.g,C3a.b)}st.geometry.setAttribute('color',new T3.Float32BufferAttribute(cl,3));st.geometry.computeVertexNormals();st.userData.ground=1} // 앉는 단은 밝게(한 줄씩 번갈아), 단 사이 벽은 어둡게, 맨 아래 난간벽은 흰 대리석
     st.material.side=T3.DoubleSide;st.receiveShadow=true;g.add(st);
+    {const rm=(Ri+Ro)/2,nA=Math.max(2,2*Math.round(len*rm/4.4));for(let i=1;i<nA;i++)A.aisles.push(s0+len*i/nA)} // 계단 통로(가운데 통로가 두 나라 자리를 가른다)
+    {const n=Math.max(2,Math.round(len*Ro/0.55)),dt=len/n;for(let i=0;i<n;i++)A.niche.push(s0+(i+0.5)*dt)}
     [[cB,th0,len/2],[cA,th0+len/2,len/2]].forEach(([c,t0,l])=>{const band=new T3.Mesh(new T3.CylinderGeometry(Ri-0.015,Ri-0.015,0.2,Math.max(4,seg>>1),1,true,t0+0.02,l-0.04),std(new T3.Color(c.color).getHex()));band.material.side=T3.DoubleSide;band.position.y=GY+0.4;g.add(band)})});
+  /* 관중석 꾸밈(2026-12-13 사용자 "관중석은?"): 계단 통로(흰 돌 계단), 맨 윗줄 뒤 벽 안쪽에 아치 벽감과 기둥, 위아래 돌림띠. 모두 InstancedMesh 로 가볍게 */
+  {const D=(Ro-Ri)/NR;inst(new T3.BoxGeometry(0.26,0.07,D*0.96),std(0xffffff),A.aisles.flatMap(a=>[...Array(NR)].map((_,k)=>({a,k}))),o=>{const r=Ri+D*(o.k+0.5);Vv.set(Math.cos(o.a)*r,rowY(o.k)+0.035,Math.sin(o.a)*r);Q.setFromAxisAngle(YA,Math.PI/2-o.a);Sc.set(1,1,1);C3a.set(0xf4eee2)},false);
+    inst(new T3.BoxGeometry(0.26,0.06,D*0.45),std(0xffffff),A.aisles.flatMap(a=>[...Array(NR-1)].map((_,k)=>({a,k}))),o=>{const r=Ri+D*(o.k+0.78);Vv.set(Math.cos(o.a)*r,(rowY(o.k)+rowY(o.k+1))/2,Math.sin(o.a)*r);Q.setFromAxisAngle(YA,Math.PI/2-o.a);Sc.set(1,1,1);C3a.set(0xe9e1cf)},false);
+    const ys=rowY(NR-1),yt=GY+HW-0.15,nh=Math.min(1.05,yt-ys-0.25),s=new T3.Shape();s.moveTo(-0.16,0);s.lineTo(0.16,0);s.lineTo(0.16,nh-0.16);s.absarc(0,nh-0.16,0.16,0,Math.PI,false);s.lineTo(-0.16,0);
+    const rn=Ro-0.07,face=a=>Q.setFromAxisAngle(YA,Math.atan2(-Math.cos(a),-Math.sin(a)));
+    inst(new T3.ExtrudeGeometry(s,{depth:0.03,bevelEnabled:false,curveSegments:6}),std(0xffffff),A.niche,(a,i)=>{Vv.set(Math.cos(a)*rn,ys+0.18,Math.sin(a)*rn);face(a);Sc.set(1,1,1);C3a.set(0x4f4032).multiplyScalar(0.9+0.2*rnd(i))},false);
+    inst(new T3.BoxGeometry(0.09,yt-ys,0.05).translate(0,0,0.025),std(0xffffff),A.niche,(a,i)=>{const b=a+0.3/rn;Vv.set(Math.cos(b)*rn,ys+(yt-ys)/2,Math.sin(b)*rn);face(b);Sc.set(1,1,1);C3a.set(0xeee4cc)},false);
+    arcs.forEach(([s0,len])=>{if(len<=0.05)return;const th0=Math.PI/2-s0-len,seg=Math.max(6,Math.round(len*14));[[ys+0.06,0.12],[yt,0.14]].forEach(([y,h])=>{const m=new T3.Mesh(new T3.CylinderGeometry(rn-0.04,rn-0.04,h,seg,1,true,th0,len),std(0xe6dbc0));m.material.side=T3.DoubleSide;m.position.y=y;g.add(m)})})}
   /* 관중석(2026-12-12 사용자 "응응": 관중석에 나라별 국민 앉히기). 문 사이 관중석을 반으로 나눠 가까운 문의 나라 국민이 앉는다.
      앉는 사람은 그 나라 등록 국민을 명단 전체에서 고르게 뽑고, 저마다 지도에서와 같은 옷 색·피부·머리 색. 자리가 남으면 빈자리로 둔다 */
   {const seat=new Map();A.br.forEach(b=>seat.set(b.c,[]));const gi=A.gates.map((g,j)=>j).sort((p,q)=>A.gates[p]-A.gates[q]);
     gi.forEach((j,i)=>{const s0=A.gates[j]+gw,e=i+1<gi.length?A.gates[gi[i+1]]+Math.PI*2*(gi[i+1]===gi[0]?1:0):A.gates[gi[0]]+Math.PI*2,len=e-gw-s0;if(len<=0.05)return;
       const cA=A.br[j].c,cB=A.br[i+1<gi.length?gi[i+1]:gi[0]].c;
-      for(let k=0;k<NR;k++){const r=Ri+(Ro-Ri)*(k+0.55)/NR,y=rowY(k),n=Math.floor(len*r/0.3);for(let m=0;m<n;m++){const v=(m+0.5)/n;seat.get(v<0.5?cA:cB).push({a:s0+v*len,r,y})}}});
+      for(let k=0;k<NR;k++){const r=Ri+(Ro-Ri)*(k+0.55)/NR,y=rowY(k),n=Math.floor(len*r/0.3);for(let m=0;m<n;m++){const v=(m+0.5)/n,a=s0+v*len;if(A.aisles.some(x=>angD(x,a)*r<0.2))continue;seat.get(v<0.5?cA:cB).push({a,r,y})}}});
     const P=[];seat.forEach((L,c)=>{const C=(c.cit||[]).filter(q=>q.look),N=Math.min(L.length,C.length);for(let m=0;m<N;m++){const q=C[Math.floor(m*C.length/N)],st=L[Math.floor(m*L.length/N)];P.push({...st,L:q.look,n:c.id})}});
     if(P.length){A.crowdG=new T3.Group();g.add(A.crowdG);A.crowdIM=[];A.seats=P;const mk=(geo,col)=>{const im=new T3.InstancedMesh(geo,std(0xffffff),P.length);im.castShadow=true;A.crowdIM.push(im);P.forEach((p,i)=>{const ry=p.ry=Math.atan2(-Math.cos(p.a),-Math.sin(p.a));Q.setFromAxisAngle(YA,ry);M4.compose(Vv.set(Math.cos(p.a)*p.r,p.y,Math.sin(p.a)*p.r),Q,Sc.set(1,1,1));im.setMatrixAt(i,M4);im.setColorAt(i,C3a.set(col(p.L)))});A.crowdG.add(im);return im};
       mk(new T3.BoxGeometry(0.17,0.2,0.12).translate(0,0.13,-0.02),L=>L.shirt);mk(new T3.BoxGeometry(0.15,0.07,0.17).translate(0,0.05,0.07),L=>L.pants);
@@ -2192,7 +2205,7 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
     x.fillStyle='rgba(150,108,58,.4)';x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?16:38;x.lineTo(128+Math.cos(a)*r,128+Math.sin(a)*r)}x.closePath();x.fill();
     const tx=new T3.CanvasTexture(cv);tx.colorSpace=T3.SRGBColorSpace;const top=std(0xffffff,{map:tx,flatShading:false});
     const floor=new T3.Mesh(new T3.CylinderGeometry(Ri,Ri,0.2,48,1,true),std(0xd9c28a));floor.position.y=GY+0.1;g.add(floor);const sandT=new T3.Mesh(new T3.CircleGeometry(Ri,48),top);sandT.rotation.x=-Math.PI/2;sandT.position.y=GY+0.2;sandT.receiveShadow=true;g.add(sandT);
-    const plaza=new T3.Mesh(new T3.RingGeometry(Ro+TH,Ro+TH+0.75,48),std(0xcfc3a8));plaza.rotation.x=-Math.PI/2;plaza.position.y=GY+0.02;plaza.receiveShadow=true;g.add(plaza)}
+    const plaza=new T3.Mesh(new T3.RingGeometry(Ro+TH,Ro+TH+0.75,48),std(0xcfc3a8));plaza.rotation.x=-Math.PI/2;plaza.position.y=GY+0.02;plaza.receiveShadow=true;g.add(plaza);const pave=new T3.Mesh(new T3.RingGeometry(Ri-0.05,Ro+TH,48),std(0xcfc3a8));pave.rotation.x=-Math.PI/2;pave.position.y=GY+0.04;pave.receiveShadow=true;pave.userData.ground=1;g.add(pave)} // 문 안쪽 통로도 돌바닥(풀이 안 보이게)
   // 문: 아치 대문 + 삼각 지붕 + 나라 색 걸개와 깃발 + 양옆 횃불
   A.flames=[];A.br.forEach(b=>{const a=Math.atan2(b.Ez-A.z,b.Ex-A.x),c=b.c,ux=Math.cos(a),uz=Math.sin(a),tx=-uz,tz=ux,col=new T3.Color(c.color).getHex(),Wg=2*gw*Ro+0.6,Hg=HW+0.35,GT=0.8;
     const s=new T3.Shape();s.moveTo(-Wg/2,0);s.lineTo(-1,0);s.lineTo(-1,1.45);s.absarc(0,1.45,1,Math.PI,0,true);s.lineTo(1,0);s.lineTo(Wg/2,0);s.lineTo(Wg/2,Hg);s.lineTo(0,Hg+0.65);s.lineTo(-Wg/2,Hg);s.lineTo(-Wg/2,0);
