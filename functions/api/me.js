@@ -1,7 +1,7 @@
 // 내 계정: 보기(GET), 닉네임 정하기(POST, 한 번만), 탈퇴(DELETE).
 // 2026-12-12 사용자: 닉네임은 한 번 확정하면 못 바꾼다. 바꾸기는 나중에 코인으로 사는 기능으로 따로 만든다. 탈퇴하면 계정과 로그인 상태를 바로 지운다.
 import { deleteCoin } from '../../lib/coin.js';
-import { json, currentUser, sameOrigin, cleanNick, nickBlocked, clearSession, keysOf, roomOf, PROVIDERS } from '../../lib/auth.js';
+import { json, currentUser, sameOrigin, cleanNick, nickBlocked, clearSession, unlinkProvider, keysOf, roomOf, PROVIDERS } from '../../lib/auth.js';
 
 export async function onRequestGet({ request, env }) {
   const on = PROVIDERS.filter((p) => env.DB && keysOf(env, p));
@@ -38,9 +38,11 @@ export async function onRequestDelete({ request, env }) {
   try { await env.DB.prepare('DELETE FROM member_link WHERE uid = ?').bind(u.id).run(); } catch (e) {}
   try { await env.DB.prepare('DELETE FROM member_look WHERE uid = ?').bind(u.id).run(); } catch (e) {}
   await deleteCoin(env.DB, u.id);
+  let pid = null; try { pid = (await env.DB.prepare('SELECT pid FROM member WHERE id = ?').bind(u.id).first() || {}).pid; } catch (e) {}
   await env.DB.batch([
     env.DB.prepare('DELETE FROM member_session WHERE uid = ?').bind(u.id),
     env.DB.prepare('DELETE FROM member WHERE id = ?').bind(u.id),
   ]);
+  await unlinkProvider(env, u.provider, pid); // 우리 쪽을 다 지운 뒤 카카오 연결도 끊는다
   return json({ ok: true }, 200, [['set-cookie', clearSession()]]);
 }
