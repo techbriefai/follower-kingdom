@@ -82,6 +82,7 @@ const COLOR_NAME = { '#ff595e': '빨강', '#ff924c': '주황', '#ffca3a': '노�
   '#111111': '검정', '#2b1d14': '흑갈색', '#5a3b22': '갈색', '#8a5a2b': '밝은 갈색', '#d9b36a': '금발', '#c0392b': '빨강', '#ff8fab': '분홍', '#5b8def': '파랑', '#e8e8e8': '은색', '#7b2cbf': '보라',
   '#f6d2b1': '밝은 살구', '#eebf98': '살구', '#d9a273': '황갈', '#b97d54': '갈색', '#8b5a3c': '짙은 갈색', '#fbe0c6': '아주 밝은 살구',
   '#ffd93b': '노랑', '#3fa34d': '초록', '#36c5d8': '청록', '#f7a8c4': '분홍', '#e5524a': '빨강', '#8fd06a': '연두', '#7ec8f2': '하늘색', '#4a78d0': '파랑', '#b08ae0': '연보라', '#f5f5f5': '하양', '#9aa3ad': '회색', '#3a3a3a': '검정' };
+let NOLINK = false; // 국민을 아직 연결하지 않은 사람: 퀘스트와 코인만 본다(2026-12-13 '나중에 연결하기')
 let CAT = null, look = null, saved = '', tab = 'colors', pvReady = false, coins = 0, owned = [], quests = [], busy = false;
 
 const setOf = (id) => (id && CAT.sets ? CAT.sets.find((x) => x.id === id) : null) || null;
@@ -127,7 +128,7 @@ const btn = (cls, text) => { const b = document.createElement('button'); b.type 
 
 function draw() {
   const tabs = $('tabs'); tabs.textContent = '';
-  const all = [{ key: 'colors', name: '색' }, ...CAT.parts, { key: 'sets', name: '세트 옷' }, { key: 'quests', name: '퀘스트' }];
+  const all = NOLINK ? [{ key: 'quests', name: '퀘스트' }] : [{ key: 'colors', name: '색' }, ...CAT.parts, { key: 'sets', name: '세트 옷' }, { key: 'quests', name: '퀘스트' }];
   for (const t of all) {
     const b = btn('tab', t.name); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(tab === t.key));
     b.addEventListener('click', () => { tab = t.key; draw(); }); tabs.append(b);
@@ -173,6 +174,7 @@ function draw() {
       const why = q.done ? (q.daily ? '오늘은 받았어요. 내일 또 받을 수 있어요.' : '받았어요.') : q.can ? '' : q.id === 'link' ? '내 계정에서 연결 확인이 끝나면 받을 수 있어요.' : '아직 받을 수 없어요.';
       if (q.need === 'map' && !q.done) { panel.append(box(q.name + ' · 코인 ' + q.reward + '개', q.id === 'card' ? '지도에서 내 캐릭터 카드의 "주민증 저장"을 누르면 바로 받아요.' : '지도에서 "내 캐릭터로 돌아다니기"를 누르면 바로 받아요.', '지도로 가기', true, () => { location.href = 'map3d.html'; })); continue; }
       if (q.need === 'link' && !q.done) { panel.append(box(q.name + ' · 코인 ' + q.reward + '개', '내 국민 연결 확인이 끝나면 할 수 있어요.', '받기', false, () => {})); continue; }
+      if (q.id === 'link' && !q.done && NOLINK) { panel.append(box(q.name + ' · 코인 ' + q.reward + '개', '내 계정에서 국민을 연결하고 확인이 끝나면 받을 수 있어요.', '연결하러 가기', true, () => { location.href = 'account.html'; })); continue; }
       panel.append(box(q.name + ' · 코인 ' + q.reward + '개', why, q.done ? '받음' : '받기', q.can, () => claim(q)));
     }
     return;
@@ -196,8 +198,15 @@ async function load() {
   if (!r || r.status === 401) return need('로그인한 뒤에 꾸밀 수 있어요.');
   if (!d.ok) return need('지금은 꾸미기를 열 수 없어요. 조금 뒤에 다시 와 주세요.');
   if (!d.nickSet) return need('닉네임을 먼저 정해 주세요.');
-  if (!d.link || d.link.status === 'no') return need('먼저 내 국민을 연결해 주세요. 어느 캐릭터를 꾸밀지 알아야 해요.');
   CAT = d.catalog; wallet(d);
+  if (!d.link || d.link.status === 'no') {
+    NOLINK = true; tab = 'quests';
+    document.querySelector('h1').textContent = '퀘스트와 코인';
+    $('need').hidden = false; $('needText').textContent = '내 국민을 연결하면 캐릭터를 꾸밀 수 있어요. 그 전에도 퀘스트로 코인을 모아 둘 수 있어요.';
+    $('app').hidden = false; $('wait').parentElement.hidden = true;
+    $('who').textContent = '아직 내 국민을 연결하지 않았어요';
+    return draw();
+  }
   look = d.look || Object.assign({}, ...CAT.colors.map((c) => ({ [c.key]: c.list[0] })), ...CAT.parts.map((p) => ({ [p.key]: '' })), { set: '' });
   if (look.set == null) look.set = '';
   saved = d.look ? JSON.stringify(look) : '';

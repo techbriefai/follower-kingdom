@@ -86,6 +86,12 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
         <p style="margin:0"><b id="linkWaitText"></b> 확인하고 있어요.</p>
         <p class="note" style="margin:4px 0 0">확인은 보통 하루 안에 끝나요. 끝나면 올린 사진은 바로 지워요. 14일 안에 확인하지 못해도 사진은 지워져요.</p>
       </div>
+      <!-- 2026-12-13 사용자: 국민 연결을 못 하는 사람(아직 국민 등록 전 등)을 위해 '나중에 연결하기' -->
+      <div id="linkLater" hidden>
+        <p style="margin:0">나중에 연결하기로 했어요.</p>
+        <p class="note" style="margin:4px 0 10px">연결하기 전에도 매일 출석 퀘스트로 코인을 모을 수 있어요. 아직 국민 등록을 안 했다면 영상 댓글에 "국민 등록"이라고 써 주세요. 지도에 내 캐릭터가 생기면 여기서 연결하면 돼요.</p>
+        <button class="btn plain" type="button" id="bLinkNow" style="margin:0">지금 연결하기</button>
+      </div>
       <form id="linkForm" hidden>
         <p class="note" id="linkNo" hidden style="color:#ffb4a8">지난번 캡처로는 확인하지 못했어요. 아이디와 "프로필 편집" 단추가 같이 보이게 다시 올려 주세요.</p>
         <p class="note" style="margin-top:0">댓글로 국민 등록을 한 계정을 골라 주세요. 그 계정의 주인인지 확인한 뒤 이어 드려요.</p>
@@ -102,6 +108,7 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
         <p class="note" id="lHelp">내 프로필에 들어가서 아이디와 "프로필 편집" 단추가 같이 보이게 캡처해 주세요.</p>
         <img id="lPrev" alt="올릴 캡처 미리 보기" hidden style="display:block;max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);margin:8px 0">
         <button class="btn gold" type="submit" id="bLink">확인 요청 보내기</button>
+        <button class="btn plain" type="button" id="bLater">나중에 연결하기</button>
       </form>
     </div>
     <a class="btn gold" id="bDress" href="dress.html" hidden>내 캐릭터 꾸미기</a>
@@ -176,9 +183,11 @@ async function call(url, method, body) {
 function showLink(l) {
   const st = l && l.status, who = l ? NAT[l.nation] + ' @' + l.sns : '';
   $('linkOk').hidden = st !== 'ok'; $('linkWait').hidden = st !== 'wait';
-  $('linkForm').hidden = st === 'ok' || st === 'wait'; $('linkNo').hidden = st !== 'no';
+  const later = !st && localStorage.getItem('fk_linklater') === '1';
+  $('linkForm').hidden = st === 'ok' || st === 'wait' || later; $('linkNo').hidden = st !== 'no'; $('linkLater').hidden = !later;
   $('linkOkText').textContent = who; $('linkWaitText').textContent = who;
-  $('bDress').hidden = !(st === 'ok' || st === 'wait');
+  // 연결 전에도 퀘스트·코인 화면은 열 수 있다(꾸미기는 연결 뒤)
+  $('bDress').hidden = false; $('bDress').textContent = st === 'ok' || st === 'wait' ? '내 캐릭터 꾸미기' : '퀘스트와 코인';
   if (st === 'no') { $('lNation').value = l.nation; $('lSns').value = l.sns; $('lHelp').textContent = HELP[l.nation]; }
 }
 async function loadLink() {
@@ -223,11 +232,13 @@ $('nickForm').addEventListener('submit', async (ev) => {
     if (!ok && d.error === 'taken') { say('이미 다른 국민이 쓰는 닉네임이에요. 다른 이름으로 정해 주세요.', 'bad'); $('bSave').disabled = false; $('nick').focus(); return; }
     if (!ok && d.error === 'locked') { say('닉네임은 이미 정해져 있어서 바꿀 수 없어요.', 'bad'); $('bSave').disabled = false; return load(); }
     // 다음 화면 = 내 국민 연결하기(같은 쪽의 다음 칸)
-    if (ok) { $('bSave').disabled = false; await load(); say('닉네임을 정했어요. 이제 내 국민을 연결해 주세요.', 'good'); $('linkCard').scrollIntoView({ block: 'start' }); return; }
+    if (ok) { $('bSave').disabled = false; await load(); say('닉네임을 정했어요. 이제 내 국민을 연결해 주세요. 지금 못 하면 "나중에 연결하기"를 눌러도 돼요.', 'good'); $('linkCard').scrollIntoView({ block: 'start' }); return; }
     say('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
   } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
   $('bSave').disabled = false;
 });
+$('bLater').addEventListener('click', () => { localStorage.setItem('fk_linklater', '1'); say('나중에 연결하기로 했어요. 언제든 이 화면에서 연결할 수 있어요.', 'good'); loadLink(); });
+$('bLinkNow').addEventListener('click', () => { localStorage.removeItem('fk_linklater'); say(''); loadLink(); $('linkCard').scrollIntoView({ block: 'start' }); });
 $('lNation').addEventListener('change', () => { $('lHelp').textContent = HELP[$('lNation').value]; });
 $('lFile').addEventListener('change', async () => {
   const f = $('lFile').files[0]; shot = null; $('lPrev').hidden = true;
