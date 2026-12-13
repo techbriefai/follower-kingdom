@@ -12,7 +12,7 @@ export async function onRequestGet({ request, env }) {
   const r = await withLook(db, () => db.prepare('SELECT look FROM member_look WHERE uid = ?').bind(u.id).first());
   const link = await withLink(db, () => db.prepare('SELECT nation, sns, status FROM member_link WHERE uid = ?').bind(u.id).first());
   let look = null; try { look = r ? cleanLook(JSON.parse(r.look)) : null; } catch (e) {}
-  const w = await wallet(db, u, !!link && link.status === 'ok');
+  const w = await wallet(db, u, link);
   return json({ ok: true, catalog: CATALOG, look, link: link || null, nick: u.nick, nickSet: !!u.nick_set, coins: w.coins, owned: w.owned, quests: w.quests });
 }
 
@@ -25,7 +25,8 @@ export async function onRequestPost({ request, env }) {
   const look = cleanLook(body.look);
   if (!look) return json({ ok: false, error: 'look' }, 400);
   const db = env.DB;
-  const locked = lockedIn(look, (await wallet(db, u, false)).owned); // 아직 열지 않은 물건은 저장하지 못한다
+  const link = await withLink(db, () => db.prepare('SELECT nation, sns, status FROM member_link WHERE uid = ?').bind(u.id).first());
+  const locked = lockedIn(look, (await wallet(db, u, link)).owned); // 아직 열지 않은 물건은 저장하지 못한다
   if (locked.length) return json({ ok: false, error: 'locked', items: locked }, 403);
   await withLook(db, () => db.prepare('INSERT INTO member_look (uid, room, look, updated) VALUES (?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET look = excluded.look, updated = excluded.updated')
     .bind(u.id, roomOf(request), JSON.stringify(look), Date.now()).run());

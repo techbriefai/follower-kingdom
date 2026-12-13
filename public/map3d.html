@@ -1486,11 +1486,13 @@ const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수�
 /* 직접 꾸민 모습(2026-12-12 회원 꾸미기). /api/looks 가 { "ig:아이디": {col,leg,pc,hair,skin,hat,face,body,hand} } 를 준다.
    "내 국민 연결"이 확인된 사람은 직업 옷 대신 이것을 입는다. 서버가 없거나 답이 없으면 빈 모음으로 두고 지금처럼 돈다 */
 let LOOKS={},CITDATA=null,MINE=''; /* MINE: 로그인한 사람이 연결한 국민('ig:아이디'). 움직이는 사람 수를 넘는 자리여도 몸을 만들어 준다 */
-function lookCos(v){return {k:'outfit',face:1,keepHair:1,col:v.col,leg:v.leg,pc:v.pc,p:[v.hat,v.face,v.body,v.hand].filter(k=>k&&OPART[k]),cus:v}}
+/* 2026-12-13 사용자: 직업 옷은 이제 지급하지 않는다. 그날까지 등록된 자리(나라별 수, lib/sets.js 의 CUT 과 같게)만 직업 옷을 입고, 그 뒤 등록은 기본 옷. 직업 옷은 세트(150코인)로 꾸미기에서 입는다 */
+const OUTFIT_CUT={ig:828,yt:59,tt:79};
+function lookCos(v){if(v.setJob){const s=costumeOf(v.setJob);if(s)return s.k==='outfit'?Object.assign({},s,{cus:v}):s}return {k:'outfit',face:1,keepHair:1,col:v.col,leg:v.leg,pc:v.pc,p:[v.hat,v.face,v.body,v.hand].filter(k=>k&&OPART[k]),cus:v}}
 function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):costumeOf(job)}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):i<(OUTFIT_CUT[c.id]||0)?costumeOf(job):null}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
   c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;if(q.cos&&q.cos.cus){L.hair=q.cos.cus.hair;L.skin=q.cos.cus.skin}c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
@@ -2040,6 +2042,8 @@ function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id)
 /* 주민증 이미지(2026-12-10 사용자 "응": 성장 기획서 '자기 캐릭터를 공유하게 만든다'). 스토리 크기 1080×1920.
    지금 화면(내 캐릭터를 비추는 3D 지도) 가운데를 잘라 넣고 아이디·나라·직업·지금 하는 일을 적는다. 등록 번호는 넣지 않는다 */
 /* 퀘스트 '내 주민증 만들기'(2026-12-12 사용자): 로그인해서 연결한 내 국민의 주민증을 만들면 코인. 남의 주민증은 해당 없음. 이미 받았으면 조용히 넘어간다 */
+/* 매일 퀘스트 '오늘 내 캐릭터로 돌아다니기'(2026-12-13): 로그인해서 연결한 내 캐릭터로 걷기 시작하면 받는다. 한 창에서 한 번만 보낸다 */
+let walkQ=0;function walkQuest(c,q){if(walkQ||MINE!==c.id+':'+q.id)return;walkQ=1;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'walk'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🚶 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),400)}).catch(()=>{})}
 function cardQuest(c,q){if(MINE!==c.id+':'+q.id)return;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'card'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🪪 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),2600)}).catch(()=>{})}
 async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만드는 중이에요');
   try{await Promise.all(['900 64px "Noto Sans KR"','700 40px "Noto Sans KR"','500 34px "Noto Sans KR"'].map(f=>document.fonts.load(f)))}catch(e){}
@@ -2334,7 +2338,7 @@ function enterWalk(c){visitOnce(c);const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.vis
 function playBtn(c,q){if(!q.a||REC||EMB)return;const b=document.createElement('button');b.type='button';b.className='jshop play';b.textContent='🚶 내 캐릭터로 돌아다니기';b.addEventListener('click',()=>playAs(c,q));document.getElementById('say').appendChild(b)}
 // "그만 걷기": 내 캐릭터였으면 그 사람을 보는 자리로 돌아가 카드(다시 걷기 단추 포함)를 띄운다. 1인칭 걷기였으면 위에서 보는 자리로
 function quitWalk(){if(!walk)return;const w=walk;exitWalk();if(w.q){pick={c:w.c,q:w.q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;showCard(w.c,w.q);playBtn(w.c,w.q)}else navMark('')}
-function playAs(c,q){if(!q.a||REC)return;const P=q.a.g.position,ry=q.a.g.rotation.y;outT=null;
+function playAs(c,q){if(!q.a||REC)return;walkQuest(c,q);const P=q.a.g.position,ry=q.a.g.rotation.y;outT=null;
   walk={c,q,x:P.x,z:P.z,yaw:ry,face:ry,p:-0.42,wph:0,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick={c,q};joy.x=joy.y=0;
   document.body.classList.add('walk','tp');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
 function tpApply(dt){const w=walk,c=w.c,q=w.q,a=q.a;if(!a||q.slot>=c.vis){exitWalk();return}const sc=a.sc,u=w.from?Math.min(1,(now-w.t0)/1.0):1;

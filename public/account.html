@@ -41,12 +41,19 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
   <!-- 로그인 전 -->
   <section id="out" hidden>
     <ul class="perks">
-      <li><b>🎩 내 캐릭터 꾸미기</b>모자, 안경, 옷 색을 내가 직접 골라요</li>
-      <li><b>🪙 퀘스트와 코인</b>닉네임 정하기, 매일 출석 같은 퀘스트로 코인을 받아 꾸미기 물건을 열어요</li>
+      <li><b>🎩 내 캐릭터 꾸미기</b>모자, 안경, 옷 색을 내가 직접 고르고, 직업 세트 옷도 입어요</li>
+      <li><b>🪙 매일 퀘스트와 코인</b>출석, 내 캐릭터로 돌아다니기, 주민증 저장으로 매일 코인을 받아 꾸미기 물건과 세트 옷을 열어요</li>
+      <li><b>👕 받은 직업 옷은 내 옷장에</b>지금까지 댓글로 받은 직업 옷은 내 국민을 연결하면 옷장에 들어 있어요</li>
       <li><b>🚶 내 캐릭터로 돌아다니기</b>지도를 열면 아이디를 찾지 않아도 바로 내 캐릭터예요</li>
       <li><b>💬 머리 위 닉네임</b>내가 접속해 있으면 다른 사람 지도에도 내 닉네임이 떠요</li>
     </ul>
     <div class="card">
+      <!-- 2026-12-13: 만 14세 미만은 로그인하지 않는다(부모 동의 절차가 없어서). 고른 해·달은 이 화면에서만 쓰고 저장하지 않는다 -->
+      <div id="age">
+        <label for="by">태어난 해와 달</label>
+        <div style="display:flex;gap:8px"><select id="by" aria-label="태어난 해"><option value="">해</option></select><select id="bm" aria-label="태어난 달"><option value="">달</option></select></div>
+        <p class="note" id="ageNote">만 14세부터 로그인할 수 있어요. 고른 해와 달은 저장하지 않아요.</p>
+      </div>
       <a class="btn kakao" id="bKakao" href="/auth/kakao/start">카카오로 시작하기</a>
       <a class="btn google" id="bGoogle" href="/auth/google/start">구글로 시작하기</a>
       <p class="note" id="inapp" hidden>인스타그램·틱톡 앱 안에서는 구글 로그인이 열리지 않아요. 카카오로 시작하거나, 오른쪽 위 메뉴에서 "브라우저에서 열기"를 눌러 주세요.</p>
@@ -131,6 +138,20 @@ const LERR = {
   nick: '닉네임을 먼저 정해 주세요.',
 };
 let shot = null; // 줄여 놓은 캡처(data URL)
+let PROV = [];
+// 만 14세 이상인지: 태어난 해·달로 168개월이 지났는지 본다(그 달이면 지난 것으로)
+function ageOk() { const y = +$('by').value, m = +$('bm').value; if (!y || !m) return null; const n = new Date(); return (n.getFullYear() * 12 + n.getMonth() + 1) - (y * 12 + m) >= 168; }
+function gate() {
+  const on = PROV, ok = ageOk();
+  $('none').hidden = on.length > 0; $('age').hidden = !on.length;
+  $('bKakao').hidden = !(ok && on.includes('kakao'));
+  $('bGoogle').hidden = !(ok && on.includes('google')) || INAPP;
+  $('inapp').hidden = !(ok && on.includes('google') && INAPP);
+  const nt = $('ageNote');
+  if (ok === false) { nt.textContent = '만 14세부터 로그인할 수 있어요. 지도 구경, 내 국민 찾기, 주민증 받기는 로그인 없이 그대로 할 수 있어요.'; nt.style.color = '#ffcd46'; }
+  else { nt.textContent = '만 14세부터 로그인할 수 있어요. 고른 해와 달은 저장하지 않아요.'; nt.style.color = ''; }
+}
+(() => { const Y = new Date().getFullYear(); for (let y = Y; y >= Y - 90; y--) $('by').add(new Option(y + '년', y)); for (let m = 1; m <= 12; m++) $('bm').add(new Option(m + '월', m)); $('by').addEventListener('change', gate); $('bm').addEventListener('change', gate); })();
 const INAPP = /Instagram|FBAN|FBAV|musical_ly|Bytedance|TikTok|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
 
 function show(d) {
@@ -144,10 +165,7 @@ function show(d) {
     if (u.nickSet) loadLink();
   } else {
     $('lead').textContent = '로그인하면 내 캐릭터를 직접 꾸밀 수 있게 돼요.';
-    $('bKakao').hidden = !on.includes('kakao');
-    $('bGoogle').hidden = !on.includes('google') || INAPP;
-    $('inapp').hidden = !(on.includes('google') && INAPP);
-    $('none').hidden = on.length > 0;
+    PROV = on; gate();
   }
 }
 async function call(url, method, body) {

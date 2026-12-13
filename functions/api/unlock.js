@@ -12,12 +12,13 @@ export async function onRequestPost({ request, env }) {
   const it = typeof body.item === 'string' ? itemOf(body.item) : null;
   if (!it || !(it.price > 0)) return json({ ok: false, error: 'item' }, 400);
   const db = env.DB;
+  const link = await withLink(db, () => db.prepare("SELECT nation, sns, status FROM member_link WHERE uid = ? AND status = 'ok'").bind(u.id).first());
+  await wallet(db, u, link); // 지금까지 받은 직업 세트가 있으면 먼저 옷장에 넣어 둔다(그 세트에 코인을 쓰지 않게)
   const r = await withCoin(db, async () => {
     if (!changed(await db.prepare('INSERT OR IGNORE INTO member_item (uid, item) VALUES (?, ?)').bind(u.id, it.id).run())) return 'owned';
     if (changed(await db.prepare('UPDATE member_coin SET coins = coins - ? WHERE uid = ? AND coins >= ?').bind(it.price, u.id, it.price).run())) return 'ok';
     await db.prepare('DELETE FROM member_item WHERE uid = ? AND item = ?').bind(u.id, it.id).run(); return 'poor';
   });
   if (r !== 'ok') return json({ ok: false, error: r }, r === 'poor' ? 402 : 409);
-  const link = await withLink(db, () => db.prepare("SELECT 1 x FROM member_link WHERE uid = ? AND status = 'ok'").bind(u.id).first());
-  return json({ ok: true, ...(await wallet(db, u, !!link)) });
+  return json({ ok: true, ...(await wallet(db, u, link)) });
 }
