@@ -2,13 +2,14 @@
 // GET → 기다리는 신청 목록(캡처 포함). POST {uid, ok: true|false} → 맞음/아님을 정하고 캡처를 바로 지운다.
 import { json, roomOf } from '../../../lib/auth.js';
 import { isAdmin } from '../../../lib/admin.js';
-import { withLink } from '../../../lib/link.js';
+import { withLink, sweepOld } from '../../../lib/link.js';
 const NF = () => new Response('Not found', { status: 404 });
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB || !(await isAdmin(request))) return NF();
   const room = roomOf(request), db = env.DB;
   const lite = new URL(request.url).searchParams.get('lite') === '1';
+  await sweepOld(db);
   return withLink(db, async () => {
     const { results } = await db.prepare(`SELECT l.uid, m.nick, m.provider, l.nation, l.sns, l.created${lite ? '' : ', l.img'},
         (SELECT COUNT(*) FROM member_link o WHERE o.room = l.room AND o.nation = l.nation AND o.sns = l.sns AND o.status = 'ok') AS taken

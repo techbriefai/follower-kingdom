@@ -1,10 +1,11 @@
 // 내 국민 연결: 보기(GET), 신청(POST {nation, sns, img}). 설명은 lib/link.js
 import { json, currentUser, sameOrigin, roomOf } from '../../lib/auth.js';
-import { NATIONS, WAIT_MAX, withLink, cleanSns, inCitizens, validImg } from '../../lib/link.js';
+import { NATIONS, WAIT_MAX, withLink, cleanSns, inCitizens, validImg, sweepOld } from '../../lib/link.js';
 
 export async function onRequestGet({ request, env }) {
   const u = await currentUser(request, env);
   if (!u) return json({ ok: false, error: 'login' }, 401);
+  await sweepOld(env.DB);
   const r = await withLink(env.DB, () => env.DB.prepare('SELECT nation, sns, status FROM member_link WHERE uid = ?').bind(u.id).first());
   return json({ ok: true, link: r || null });
 }
@@ -23,6 +24,7 @@ export async function onRequestPost({ request, env }) {
   if (found === null) return json({ ok: false, error: 'busy' }, 503);
   if (!found) return json({ ok: false, error: 'notfound' }, 404);
   const db = env.DB, room = roomOf(request), now = Date.now();
+  await sweepOld(db);
   return withLink(db, async () => {
     const mine = await db.prepare('SELECT status FROM member_link WHERE uid = ?').bind(u.id).first();
     if (mine && mine.status === 'ok') return json({ ok: false, error: 'linked' }, 409);
