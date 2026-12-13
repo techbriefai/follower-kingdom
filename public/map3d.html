@@ -1311,7 +1311,7 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
     ctx.fillStyle='#c5d3e0';ctx.font='700 '+31*k+'px "Noto Sans KR", sans-serif';ctx.fillText(t2,x,y+35*k)});
   if(ARENA.on&&ARENA.key&&ARENA.name&&ARENA.rise>=1&&!WAR.cfg&&!(tight&&Math.hypot(ARENA.x-cam.tx,ARENA.z-cam.tz)>24)){const q=proj(ARENA.x,GY+3,ARENA.z-ARENA.R*1.15,W,H); /* 경기장을 가리지 않게 섬 북쪽 바다 위에 */if(q){const t='콜로세움';ctx.font='400 '+38*k+'px Jua, "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+40*k,h=58*k;
     ctx.fillStyle='rgba(10,24,38,.84)';rr(ctx,q[0]-w/2,q[1]-h/2,w,h,16*k);ctx.fill();ctx.fillStyle='#ffcd46';rr(ctx,q[0]-w/2+14*k,q[1]-h/2,w-28*k,5*k,2.5*k);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,q[0],q[1]+13*k)}}}
-function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)||Math.max(0,Math.floor((Date.now()-DAY0)/DAY))+1,a='시즌 1',b=day+'일차';
+function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)||Math.max(0,Math.floor((Date.now()-DAY0)/DAY))+1,a='시즌 1',b=typeof day==='string'?day:day+'일차'; // 대본 day 가 글자면("긴급 공지") 그대로
   ctx.textAlign='center';ctx.lineJoin='round';
   ctx.font='400 58px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=14;ctx.strokeStyle='#0b2a43';ctx.strokeText(a,RW/2,188);ctx.fillStyle='#fff';ctx.fillText(a,RW/2,188);
   ctx.font='400 118px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=20;ctx.strokeText(b,RW/2,306);ctx.fillStyle='#ffd166';ctx.fillText(b,RW/2,306)}
