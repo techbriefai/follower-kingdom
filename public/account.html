@@ -24,6 +24,7 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
 .msg.bad{color:#ffb4a8}.msg.good{color:#b7f0c1}
 .note{font-size:14px;color:var(--muted)}
 [hidden]{display:none!important}
+.perks{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}.perks li{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;line-height:1.5;color:#c9d6ea}.perks b{display:block;color:#fff;font-size:16px}
 </style>
 </head>
 <body>
@@ -39,6 +40,12 @@ input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px
 
   <!-- 로그인 전 -->
   <section id="out" hidden>
+    <ul class="perks">
+      <li><b>🎩 내 캐릭터 꾸미기</b>모자, 안경, 옷 색을 내가 직접 골라요</li>
+      <li><b>🪙 퀘스트와 코인</b>닉네임 정하기, 매일 출석 같은 퀘스트로 코인을 받아 꾸미기 물건을 열어요</li>
+      <li><b>🚶 내 캐릭터로 돌아다니기</b>지도를 열면 아이디를 찾지 않아도 바로 내 캐릭터예요</li>
+      <li><b>💬 머리 위 닉네임</b>내가 접속해 있으면 다른 사람 지도에도 내 닉네임이 떠요</li>
+    </ul>
     <div class="card">
       <a class="btn kakao" id="bKakao" href="/auth/kakao/start">카카오로 시작하기</a>
       <a class="btn google" id="bGoogle" href="/auth/google/start">구글로 시작하기</a>
