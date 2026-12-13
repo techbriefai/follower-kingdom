@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 계정 · 팔로워 왕국</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="pages.css">
+<style>
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font:700 16px var(--body);text-decoration:none;cursor:pointer}
+.btn.kakao{background:#fee500;color:#191600;border-color:#fee500}
+.btn.google{background:#fff;color:#1f1f1f;border-color:#fff}
+.btn.plain{background:var(--panel2);color:var(--fg)}
+.btn.gold{background:var(--gold);color:#1b2a3a;border-color:var(--gold)}
+.btn.quiet{background:transparent;color:var(--muted);min-height:44px;font-weight:500;font-size:14px}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn[disabled]{opacity:.55;cursor:default}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}
+select,input[type=file]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e2135;color:var(--fg);font:500 16px var(--body)}
+select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=text]{width:100%;min-height:50px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e2135;color:var(--fg);font:500 17px var(--body)}
+.msg{min-height:24px;margin:8px 0;font-size:14px}
+.msg.bad{color:#ffb4a8}.msg.good{color:#b7f0c1}
+.note{font-size:14px;color:var(--muted)}
+[hidden]{display:none!important}
+.perks{list-style:none;margin:0 0 14px;padding:10px 14px;display:grid;gap:7px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px}.perks li{font-size:14px;line-height:1.45;color:#c9d6ea}.perks b{color:#fff;font-size:15px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="home" href="/">팔로워 왕국</a>
+    <nav><a href="/">지도</a><a href="rules.html">규칙</a><a href="log.html">왕국 기록</a><a href="map3d.html">내 국민 찾기</a></nav>
+  </div>
+
+  <h1>내 계정</h1>
+  <p class="lead" id="lead">불러오는 중이에요.</p>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+  <!-- 로그인 전 -->
+  <section id="out" hidden>
+    <ul class="perks">
+      <li><b>🎩 내 캐릭터 꾸미기</b>모자, 안경, 옷 색을 내가 직접 고르고, 직업 세트 옷도 입어요</li>
+      <li><b>🪙 매일 퀘스트와 코인</b>출석, 내 캐릭터로 돌아다니기, 주민증 저장으로 매일 코인을 받아 꾸미기 물건과 세트 옷을 열어요</li>
+      <li><b>👕 받은 직업 옷은 내 옷장에</b>지금까지 댓글로 받은 직업 옷은 내 국민을 연결하면 옷장에 들어 있어요</li>
+      <li><b>🚶 내 캐릭터로 돌아다니기</b>지도를 열면 아이디를 찾지 않아도 바로 내 캐릭터예요</li>
+      <li><b>💬 머리 위 닉네임</b>내가 접속해 있으면 다른 사람 지도에도 내 닉네임이 떠요</li>
+    </ul>
+    <div class="card">
+      <!-- 2026-12-13: 만 14세 미만은 로그인하지 않는다(부모 동의 절차가 없어서). 고른 해·달은 이 화면에서만 쓰고 저장하지 않는다 -->
+      <div id="age">
+        <label for="by">태어난 해와 달</label>
+        <div style="display:flex;gap:8px"><select id="by" aria-label="태어난 해"><option value="">해</option></select><select id="bm" aria-label="태어난 달"><option value="">달</option></select></div>
+        <p class="note" id="ageNote">만 14세부터 로그인할 수 있어요. 고른 해와 달은 저장하지 않아요.</p>
+      </div>
+      <a class="btn kakao" id="bKakao" href="/auth/kakao/start">카카오로 시작하기</a>
+      <a class="btn google" id="bGoogle" href="/auth/google/start">구글로 시작하기</a>
+      <p class="note" id="inapp" hidden>인스타그램·틱톡 앱 안에서는 구글 로그인이 열리지 않아요. 카카오로 시작하거나, 오른쪽 위 메뉴에서 "브라우저에서 열기"를 눌러 주세요.</p>
+      <p class="note" id="none" hidden>지금은 로그인을 준비하고 있어요.</p>
+    </div>
+    <p class="note">로그인하면 카카오·구글이 사람마다 붙여 주는 번호 하나만 저장해요. 이름, 이메일, 프로필 사진은 받지 않아요.</p>
+  </section>
+
+  <!-- 로그인 뒤 -->
+  <section id="in" hidden>
+    <div class="card">
+      <div id="nickDone" hidden>
+        <p class="note" style="margin:0">닉네임</p>
+        <p id="nickText" style="font:700 22px var(--body);margin:2px 0 6px"></p>
+        <p class="note" style="margin:0">닉네임은 한 번 정하면 바꿀 수 없어요.</p>
+      </div>
+      <form id="nickForm">
+        <label for="nick">닉네임 (2~12자, 한글·영문·숫자·밑줄)</label>
+        <input type="text" id="nick" name="nick" maxlength="12" autocomplete="off" required>
+        <button class="btn gold" type="submit" id="bSave">저장하고 다음으로</button>
+      </form>
+    </div>
+    <!-- 내 국민 연결하기: 닉네임을 정한 뒤에 보인다 -->
+    <div class="card" id="linkCard" hidden>
+      <h2 style="margin:0 0 6px;font-size:21px">내 국민 연결하기</h2>
+      <div id="linkOk" hidden>
+        <p style="margin:0">연결됐어요. <b id="linkOkText"></b></p>
+      </div>
+      <div id="linkWait" hidden>
+        <p style="margin:0"><b id="linkWaitText"></b> 확인하고 있어요.</p>
+        <p class="note" style="margin:4px 0 0">확인은 보통 하루 안에 끝나요. 끝나면 올린 사진은 바로 지워요. 14일 안에 확인하지 못해도 사진은 지워져요.</p>
+      </div>
+      <form id="linkForm" hidden>
+        <p class="note" id="linkNo" hidden style="color:#ffb4a8">지난번 캡처로는 확인하지 못했어요. 아이디와 "프로필 편집" 단추가 같이 보이게 다시 올려 주세요.</p>
+        <p class="note" style="margin-top:0">댓글로 국민 등록을 한 계정을 골라 주세요. 그 계정의 주인인지 확인한 뒤 이어 드려요.</p>
+        <label for="lNation">어느 나라 국민인가요?</label>
+        <select id="lNation" required>
+          <option value="ig">인스타국 (인스타그램)</option>
+          <option value="tt">틱톡국 (틱톡)</option>
+          <option value="yt">유튜브국 (유튜브)</option>
+        </select>
+        <label for="lSns">그 앱에서 쓰는 내 아이디</label>
+        <input type="text" id="lSns" maxlength="41" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="예: my_id_123" required>
+        <label for="lFile">내 프로필 화면 캡처</label>
+        <input type="file" id="lFile" accept="image/*" required>
+        <p class="note" id="lHelp">내 프로필에 들어가서 아이디와 "프로필 편집" 단추가 같이 보이게 캡처해 주세요.</p>
+        <img id="lPrev" alt="올릴 캡처 미리 보기" hidden style="display:block;max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);margin:8px 0">
+        <button class="btn gold" type="submit" id="bLink">확인 요청 보내기</button>
+      </form>
+    </div>
+    <a class="btn gold" id="bDress" href="dress.html" hidden>내 캐릭터 꾸미기</a>
+    <a class="btn plain" id="bNext" href="map3d.html">왕국 지도로 가기</a>
+    <button class="btn plain" type="button" id="bOut">로그아웃</button>
+    <button class="btn quiet" type="button" id="bDel">계정 지우기 (탈퇴)</button>
+  </section>
+
+  <footer><a href="privacy.html">개인정보 처리방침</a><a href="contact.html">문의</a></footer>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const say = (t, kind) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); };
+const NAME = { kakao: '카카오', google: '구글' };
+const ERR = {
+  setup: '지금은 로그인을 준비하고 있어요. 조금 뒤에 다시 와 주세요.',
+  cancel: '로그인을 끝내지 않고 돌아왔어요. 다시 눌러 주세요.',
+  state: '로그인 도중에 창이 바뀌었어요. 처음부터 다시 눌러 주세요.',
+  fail: '로그인을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+};
+const NAT = { ig: '인스타국', tt: '틱톡국', yt: '유튜브국' };
+const HELP = {
+  ig: '인스타그램 내 프로필에서 아이디와 "프로필 편집" 단추가 같이 보이게 캡처해 주세요.',
+  tt: '틱톡 내 프로필에서 아이디(@로 시작)와 "프로필 편집" 단추가 같이 보이게 캡처해 주세요.',
+  yt: '유튜브 "내 채널"에서 핸들(@로 시작)과 "채널 맞춤설정" 단추가 같이 보이게 캡처해 주세요.',
+};
+const LERR = {
+  notfound: '그 아이디는 아직 국민 명단에 없어요. 나라와 아이디를 다시 확인해 주세요. 영상 댓글에 "국민 등록"을 남기면 명단에 올라가요.',
+  taken: '그 아이디는 이미 다른 계정과 연결돼 있어요. 내 아이디가 맞다면 문의로 알려 주세요.',
+  linked: '이미 연결이 끝난 계정이에요.',
+  img: '사진을 읽지 못했어요. 다른 캡처로 다시 올려 주세요.',
+  sns: '아이디를 다시 확인해 주세요.',
+  busy: '지금은 확인 요청이 많아요. 조금 뒤에 다시 보내 주세요.',
+  nick: '닉네임을 먼저 정해 주세요.',
+};
+let shot = null; // 줄여 놓은 캡처(data URL)
+let PROV = [];
+// 만 14세 이상인지: 태어난 해·달로 168개월이 지났는지 본다(그 달이면 지난 것으로)
+function ageOk() { const y = +$('by').value, m = +$('bm').value; if (!y || !m) return null; const n = new Date(); return (n.getFullYear() * 12 + n.getMonth() + 1) - (y * 12 + m) >= 168; }
+function gate() {
+  const on = PROV, ok = ageOk();
+  $('none').hidden = on.length > 0; $('age').hidden = !on.length;
+  $('bKakao').hidden = !(ok && on.includes('kakao'));
+  $('bGoogle').hidden = !(ok && on.includes('google')) || INAPP;
+  $('inapp').hidden = !(ok && on.includes('google') && INAPP);
+  const nt = $('ageNote');
+  if (ok === false) { nt.textContent = '만 14세부터 로그인할 수 있어요. 지도 구경, 내 국민 찾기, 주민증 받기는 로그인 없이 그대로 할 수 있어요.'; nt.style.color = '#ffcd46'; }
+  else { nt.textContent = '만 14세부터 로그인할 수 있어요. 고른 해와 달은 저장하지 않아요.'; nt.style.color = ''; }
+}
+(() => { const Y = new Date().getFullYear(); for (let y = Y; y >= Y - 90; y--) $('by').add(new Option(y + '년', y)); for (let m = 1; m <= 12; m++) $('bm').add(new Option(m + '월', m)); $('by').addEventListener('change', gate); $('bm').addEventListener('change', gate); })();
+const INAPP = /Instagram|FBAN|FBAV|musical_ly|Bytedance|TikTok|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
+
+function show(d) {
+  const u = d && d.user, on = (d && d.providers) || [];
+  $('out').hidden = !!u; $('in').hidden = !u;
+  if (u) {
+    $('lead').textContent = NAME[u.provider] + '로 로그인했어요.';
+    $('nick').value = u.nick; $('nickText').textContent = u.nick;
+    $('nickForm').hidden = !!u.nickSet; $('nickDone').hidden = !u.nickSet; $('bNext').hidden = !u.nickSet;
+    $('linkCard').hidden = !u.nickSet;
+    if (u.nickSet) loadLink();
+  } else {
+    $('lead').textContent = '로그인하면 내 캐릭터를 직접 꾸밀 수 있게 돼요.';
+    PROV = on; gate();
+  }
+}
+async function call(url, method, body) {
+  const r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'same-origin' });
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok && d.ok, d };
+}
+function showLink(l) {
+  const st = l && l.status, who = l ? NAT[l.nation] + ' @' + l.sns : '';
+  $('linkOk').hidden = st !== 'ok'; $('linkWait').hidden = st !== 'wait';
+  $('linkForm').hidden = st === 'ok' || st === 'wait'; $('linkNo').hidden = st !== 'no';
+  $('linkOkText').textContent = who; $('linkWaitText').textContent = who;
+  $('bDress').hidden = !(st === 'ok' || st === 'wait');
+  if (st === 'no') { $('lNation').value = l.nation; $('lSns').value = l.sns; $('lHelp').textContent = HELP[l.nation]; }
+}
+async function loadLink() {
+  try { const { ok, d } = await call('/api/link', 'GET'); showLink(ok ? d.link : null); }
+  catch (e) { showLink(null); }
+}
+// 캡처를 긴 쪽 1000px 아래의 JPEG 로 줄인다(약 300KB 아래). 원본은 보내지 않는다
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let side = 1000, q = 0.72, out = '';
+    for (let n = 0; n < 6; n++) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/jpeg', q);
+      if (out.length <= 380000) return out;
+      side = Math.round(side * 0.82); q = Math.max(0.5, q - 0.06);
+    }
+    return out.length <= 400000 ? out : null;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function load() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('e')) say(ERR[q.get('e')] || ERR.fail, 'bad');
+  else if (q.get('new')) say('가입됐어요. 닉네임을 정해 주세요.', 'good');
+  if (location.search) history.replaceState(null, '', location.pathname);
+  try { const { d } = await call('/api/me', 'GET'); show(d); }
+  catch (e) { show(null); $('none').hidden = false; }
+}
+$('nickForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const v = $('nick').value.trim();
+  if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(v)) return say('닉네임은 2~12자, 한글·영문·숫자·밑줄만 쓸 수 있어요.', 'bad');
+  // 2026-12-12 사용자: 저장하기 전에 이 닉네임으로 할지 한 번 더 묻는다
+  if (!confirm('"' + v + '" 닉네임으로 할까요?\n한 번 정하면 바꿀 수 없어요.')) return say('닉네임을 다시 정해 주세요.');
+  $('bSave').disabled = true;
+  try {
+    const { ok, d } = await call('/api/me', 'POST', { nick: v });
+    if (!ok && d.error === 'bad') { say('이 닉네임은 쓸 수 없어요. 나쁜 말, 운영자나 왕·대통령처럼 보이는 이름은 받지 않아요.', 'bad'); $('bSave').disabled = false; $('nick').focus(); return; }
+    if (!ok && d.error === 'taken') { say('이미 다른 국민이 쓰는 닉네임이에요. 다른 이름으로 정해 주세요.', 'bad'); $('bSave').disabled = false; $('nick').focus(); return; }
+    if (!ok && d.error === 'locked') { say('닉네임은 이미 정해져 있어서 바꿀 수 없어요.', 'bad'); $('bSave').disabled = false; return load(); }
+    // 다음 화면 = 내 국민 연결하기(같은 쪽의 다음 칸)
+    if (ok) { $('bSave').disabled = false; await load(); say('닉네임을 정했어요. 이제 내 국민을 연결해 주세요.', 'good'); $('linkCard').scrollIntoView({ block: 'start' }); return; }
+    say('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
+  } catch (e) { say('저장하지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
+  $('bSave').disabled = false;
+});
+$('lNation').addEventListener('change', () => { $('lHelp').textContent = HELP[$('lNation').value]; });
+$('lFile').addEventListener('change', async () => {
+  const f = $('lFile').files[0]; shot = null; $('lPrev').hidden = true;
+  if (!f) return;
+  try { shot = await shrink(f); } catch (e) { shot = null; }
+  if (!shot) return say(LERR.img, 'bad');
+  $('lPrev').src = shot; $('lPrev').hidden = false; say('');
+});
+$('linkForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const sns = $('lSns').value.trim().replace(/^@+/, '').toLowerCase();
+  if (!sns || /\s/.test(sns)) return say(LERR.sns, 'bad');
+  if (!shot) return say('프로필 화면 캡처를 골라 주세요.', 'bad');
+  $('bLink').disabled = true;
+  try {
+    const { ok, d } = await call('/api/link', 'POST', { nation: $('lNation').value, sns, img: shot });
+    if (ok) { shot = null; $('lFile').value = ''; $('lPrev').hidden = true; showLink(d.link); say('확인 요청을 보냈어요.', 'good'); }
+    else say(LERR[d.error] || '보내지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'bad');
+  } catch (e) { say('보내지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
+  $('bLink').disabled = false;
+});
+$('bOut').addEventListener('click', async () => {
+  try { await call('/auth/logout', 'POST'); } catch (e) {}
+  say('로그아웃했어요.', 'good'); load();
+});
+$('bDel').addEventListener('click', async () => {
+  if (!confirm('계정을 지우면 닉네임, 국민 연결, 로그인 기록이 바로 사라지고 되돌릴 수 없어요. 지울까요?')) return;
+  try {
+    const { ok } = await call('/api/me', 'DELETE');
+    say(ok ? '계정을 지웠어요.' : '지우지 못했어요. 잠시 뒤 다시 눌러 주세요.', ok ? 'good' : 'bad');
+  } catch (e) { say('지우지 못했어요. 인터넷 연결을 확인해 주세요.', 'bad'); }
+  load();
+});
+load();
+</script>
+</body>
+</html>

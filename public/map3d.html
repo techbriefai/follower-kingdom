@@ -48,13 +48,13 @@ body.rec #warp{display:none}
 #say .evb{display:block;width:100%;text-align:left;margin:6px 0 0;padding:9px 12px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font:500 14px "Noto Sans KR",sans-serif;cursor:pointer;line-height:1.45}#say .evb b{color:#ffcd46}
 #say a.lk{color:#ffcd46;font-weight:700}
 #chips{position:fixed;z-index:3;top:112px;left:50%;transform:translateX(-50%);display:flex;gap:6px;width:min(94vw,460px)}
-#chips button{font:700 13px "Noto Sans KR",sans-serif;border:0;border-radius:999px;background:rgba(14,26,58,.85);color:#fff;padding:0 14px;min-height:34px;cursor:pointer}#chips button:first-child{background:#ffcd46;color:#0e1a3a}
+#chips button{font:700 13px "Noto Sans KR",sans-serif;border:0;border-radius:999px;background:rgba(14,26,58,.85);color:#fff;padding:0 14px;min-height:34px;cursor:pointer}#chips button:first-child{background:#ffcd46;color:#0e1a3a}#chips a{font:700 13px "Noto Sans KR",sans-serif;border-radius:999px;background:#fff;color:#0e1a3a;padding:0 14px;min-height:34px;display:flex;align-items:center;text-decoration:none;margin-left:auto;white-space:nowrap;box-shadow:0 0 0 2px #0e1a3a inset}
 body.walk #chips,body.rec #chips,body.emb #chips{display:none!important}body.walk #quit{display:block}body.walk:not(.tp) #quit{top:112px}#hint{white-space:normal;max-width:92vw;width:max-content;box-sizing:border-box;text-align:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #who:focus-visible{border-color:#ffcd46;box-shadow:0 0 0 3px rgba(255,205,70,.55)}button:focus-visible,a:focus-visible{outline:3px solid #ffcd46;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#live i{animation:none}}
 #say .jshop{display:block;margin:7px auto 2px;padding:7px 14px;border:0;border-radius:10px;background:#fff3d6;color:#4a2c18;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
-#say .ad{display:block;font-size:12px;color:#c3d3ea;margin-top:5px;line-height:1.45}
+#say .ad{display:block;font-size:12px;color:#c3d3ea;margin-top:5px;line-height:1.45}#say .ad.top{font-size:15.5px;font-weight:700;color:#ffd166;margin:0 0 7px;word-break:keep-all}
 #say .ln i{font-style:normal;color:#9fb6d6;display:inline-block;min-width:3.2em}
 #zoom{right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:46px;height:46px;padding:0;font-size:18px}
@@ -85,6 +85,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
   body.walk #guard{bottom:auto;top:158px;left:50%;transform:translateX(-50%);max-width:none;white-space:nowrap}body.walk #guard .gx{display:none}body.walk #live{display:none!important}
   body:has(#say.pc[style*="block"]) #guard{display:none!important}
 }
+body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toast,body.dress #vote,body.dress #chips,body.dress #zoom,body.dress #guard,body.dress #live,body.dress #tip,body.dress #quit,body.dress #warp{display:none!important}
 </style>
 </head>
 <body>
@@ -93,7 +94,7 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <div id="nav"><button type="button" data-n="all" class="on">전체</button><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div>
 <div id="say" role="status"></div><div id="toast" role="status"></div><div id="vote" role="dialog" aria-label="오늘의 방문 기여"></div>
 <div id="warp"></div>
-<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn">📜 오늘의 사건</button><button type="button" id="helpbtn">? 처음이라면</button></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
+<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn">📜 오늘의 사건</button><button type="button" id="helpbtn">? 처음이라면</button><a id="acct" href="account.html">👤 로그인</a></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><a href="./">지도</a></div>
 <button type="button" id="guard" aria-label="수비대 현황 보기"></button>
 <div id="live" role="status" aria-live="polite"></div>
@@ -102,6 +103,8 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
 <script>
 (function(){
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
+// 꾸미기 미리 보기(2026-12-12): dress.html 이 ?dress=ig:아이디 로 이 지도를 작은 창에 띄운다. 단추·카드를 숨기고 그 국민만 가까이 비춘다
+const DRESS=REC?'':(new URLSearchParams(location.search).get('dress')||'').toLowerCase();if(DRESS)document.body.classList.add('dress');
 /* 2026-12-10 사용자: 애드센스 심사 동안 쿠팡 상점을 숨긴다. 영상 뽑기(#rec)와 ?shop=1 에서만 가게가 선다 */
 const SHOP_ON=REC||new URLSearchParams(location.search).has('shop');
 /* 상점 클릭 세기(2026-12-10): 가게 카드를 연 것(open)과 쿠팡으로 넘어간 것(go)을 /api/click 에 숫자로만 보낸다. 영상 뽑기에서는 안 센다 */
@@ -1265,7 +1268,7 @@ function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),po
   if(name==='fleet'){let z0=1e9;CITIES.forEach(c=>z0=Math.min(z0,c.z-RZ*(c.isc||1)*1.17)); // 섬 위 하늘에서 먼바다를 본다: 아래에 섬, 가운데에 다가오는 배. 카메라는 거의 서 있고 배가 움직인다
     return {tx:0,ty:3,tz:z0-46,d:40,p:0.08+0.008*Math.sin(t*1.4),yaw:0.04*Math.sin(t*0.6),fov:50}} // 바다 높이(섬 뒤 바닷가)에서 다가오는 배를 올려다본다
   if(name==='pt'&&ptT){const c=ptT.c;return {tx:c.x+ptT.x,ty:1.4,tz:c.z+ptT.z,d:Math.max(13,ptT.r*3+10)*(1-0.01*t),p:0.6,yaw:Math.atan2(ptT.x,ptT.z)+0.35+0.03*t,fov:50}}
-  if(name==='cit'&&pick){const c=pick.c,P=citPos(c,pick.q);return {tx:c.x+P[0],ty:GY+0.5*c.psc,tz:c.z+P[1],d:Math.max(5.5,9*c.psc),p:0.42,yaw:0.4+0.05*t,fov:40}}
+  if(name==='cit'&&pick){const c=pick.c,P=citPos(c,pick.q);return {tx:c.x+P[0],ty:GY+(DRESS?0.44:0.5)*c.psc,tz:c.z+P[1],d:DRESS?3.5*c.psc:Math.max(5.5,9*c.psc),p:DRESS?0.2:0.42,yaw:DRESS?0.55*Math.sin(0.5*t):0.4+0.05*t,fov:40}}
   const kind=name.split('_')[1]||'',c=CITIES.find(x=>x.id===name.split('_')[0])||CITIES[0],d0=Math.max(23.5/Math.tan(hf),30/Math.tan(FOV/2))*(c.camIsc||c.isc||1);
   if(kind==='dock'){const D=c.dock.D;return {tx:c.x+D[0]*0.78,ty:1.4,tz:c.z+D[1]*0.78,d:17*(1-0.012*t),p:0.24,yaw:Math.atan2(-D[0],-D[1])+0.38-0.02*t,fov:56}}
   if(kind==='build'&&c.bpos.length){const b=c.bpos[0];return {tx:c.x+b.x*0.8,ty:1.8,tz:c.z+b.z*0.8,d:15*(1-0.012*t),p:0.23,yaw:Math.atan2(-b.x,-b.z)+0.45-0.03*t,fov:56}}
@@ -1416,8 +1419,11 @@ const LIVE_SID=(()=>{try{let s=sessionStorage.getItem('fk_sid');if(!s){s=[...cry
 function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)return;if(d.n<1){el.style.display='none';return}
   const nm={yt:'유튜브국',tt:'틱톡국',ig:'인스타국'},N=liveNation(),here=N&&d.by[N]>1?' · '+nm[N]+'에 '+d.by[N]+'명':'';
   el.innerHTML=d.n===1?'<i></i>지금 <b>1명</b>(나)이 왕국에 있어요':'<i></i>지금 <b>'+d.n+'명</b>이 왕국에 있어요'+here;el.style.display='flex'}
-function livePing(){if(REC||EMB||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
-  fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation()})}).then(r=>r.ok?r.json():null).then(liveShow).catch(()=>{}).finally(()=>{liveBusy=0})}
+/* 접속 중인 회원 이름표(2026-12-12 사용자: "로그인해서 들어와있는사람만 이름이 뜨게"): 서버가 준 목록(나라:아이디 → 닉네임)의 국민 머리 위에 닉네임을 띄운다.
+   휴대폰에서 뒤쪽 자리라 몸이 없는 사람은 군중 자리 위에 뜬다. 내가 고른 사람은 원래 노란 이름표가 뜨므로 겹치지 않게 뺀다 */
+let WHO=new Map();function whoSet(L){const m=new Map();L.forEach(x=>{if(x&&typeof x.c==='string'&&typeof x.nick==='string'&&x.nick)m.set(x.c,x.nick.slice(0,20))});WHO=m}
+function livePing(){if(REC||EMB||DRESS||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
+  fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation(),m:1})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.who))whoSet(d.who);liveShow(d)}).catch(()=>{}).finally(()=>{liveBusy=0})}
 if(!REC&&!EMB){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
   ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{const idle=Date.now()-liveTouch>600000;liveTouch=Date.now();if(idle)livePing()},{passive:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePing()});
@@ -1429,7 +1435,7 @@ const KDAY=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 let visitAsked=false;
 // 2026-12-07 사용자: 수비병 되기를 더 쉽게 → 침공 기간에는 지도에 들어오자마자(나라에 들어가지 않아도) 고르는 창을 띄우고, 수비대 막대를 눌러도 다시 열린다
 function visitedToday(){let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}return k===KDAY()}
-function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
+function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||DRESS||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
 function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
   const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
   {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'⚔️ '+gs.g.foe+' 배 '+gs.g.ships+'척이 오고 있어요':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라 수비병이 될까요? 지금 수비대 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
@@ -1477,14 +1483,20 @@ function normId(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase()}
 function lookOf(id){const h=hashStr(normId(id)),r=n=>h01(h&0xffff,h>>>16,n),of=(a,n)=>a[Math.floor(r(n)*a.length)];
   return {shirt:of(CSHIRT,1),skin:of(SKIN,2),hair:of(CHAIR,3),pants:of(PANTS,4),hat:Math.floor(r(5)*5),hatc:of(CSHIRT,6),tall:0.9+r(7)*0.24}}
 const LEAD=/왕|황제|시장|대통령|족장|촌장|총리|군주|영주|수령/; // 우두머리 자리는 스스로 고르지 못한다. 좋아요 1등 댓글로만 된다(world.json jobs)
-function applyCitizens(data){CITIES.forEach(c=>{
+/* 직접 꾸민 모습(2026-12-12 회원 꾸미기). /api/looks 가 { "ig:아이디": {col,leg,pc,hair,skin,hat,face,body,hand} } 를 준다.
+   "내 국민 연결"이 확인된 사람은 직업 옷 대신 이것을 입는다. 서버가 없거나 답이 없으면 빈 모음으로 두고 지금처럼 돈다 */
+let LOOKS={},CITDATA=null,MINE=''; /* MINE: 로그인한 사람이 연결한 국민('ig:아이디'). 움직이는 사람 수를 넘는 자리여도 몸을 만들어 준다 */
+/* 2026-12-13 사용자: 직업 옷은 이제 지급하지 않는다. 그날까지 등록된 자리(나라별 수, lib/sets.js 의 CUT 과 같게)만 직업 옷을 입고, 그 뒤 등록은 기본 옷. 직업 옷은 세트(150코인)로 꾸미기에서 입는다 */
+const OUTFIT_CUT={ig:828,yt:59,tt:79};
+function lookCos(v){if(v.setJob){const s=costumeOf(v.setJob);if(s)return s.k==='outfit'?Object.assign({},s,{cus:v}):s}return {k:'outfit',face:1,keepHair:1,col:v.col,leg:v.leg,pc:v.pc,p:[v.hat,v.face,v.body,v.hand].filter(k=>k&&OPART[k]),cus:v}}
+function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';return {id:normId(e&&e.id||e),slot:i,job,cos:costumeOf(job)}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP);
-  c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;c.tall[i]=L.tall;
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):i<(OUTFIT_CUT[c.id]||0)?costumeOf(job):null}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
+  c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;if(q.cos&&q.cos.cus){L.hair=q.cos.cus.hair;L.skin=q.cos.cus.skin}c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
-    const t=L.hat-2;q.hm=null;if(!REC&&i<MAXACT){mkCit(c,q);return}
+    const t=L.hat-2;q.hm=null;if(!REC&&(i<MAXACT||(DRESS&&DRESS===c.id+':'+q.id)||MINE===c.id+':'+q.id)){mkCit(c,q);return}
     if(t>=0&&n[t]<HATMAX){q.hm=c.hats[t];q.hi=n[t]++;q.hm.setColorAt(q.hi,C3.set(t===1?L.hair:L.hatc))}});
   c.hats.forEach((m,t)=>{m.count=n[t];if(m.instanceColor)m.instanceColor.needsUpdate=true});
   [c.body,c.armL,c.armR,c.head,c.handL,c.handR,c.hair,c.legL,c.legR].forEach(m=>m.instanceColor.needsUpdate=true)})}
@@ -1732,6 +1744,58 @@ const OPART={
   pick:(add,a,C)=>{add(new T3.CylinderGeometry(0.013,0.013,0.34,6).rotateX(Math.PI/2).translate(0,-0.3,0.14),0x8b5a2b,a.armR);add(new T3.BoxGeometry(0.025,0.22,0.03).translate(0,-0.3,0.3),0x8d99a6,a.armR)},
   lute:(add,a,C)=>{add(new T3.SphereGeometry(0.09,10,8).scale(1,1.2,0.45).translate(0.04,0.36,0.15),0xb5651d);add(new T3.BoxGeometry(0.03,0.22,0.02).rotateZ(-0.7).translate(-0.06,0.47,0.16),0x6b4423)},
   bucket:(add,a,C)=>add(new T3.CylinderGeometry(0.06,0.05,0.08,10).translate(0,-0.33,0.02),0x8a8f98,a.armL)};
+/* 네모 머리 캐릭터에 맞춘 물건(2026-12-12 사용자: "쓰는 것들이 부자연스럽게 써지고 있다").
+   위의 OPART 는 둥근 머리(반지름 0.15)·둥근 몸에 맞춘 것이라, 네모 캐릭터에서는 모자가 머리카락 속에 파묻히고 앞치마·넥타이가 가슴 앞에 떠 있었다.
+   네모 치수: 머리카락 윗면 y 0.908, 머리 x ±0.15 · 앞 z 0.141 · 뒤 z -0.149, 눈 y 0.73, 몸통 앞 z 0.08 · 뒤 z -0.08 · y 0.26~0.56 */
+if(BLOCK){const B=(w,h,d)=>new T3.BoxGeometry(w,h,d),CY=(a,b,h,n)=>new T3.CylinderGeometry(a,b,h,n||14),SP=(r)=>new T3.SphereGeometry(r,10,8),GOLD=0xffd166,TOP=0.908,
+  dome=(add,col)=>{add(B(0.33,0.03,0.32).translate(0,0.85,-0.004),col);add(B(0.32,0.1,0.31).translate(0,0.91,-0.004),col)}, // 머리카락을 덮는 투구·안전모
+  peak=(add,C,band)=>{add(CY(0.19,0.165,0.085).translate(0,TOP+0.045,0),C.pc);add(CY(0.168,0.168,0.022).translate(0,TOP+0.012,0),band);add(CY(0.11,0.11,0.014,12).scale(1,1,0.6).translate(0,TOP+0.006,0.17),0x111111)},
+  cone=(add,C,h)=>{add(CY(0.3,0.3,0.02,16).translate(0,TOP+0.01,0),C.pc);add(new T3.ConeGeometry(0.175,h,14).rotateX(-0.16).translate(0,TOP+0.02+h/2,-0.03),C.pc)};
+Object.assign(OPART,{
+  cap:(add,a,C)=>{add(B(0.31,0.075,0.3).translate(0,TOP+0.036,-0.004),C.pc);add(B(0.26,0.02,0.13).translate(0,TOP+0.008,0.2),C.pc)},
+  beret:(add,a,C)=>{add(SP(0.2).scale(1,0.3,1).rotateZ(0.16).translate(0.03,TOP+0.045,0),C.pc);add(CY(0.012,0.012,0.04,6).translate(0.03,TOP+0.115,0),C.pc)},
+  straw:(add,a,C)=>{add(CY(0.3,0.3,0.015,16).translate(0,TOP+0.008,0),C.pc);add(CY(0.15,0.16,0.09).translate(0,TOP+0.06,0),C.pc)},
+  headband:(add,a,C)=>add(B(0.312,0.04,0.302).translate(0,0.8,-0.004),C.pc),
+  helmet:(add,a,C)=>dome(add,C.pc),
+  cowboy:(add,a,C)=>{add(CY(0.32,0.32,0.015,16).scale(1,1,0.85).translate(0,TOP+0.008,0),C.pc);add(CY(0.13,0.155,0.13).translate(0,TOP+0.075,0),C.pc)},
+  wizard:(add,a,C)=>{cone(add,C,0.38);add(new T3.OctahedronGeometry(0.035).translate(0,TOP+0.09,0.135),GOLD)},
+  starhat:(add,a,C)=>{cone(add,C,0.4);[[0.05,TOP+0.09,0.13],[-0.06,TOP+0.2,0.07],[0.02,TOP+0.3,0.02]].forEach(p=>add(new T3.OctahedronGeometry(0.026).translate(p[0],p[1],p[2]),GOLD))},
+  chef:(add,a,C)=>{add(CY(0.14,0.14,0.13).translate(0,TOP+0.065,0),C.pc);add(SP(0.175).scale(1,0.7,1).translate(0,TOP+0.17,0),C.pc)},
+  gat:(add,a,C)=>{add(CY(0.32,0.32,0.01,18).translate(0,TOP+0.006,0),C.pc);add(CY(0.09,0.1,0.15,12).translate(0,TOP+0.08,0),C.pc)},
+  santa:(add,a,C)=>{const w=C.cus?0xffffff:C.pc,r=C.cus?C.pc:C.col;add(B(0.32,0.05,0.31).translate(0,TOP+0.025,-0.004),w);add(new T3.ConeGeometry(0.15,0.3,14).rotateZ(-0.35).translate(0.05,TOP+0.19,0),r);add(SP(0.04).translate(0.15,TOP+0.3,0),w);add(B(0.2,0.09,0.03).translate(0,0.61,0.15),w)},
+  tiara:(add,a,C)=>{add(CY(0.1,0.11,0.045,12).translate(0,TOP+0.022,0),0xffc93c);[-1,0,1].forEach(i=>add(new T3.ConeGeometry(0.022,0.07-Math.abs(i)*0.02,5).translate(i*0.06,TOP+0.068-Math.abs(i)*0.01,0.07),0xffc93c));add(SP(0.016).translate(0,TOP+0.03,0.107),0xe63946)},
+  pirate:(add,a,C)=>{add(CY(0.27,0.27,0.05,3).rotateY(Math.PI/6).translate(0,TOP+0.025,0),C.pc);add(CY(0.13,0.16,0.1,12).translate(0,TOP+0.075,0),C.pc);add(SP(0.025).translate(0,TOP+0.07,0.155),0xffffff)},
+  sailor:(add,a,C)=>peak(add,C,0x111827),
+  police:(add,a,C)=>{peak(add,C,0x111111);add(new T3.OctahedronGeometry(0.025).translate(0,TOP+0.05,0.185),GOLD)},
+  officer:(add,a,C)=>peak(add,C,GOLD),
+  knight:(add,a,C)=>{dome(add,0xc9d1d9);add(B(0.3,0.03,0.02).translate(0,0.8,0.15),0x9aa3ad);add(new T3.ConeGeometry(0.035,0.16,6).rotateX(-0.5).translate(0,TOP+0.12,-0.06),C.pc)},
+  minerhat:(add,a,C)=>{dome(add,C.pc);add(CY(0.035,0.035,0.04,10).rotateX(Math.PI/2).translate(0,0.91,0.165),0x555555);add(CY(0.026,0.026,0.012,10).rotateX(Math.PI/2).translate(0,0.91,0.188),0xfff3b0)},
+  mitre:(add,a,C)=>{add(CY(0.12,0.17,0.22,4).rotateY(Math.PI/4).scale(1,1,0.75).translate(0,TOP+0.11,0),C.col);add(B(0.035,0.2,0.01).rotateX(-0.12).translate(0,TOP+0.11,0.079),C.pc)},
+  hood:(add,a,C)=>{add(B(0.33,0.05,0.32).translate(0,TOP+0.025,-0.004),C.pc);add(B(0.33,0.37,0.03).translate(0,0.75,-0.165),C.pc);[-1,1].forEach(sg=>add(B(0.025,0.37,0.27).translate(sg*0.1625,0.75,-0.03),C.pc))},
+  halo:(add,a,C)=>add(new T3.TorusGeometry(0.12,0.016,6,20).rotateX(Math.PI/2).translate(0,TOP+0.11,0),GOLD),
+  headset:(add,a,C)=>{add(B(0.345,0.022,0.035).translate(0,TOP+0.011,0),C.pc);[-1,1].forEach(sg=>{add(B(0.02,0.17,0.035).translate(sg*0.1625,0.83,0),C.pc);add(CY(0.05,0.05,0.04,12).rotateZ(Math.PI/2).translate(sg*0.165,0.73,0),C.pc)});add(B(0.01,0.01,0.15).translate(0.168,0.67,0.075),C.pc);add(SP(0.022).translate(0.15,0.67,0.155),0x444444)},
+  glasses:(add,a,C)=>{[-1,1].forEach(sg=>add(new T3.TorusGeometry(0.038,0.008,5,12).translate(sg*0.062,0.73,0.15),0x222222));add(B(0.05,0.008,0.008).translate(0,0.735,0.15),0x222222)},
+  shades:(add,a,C)=>add(B(0.25,0.055,0.02).translate(0,0.73,0.15),0x111111),
+  goggles:(add,a,C)=>{add(B(0.312,0.028,0.302).translate(0,0.805,-0.004),0x3a3a3a);[-1,1].forEach(sg=>add(CY(0.042,0.042,0.03,12).rotateX(Math.PI/2).translate(sg*0.062,0.805,0.158),0x7ee0c3))},
+  mask:(add,a,C)=>{add(B(0.312,0.075,0.302).translate(0,0.73,-0.004),C.pc);[-1,1].forEach(sg=>add(B(0.04,0.03,0.01).translate(sg*0.062,0.73,0.149),0xffffff))},
+  eyepatch:(add,a,C)=>{add(CY(0.042,0.042,0.012,10).rotateX(Math.PI/2).translate(0.062,0.73,0.15),0x111111);add(B(0.3,0.012,0.012).rotateZ(0.32).translate(0,0.75,0.146),0x111111)},
+  apron:(add,a,C)=>{add(B(0.2,0.27,0.012).translate(0,0.36,0.087),C.pc);add(B(0.256,0.025,0.166).translate(0,0.4,0),C.pc)},
+  cape:(add,a,C)=>{add(B(0.27,0.42,0.015).rotateX(0.1).translate(0,0.35,-0.108),C.pc);add(B(0.26,0.03,0.17).translate(0,0.555,0),C.pc)},
+  robe:(add,a,C)=>add(new T3.CylinderGeometry(0.185,0.24,0.28,4,1,true).rotateY(Math.PI/4).scale(1,1,0.72).translate(0,0.14,0),C.col),
+  armor:(add,a,C)=>{[-1,1].forEach(sg=>add(B(0.11,0.05,0.14).translate(sg*0.175,0.575,0),0xc9d1d9));add(B(0.21,0.2,0.02).translate(0,0.44,0.088),0xc9d1d9)},
+  tie:(add,a,C)=>{add(B(0.04,0.17,0.01).translate(0,0.455,0.086),C.pc);add(B(0.055,0.035,0.012).translate(0,0.543,0.087),C.pc)},
+  collar:(add,a,C)=>[-1,1].forEach(sg=>add(B(0.07,0.045,0.012).rotateZ(sg*0.35).translate(sg*0.04,0.535,0.087),C.pc)),
+  scarf:(add,a,C)=>{add(B(0.2,0.05,0.2).translate(0,0.572,0),C.pc);add(B(0.055,0.13,0.015).translate(0.05,0.49,0.09),C.pc)},
+  belt:(add,a,C)=>{add(B(0.256,0.035,0.166).translate(0,0.285,0),C.col==='#fafafa'?0x1a1a1a:0x3d2b1f);add(B(0.04,0.035,0.01).translate(0,0.285,0.085),GOLD)},
+  medal:(add,a,C)=>[-0.075,-0.035].forEach(x=>{add(B(0.02,0.03,0.008).translate(x,0.515,0.085),0xc0392b);add(CY(0.018,0.018,0.01,10).rotateX(Math.PI/2).translate(x,0.488,0.086),GOLD)}),
+  number:(add,a,C)=>{add(B(0.12,0.13,0.01).translate(0,0.43,-0.086),C.pc);add(B(0.03,0.09,0.012).translate(0,0.43,-0.088),0x1a1a1a)},
+  backpack:(add,a,C)=>{add(B(0.2,0.22,0.09).translate(0,0.42,-0.126),0x3a5a8c);[-1,1].forEach(sg=>add(B(0.025,0.25,0.012).translate(sg*0.075,0.43,0.086),0x2b4368))},
+  stetho:(add,a,C)=>{[-1,1].forEach(sg=>add(B(0.012,0.13,0.01).translate(sg*0.05,0.495,0.086),0x2b2b2b));add(B(0.112,0.012,0.01).translate(0,0.43,0.086),0x2b2b2b);add(CY(0.025,0.025,0.012,10).rotateX(Math.PI/2).translate(0,0.405,0.088),0x9aa3a8)},
+  stars:(add,a,C)=>[[0.06,0.46,0.086],[-0.05,0.36,0.086],[-0.06,0.5,-0.086],[0.05,0.33,-0.086],[0.065,0.18,0.068],[-0.065,0.1,0.068]].forEach(p=>add(new T3.OctahedronGeometry(0.022).translate(p[0],p[1],p[2]),GOLD)),
+  mic:(add,a,C)=>{add(CY(0.014,0.012,0.14,6).rotateX(Math.PI/2).translate(0,-0.275,0.1),0x333333,a.armR);add(SP(0.032).translate(0,-0.275,0.185),C.pc,a.armR)},
+  scroll:(add,a,C)=>add(CY(0.025,0.025,0.18,8).rotateZ(Math.PI/2).translate(0,-0.275,0.075),C.pc,a.armL),
+  lute:(add,a,C)=>{add(SP(0.09).scale(1,1.2,0.45).translate(0.04,0.36,0.115),0xb5651d);add(B(0.03,0.22,0.02).rotateZ(-0.7).translate(-0.06,0.47,0.12),0x6b4423)},
+  bucket:(add,a,C)=>{add(CY(0.06,0.05,0.08,10).translate(0,-0.39,0),0x8a8f98,a.armL);add(new T3.TorusGeometry(0.055,0.006,4,10,Math.PI).translate(0,-0.35,0),0x555555,a.armL)}})}
 function costumeLook(L,C){if(!C)return L;return Object.assign({},L,{shirt:C.col,pants:C.leg||C.col,hair:C.keepHair?L.hair:(C.hair||C.col),hat:-1},C.tall?{tall:L.tall*C.tall}:{},C.skin?{skin:C.skin}:{})} // C.tall: 큰 탈(엄청 큰 로봇)
 /* 탈·옷 조각 가운데 몸에 붙는 것은 한 덩어리로 합쳐 그린다(등록 국민이 많아져 휴대폰이 무거워지지 않게). 팔에 붙는 것만 따로 */
 function dressCostume(a,C){const L=[];dressParts(a,C,L);if(L.length){const m=new T3.Mesh(mergeGoods(L),std(0xffffff,{flatShading:false,roughness:0.75,vertexColors:true}));m.castShadow=!PHONE;a.g.add(m)}}
@@ -1897,7 +1961,7 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   // 광장(군중·집)을 가로지르지 않게 섬 둘레를 따라 돌아서 간다: 각도와 중심 거리를 따로 잇는다
   const way=c.slotI&&cityOn(c)?cityRoute(c,here,to):detour(c,here,to),y0=S?S.y1||0:0;
   q.s=Object.assign(wSeg(here,way.length?way[0]:to,a,c.slotI?1.5:1),{via:way.length?way.slice(1).concat([to]):null,next,face:fc,y0,y1:way.length?y0:y1,fy:y1})}
-function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(walk&&walk.q===q){const w=walk;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,w.x,w.z,w.face,{walk:w.mv?w.wph:0,y:w.mv?Math.abs(Math.sin(w.wph))*0.05*a.sc:0});a.g.position.y+=(w.gy==null?groundY(c,w.x,w.z):w.gy)-GY;citFx(c,q,'');return} // 내가 움직이는 국민
+function citizens(c){(c.cit||[]).forEach(q=>{const a=q.a;if(!a)return;if(DRESS&&pick&&pick.q===q){const z=cityOn(c)?wallAt(c,Math.PI/2)+1.6:Math.min((c.dirt.visible?c.dirt.scale.x:2)+2.2,edge(c,Math.PI/2,0.84)[1]);a.sc=c.psc*q.look.tall;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,0,z,0,{});a.g.position.y+=groundY(c,0,z)-GY;citFx(c,q,'');return} /* 꾸미기 미리 보기: 성문 앞 빈터에 앞을 보고 서 있는다(집이나 사람에 가리지 않게) */if(q.slot>=c.vis){a.g.visible=false;return}a.sc=c.psc*q.look.tall;if(walk&&walk.q===q){const w=walk;q.ox=q.oz=0;a.rod.visible=a.tool.visible=false;for(const k in a.props)a.props[k].visible=false;aPose(a,w.x,w.z,w.face,{walk:w.mv?w.wph:0,y:w.mv?Math.abs(Math.sin(w.wph))*0.05*a.sc:0});a.g.position.y+=(w.gy==null?groundY(c,w.x,w.z):w.gy)-GY;citFx(c,q,'');return} // 내가 움직이는 국민
   if(!q.s||now>=q.s.end)citNext(c,q);
   const S=q.s,u=now-S.start,x=S.to[0],z=S.to[1],act=S.act;const PF=PERF[act];a.rod.visible=act==='fish';a.tool.visible=act==='chop'||act==='farm'||!!(PF&&PF.p==='tool');for(const k in a.props)a.props[k].visible=!!(PF&&PF.p===k);
   if(act==='walk'){const v=Math.min(1,u/(S.end-S.start)),w=v*S.len*5.5/a.sc,P=f=>{const th=S.t0+S.dt*f,r=S.r0+(S.r1-S.r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]},A=P(v),B=P(Math.min(1,v+0.02)),C=v>0.98?P(v-0.02):A,D=v>0.98?A:B;
@@ -1933,11 +1997,15 @@ function separate(c,dt){if(REC||window.__nosep||!c.parts)return;const ox=c.ox||(
 
 const ring=new T3.Mesh(new T3.TorusGeometry(0.34,0.045,8,28).rotateX(Math.PI/2),new T3.MeshBasicMaterial({color:0xffcd46}));ring.visible=false;scene.add(ring);
 function citRing(){ring.visible=!!pick&&pick.q.slot<pick.c.vis;if(!ring.visible)return;const c=pick.c,P=citPos(c,pick.q);ring.position.set(c.x+P[0],(pick.q.a?pick.q.a.g.position.y:GY)+0.06,c.z+P[1]);ring.scale.setScalar(c.psc*(1+0.12*Math.sin(now*4)))}
-function drawCit(ctx,W,H,k){const close=false; // 이름표는 누른(찾은) 한 사람만 띄운다. 수백 명 이름표가 화면을 덮지 않게(사용자)
+function drawCit(ctx,W,H,k){if(DRESS)return;const close=false; // 이름표는 누른(찾은) 한 사람만 띄운다. 수백 명 이름표가 화면을 덮지 않게(사용자)
   ctx.textAlign='center';[0,1].forEach(pass=>CITIES.forEach(c=>(c.cit||[]).forEach(q=>{const sel=!!pick&&pick.q===q;if(sel!==!!pass||(!sel&&!close)||q.slot>=c.vis)return;
   const P=citPos(c,q),s=proj(c.x+P[0],(q.a?q.a.g.position.y:GY)+c.psc*q.look.tall*1.0+0.12,c.z+P[1],W,H);if(!s||s[0]<-200||s[0]>W+200)return;const kk=k*(sel?1.5:1),t='@'+q.id;
   ctx.font='700 '+24*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk,h=38*kk;ctx.fillStyle=sel?'#ffcd46':'rgba(10,24,38,.82)';rr(ctx,s[0]-w/2,s[1]-h,w,h,h/2);ctx.fill();
-  ctx.fillStyle=sel?'#0e1a3a':'#fff';ctx.fillText(t,s[0],s[1]-h/2+8.5*kk)})))}
+  ctx.fillStyle=sel?'#0e1a3a':'#fff';ctx.fillText(t,s[0],s[1]-h/2+8.5*kk)})));
+  if(WHO.size&&!REC)CITIES.forEach(c=>(c.cit||[]).forEach(q=>{const nk=WHO.get(c.id+':'+q.id);if(!nk||(pick&&pick.q===q)||q.slot>=c.vis)return;
+    const P=citPos(c,q),s=proj(c.x+P[0],(q.a?q.a.g.position.y:GY)+c.psc*q.look.tall*1.0+0.12,c.z+P[1],W,H);if(!s||s[0]<-200||s[0]>W+200)return;
+    ctx.font='700 '+22*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(nk).width+40*k,h=36*k,x=s[0]-w/2,y=s[1]-h;ctx.fillStyle='rgba(14,26,58,.9)';rr(ctx,x,y,w,h,h/2);ctx.fill();
+    ctx.fillStyle='#4be07a';ctx.beginPath();ctx.arc(x+15*k,y+h/2,5*k,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(nk,s[0]+7*k,y+h/2+8*k)}))}
 // 사람 정보 카드: 누구인지, 지금 뭘 하는지, 직업이 뭔지. 사람을 누르거나 아이디로 찾으면 뜬다
 function jobOf(c,q){if(!q.id)return '';const T=Date.now(),last={};JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T)last[x.job]=x});let j=q.job||'';for(const k in last)if(!last[k].out&&normId(last[k].user)===q.id)j=k;return j} // 같은 자리는 가장 나중에 된 사람, 탄핵되면 빈다
 function actOf(q,c){return q.say?q.say:q.a&&q.s?ACTS[q.s.act]:c&&c.atF&&c.atF[q.slot]&&!q.a?'불을 쬐는 중':q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
@@ -1967,12 +2035,16 @@ const _fxv=new T3.Vector3();
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';say.classList.add('pc');
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
-  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요");/* 안내 글은 단추보다 먼저(단추 옆에 이어 붙어 줄이 끊기지 않게) */{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}}
+  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요");/* 안내 글은 단추보다 먼저(단추 옆에 이어 붙어 줄이 끊기지 않게) */{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='[광고] 🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}}
 function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'팔로워 왕국',text:'팔로워 왕국에 사는 내 국민',url:u}).catch(()=>{});return}
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요. 친구에게 붙여 넣어 보내 보세요'),()=>toast(u))}
 /* 주민증 이미지(2026-12-10 사용자 "응": 성장 기획서 '자기 캐릭터를 공유하게 만든다'). 스토리 크기 1080×1920.
    지금 화면(내 캐릭터를 비추는 3D 지도) 가운데를 잘라 넣고 아이디·나라·직업·지금 하는 일을 적는다. 등록 번호는 넣지 않는다 */
+/* 퀘스트 '내 주민증 만들기'(2026-12-12 사용자): 로그인해서 연결한 내 국민의 주민증을 만들면 코인. 남의 주민증은 해당 없음. 이미 받았으면 조용히 넘어간다 */
+/* 매일 퀘스트 '오늘 내 캐릭터로 돌아다니기'(2026-12-13): 로그인해서 연결한 내 캐릭터로 걷기 시작하면 받는다. 한 창에서 한 번만 보낸다 */
+let walkQ=0;function walkQuest(c,q){if(walkQ||MINE!==c.id+':'+q.id)return;walkQ=1;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'walk'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🚶 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),400)}).catch(()=>{})}
+function cardQuest(c,q){if(MINE!==c.id+':'+q.id)return;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'card'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🪪 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),2600)}).catch(()=>{})}
 async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만드는 중이에요');
   try{await Promise.all(['900 64px "Noto Sans KR"','700 40px "Noto Sans KR"','500 34px "Noto Sans KR"'].map(f=>document.fonts.load(f)))}catch(e){}
   // 증명사진: 내 캐릭터만 따로(레이어 7) 밝은 배경에 찍는다. 주변 사람·지붕에 가리지 않게. 찍고 나서 그대로 되돌린다
@@ -2001,7 +2073,7 @@ async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만�
   x.fillStyle='#f1c66b';rr(150,1700,780,120,30);x.fill();x.fillStyle='#0b1230';x.font='900 40px "Noto Sans KR"';x.fillText('나도 국민 되기 · followerkingdom.com',W/2,1752);
   x.font='500 30px "Noto Sans KR"';x.fillText("영상 댓글에 '국민 등록'이라고 쓰면 캐릭터가 생겨요",W/2,1798);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
-  const name='팔로워왕국_주민증_'+q.id+'.png',file=new File([blob],name,{type:'image/png'});clk('card',c.id);/* 주민증 만든 횟수를 나라별 숫자로만 센다(2026-12-13) */
+  const name='팔로워왕국_주민증_'+q.id+'.png',file=new File([blob],name,{type:'image/png'});cardQuest(c,q);clk('card',c.id);/* 주민증 만든 횟수를 나라별 숫자로만 센다(2026-12-13) */
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'팔로워 왕국 주민증'});return}catch(e){if(e&&e.name==='AbortError')return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('주민증을 저장했어요. 스토리에 올려 친구를 불러 보세요')}
 function cardTick(){if(!pick)return;const say=document.getElementById('say');if(say._act&&say.style.display!=='none'){const t=actOf(pick.q,pick.c);if(say._act.nodeValue!==t)say._act.nodeValue=t}}
@@ -2020,9 +2092,10 @@ function showJob(h){const c=h.c,j=h.j,say=document.getElementById('say');pick=nu
   el('nm',j.user||j.job);ln('나라',c.name);ln('자리',j.job);ln('',LEAD.test(j.job)?'좋아요 1등 댓글로 뽑힌 최고 권위자예요':'좋아요 1등 댓글로 뽑혔어요')}
 function showShop(h){const c=h.c,S=h.S,say=document.getElementById('say');if(!h.back)pick=null;say._shop=1;say.style.display='block';say.textContent='';say.classList.remove('pc');
   const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;say.appendChild(e);return e};
+  el('span','ad top','[광고] 이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'); // 2026-12-11 쿠팡 반려: 대가 문구는 카드 맨 위에 크고 밝게
   el('span','nm',S.icon+' '+c.name+' '+S.title);el('span','ln',S.story.replace('{n}',c.name));
   clk('open',S.title);  const a=el('a','shop',(S.btn||S.item)+' ▶');a.href=S.url;a.target='_blank';a.rel='sponsored noopener';a.addEventListener('click',()=>clk('go',S.title+' · '+(S.btn||S.item)));
-  el('span','ad','누르면 쿠팡으로 이동해요. 이 간판은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.');
+  el('span','ad','누르면 쿠팡으로 이동해요.');
   if(h.back){const b=el('button','jshop','← 내 캐릭터로');b.type='button';b.addEventListener('click',()=>{pick={c,q:h.back};say._shop=0;shotName='cit';shotT0=now;showCard(c,h.back);playBtn(c,h.back)})}}
 function hideCard(){pick=null;document.getElementById('say')._shop=0;document.getElementById('say').style.display='none'}
 // 누른 자리의 사람: 누른 곳이 몸 한가운데에 가장 가까운 사람을 고른다. 크게 보이는(앞에 선) 사람에게 점수를 조금 더 줘서 뒤에 가려진 사람이 잡히지 않게 한다
@@ -2043,8 +2116,17 @@ function findCit(raw){const id=normId(raw),say=document.getElementById('say');if
 function nearIds(id){const L=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return d[a.length][b.length]};
   const out=[];for(const c of CITIES)for(const q of c.cit||[])if(q.id&&(L(id,q.id)<=2||(id.length>=4&&q.id.indexOf(id)===0)))out.push(q.id);return out.slice(0,3)}
 loadVisits();
-function loadCitizens(){fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{applyCitizens(d);const me=new URLSearchParams(location.search).get('me');
+function dressPick(first){const c=CITIES.find(x=>x.id===DRESS.slice(0,2)),q=c&&(c.cit||[]).find(x=>x.id===DRESS.slice(3));if(!q){pick=null;return}
+  const old=pick&&pick.q;if(old&&old!==q&&old.s){q.s=old.s;q.r=old.r} // 옷을 갈아입혀도 하던 일과 자리는 그대로
+  pick={c,q};if(first){CITIES.forEach(x=>{(x.parts||[]).concat(x.hats||[]).forEach(m=>m.visible=false)}); /* 둘레 사람들에 가리지 않게 군중은 숨긴다 */shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;setTimeout(()=>setShot('cit',0,true),120); /* 멀리서 날아오지 않고 바로 가까이 */try{parent.postMessage({t:'fk-dress-ready'},location.origin)}catch(e){}}}
+addEventListener('message',e=>{if(!DRESS||e.origin!==location.origin||!e.data||e.data.t!=='fk-look')return;
+  if(e.data.look)LOOKS[DRESS]=e.data.look;else delete LOOKS[DRESS];if(CITDATA&&ready){applyCitizens(CITDATA);dressPick(!pick)}});
+function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').then(r=>r.ok?r.json():null).catch(()=>null);
+  Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
+  /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 지도를 열면 바로 내 캐릭터가 되어 걸어 다닌다(2026-12-12 사용자: "조종해서 다니는 기능"). 주소에 me·go 가 있으면 그쪽이 먼저다 */
+  if(!REC&&!EMB&&!DRESS)fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
+    MINE=c.id+':'+id;if(!q0.a)applyCitizens(CITDATA);if(me||new URLSearchParams(location.search).get('go'))return;let n=0;const go=()=>{if(pick||walk)return;const q=(c.cit||[]).find(x=>x.id===id);if(!ready||!q||(!q.a&&q.slot<figTotal(c)&&n++<25)||(q.a&&!q.a.g.visible&&n++<25))return setTimeout(go,200);document.getElementById('who').value=id;findCit(id);if(pick&&pick.q===q&&q.a)playAs(c,q)};setTimeout(go,300)}).catch(()=>{})
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
 /* ---------- 콜로세움 섬과 다리(2026-12-12 사용자: "섬 가운데에 콜로세움을 만들어서 거기서 싸움", "섬에서 가운데 콜로세움으로 갈 수 있는 길") ----------
@@ -2152,7 +2234,7 @@ function arenaBuild(){const A=ARENA,g=A.g;while(g.children.length){const o=g.chi
     const rt=AG?Ro+0.2:Ro-0.2+GT/2,PT=AG?GH+0.1:Hg+0.55,pole=new T3.Mesh(new T3.CylinderGeometry(0.05,0.05,1.5,6),std(0xeeeeee));pole.position.set(ux*rt,GY+PT+0.75,uz*rt);g.add(pole);
     const fl=new T3.Mesh(new T3.BoxGeometry(0.04,0.55,0.85),std(col));fl.position.set(ux*rt+tx*0.44,GY+PT+1.2,uz*rt+tz*0.44);fl.rotation.y=-a;g.add(fl)});
 }
-function arenaTick(){ARENA.g.visible=ARENA.on&&ARENA.rise>0;if(!ARENA.g.visible)return;ARENA.g.position.y=-(1-ARENA.rise)*5;crowdShow();if(ARENA.flames)ARENA.flames.forEach(f=>{const v=1+0.18*Math.sin(now*11+f.userData.ph)+0.1*Math.sin(now*17.3+f.userData.ph*2);f.scale.set(1,v,1)});const k=CITIES.map(c=>c.x.toFixed(1)+','+c.z.toFixed(1)+','+(cityOn(c)&&c.plan?c.plan.key:'-')+','+(c.cit?c.cit.length:0)).join('|')+'|'+(typeof LOOKS==='object'?Object.keys(LOOKS).length:0);if(k===ARENA.key)return;ARENA.key=k;arenaBuild();ARENA.g.position.y=-(1-ARENA.rise)*5;crowdShow()}
+function arenaTick(){ARENA.g.visible=ARENA.on&&ARENA.rise>0;if(!ARENA.g.visible)return;ARENA.g.position.y=-(1-ARENA.rise)*5;crowdShow();if(ARENA.flames)ARENA.flames.forEach(f=>{const v=1+0.18*Math.sin(now*11+f.userData.ph)+0.1*Math.sin(now*17.3+f.userData.ph*2);f.scale.set(1,v,1)});const k=CITIES.map(c=>c.x.toFixed(1)+','+c.z.toFixed(1)+','+(cityOn(c)&&c.plan?c.plan.key:'-')+','+(c.cit?c.cit.length:0)).join('|')+'|'+Object.keys(LOOKS).length;if(k===ARENA.key)return;ARENA.key=k;arenaBuild();ARENA.g.position.y=-(1-ARENA.rise)*5;crowdShow()}
 // 걸어 다닐 때: 다리 위인지, 경기장 섬 땅인지. 맞으면 그 높이를, 아니면 null
 function arenaY(X,Z){if(!ARENA.on||!ARENA.key||ARENA.rise<1)return null;const A=ARENA;for(const b of A.br){const px=X-b.Sx,pz=Z-b.Sz,t=(px*b.dx+pz*b.dz)/b.L,perp=Math.abs(px*b.dz-pz*b.dx);if(t>=-0.08&&t<=1.04&&perp<0.6)return b.y(t)+0.1}
   const d=Math.hypot(X-A.x,Z-A.z);return d<=0.9*A.R?arenaGround(d):null}
@@ -2223,7 +2305,8 @@ function warTick(){const C=WAR.cfg;if(!C)return;const A=ARENA,t=warNow();
     WAR.box.position.set(WAR.bx,a[1]+(b[1]-a[1])*f+(u>0&&u<1?Math.abs(Math.sin(t*9))*0.05:0),WAR.bz);WAR.box.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2])}
   if(shotName==='arena'||shotName==='warship'){const want=WAR.box&&t>=27.3?'warship':'arena';if(shotName!==want){shotName=want;shotT0=now}}
   if(REC&&manual)setShot(shotName,now-shotT0,false)}
-function warDraw(ctx,W,H,k){const C=WAR.cfg;if(!C)return;const t=warNow(),cty=id=>{const c=CITIES.find(c=>c.id===id)||{name:id,color:'#fff'};return C.names?{name:C.names[id]||c.name,color:'#9aa3ad'}:c};ctx.save();ctx.textAlign='center';
+function warDraw(ctx,W,H,k){const C=WAR.cfg;if(!C||(window.kingdomRec&&window.kingdomRec.noBanner))return; // 썸네일(clean)에는 대결 글씨를 빼고 장면만
+const t=warNow(),cty=id=>{const c=CITIES.find(c=>c.id===id)||{name:id,color:'#fff'};return C.names?{name:C.names[id]||c.name,color:'#9aa3ad'}:c};ctx.save();ctx.textAlign='center';
   if(t>=3.5&&t<21.5)WAR.wp.forEach(w=>{const q=proj(w.x,w.y+2.0+(w.i%2)*1.1,w.z,W,H);if(!q)return;const stop=9.5+1.6*w.i,u=wcl((t-6.5)/(stop-6.5)),v=t<6.5?null:spinVal(u,w.f.power,46+w.i*9,w.i);
     ctx.font='700 '+26*k+'px "Noto Sans KR", sans-serif';const bw=Math.max(170*k,ctx.measureText(w.f.weapon).width+36*k),bh=(v==null?66:122)*k,x=q[0]-bw/2,y=q[1]-bh;ctx.globalAlpha=wcl(21.5-t);
     ctx.fillStyle='rgba(10,24,38,.88)';rr(ctx,x,y,bw,bh,16*k);ctx.fill();ctx.fillStyle=cty(w.f.id).color;rr(ctx,x+14*k,y,bw-28*k,6*k,3*k);ctx.fill();
@@ -2255,7 +2338,7 @@ function enterWalk(c){visitOnce(c);const e=edge(c,Math.PI/2,0.84),Rd=(c.dirt.vis
 function playBtn(c,q){if(!q.a||REC||EMB)return;const b=document.createElement('button');b.type='button';b.className='jshop play';b.textContent='🚶 내 캐릭터로 돌아다니기';b.addEventListener('click',()=>playAs(c,q));document.getElementById('say').appendChild(b)}
 // "그만 걷기": 내 캐릭터였으면 그 사람을 보는 자리로 돌아가 카드(다시 걷기 단추 포함)를 띄운다. 1인칭 걷기였으면 위에서 보는 자리로
 function quitWalk(){if(!walk)return;const w=walk;exitWalk();if(w.q){pick={c:w.c,q:w.q};shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;showCard(w.c,w.q);playBtn(w.c,w.q)}else navMark('')}
-function playAs(c,q){if(!q.a||REC)return;const P=q.a.g.position,ry=q.a.g.rotation.y;outT=null;
+function playAs(c,q){if(!q.a||REC)return;walkQuest(c,q);const P=q.a.g.position,ry=q.a.g.rotation.y;outT=null;
   walk={c,q,x:P.x,z:P.z,yaw:ry,face:ry,p:-0.42,wph:0,t0:now,from:{pos:camera.position.clone(),q:camera.quaternion.clone(),fov:camera.fov}};pick={c,q};joy.x=joy.y=0;
   document.body.classList.add('walk','tp');document.getElementById('say').style.display='none';document.getElementById('hint').style.display='';navMark(c.id)}
 function tpApply(dt){const w=walk,c=w.c,q=w.q,a=q.a;if(!a||q.slot>=c.vis){exitWalk();return}const sc=a.sc,u=w.from?Math.min(1,(now-w.t0)/1.0):1;
