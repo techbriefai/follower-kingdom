@@ -461,7 +461,7 @@ function cityInit(c){if(!BM)BM={w:bldMat(false),g:bldMat(true)};const mk=(geo,ma
   c.B={w:mk(GB.box,BM.w,280),g:mk(GB.box,BM.g,240),p:mk(GB.box,std(0xffffff),1100),r:mk(GB.pyr,std(0xffffff),240),c:mk(GB.cyl,sm(),240),k:mk(GB.cone,sm(),140),d:mk(GB.dome,sm(),90),
     l:mk(GB.box,new T3.MeshBasicMaterial({color:0xffffff}),320,false),s:mk(GB.puff,new T3.MeshBasicMaterial({color:0xececec,transparent:true,opacity:0.72,depthWrite:false}),40,false)}}
 function treesRefresh(c){const N=c.fig,Rd=c.dirt.scale.x,pm=c.plan&&cityOn(c,N);
-  c.trees.forEach((t,i)=>{const hide=(pm?t.f<WALLF+0.045:(t.ring||N>0&&t.d<Rd+0.9))||c.bpos.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<3.9)||(c.keep||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.r)||(c.cityB||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.rad+0.7),sc=(t.vis=!hide)?t.s:0;
+  c.trees.forEach((t,i)=>{const hide=(pm?t.f<WALLF+0.045||Math.hypot(t.x,t.z)-wallAt(c,Math.atan2(t.z,t.x))<0.6+0.95*t.s: /* 2026-12-16 잎이 성벽을 뚫고 나오던 것: 잎 크기만큼 더 띄운다 */(t.ring||N>0&&t.d<Rd+0.9))||c.bpos.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<3.9)||(c.keep||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.r)||(c.cityB||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.rad+0.7),sc=(t.vis=!hide)?t.s:0;
     put(c.tTrunk,i,t.x,GY-0.05,t.z,t.r,sc);put(c.tPine,i,t.x,GY-0.05,t.z,t.r,t.pine?sc:0);put(c.tBall,i,t.x,GY-0.05,t.z,t.r,t.pine?0:sc)});
   [c.tTrunk,c.tPine,c.tBall].forEach(m=>m.instanceMatrix.needsUpdate=true)}
 /* ---------- 도시 계획(철기 시대부터): 가운데 작은 광장(우물과 장터), 광장에서 뻗는 큰길(앞문·부두·뒤·왼쪽·오른쪽), 둥근 골목, 길을 따라 늘어선 집 줄,
@@ -569,8 +569,9 @@ function cityGround(c,P){if(c.cgK===P.key&&c.cgm)return;c.cgK=P.key;const S=Math
     c.cgm=new T3.Mesh(new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T3.MeshStandardMaterial({map:t,alphaTest:0.5,roughness:0.95}));c.cgm.receiveShadow=true;c.cgm.position.y=GY+0.02;c.g.add(c.cgm);c.cgc=cv}
   c.cgm.scale.set(2*S,1,2*S);const x=c.cgc.getContext('2d'),rg=rnd(c.k*313+3);x.clearRect(0,0,N,N);
   const loop=(g,f)=>{g.beginPath();for(let i=0;i<=160;i++){const a=i/160*6.2832,r=f(a),X=px(Math.cos(a)*r),Y=px(Math.sin(a)*r);i?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath()};
-  const ST=P.sty;x.fillStyle=ST<=2?'#a9ae74':ST===3?'#b8aa7b':'#b9a37c';loop(x,a=>wallAt(c,a)+0.2);x.fill();
+  const ST=P.sty;x.fillStyle=ST<=2?'#a9ae74':ST===3?'#b8aa7b':'#b9a37c';loop(x,a=>wallAt(c,a)+0.2);x.fill();x.globalCompositeOperation='source-atop'; // 점무늬가 성벽 밖 풀밭에 튀지 않게(2026-12-16)
   for(let i=0;i<5200;i++){const a=rg()*6.2832,r=Math.sqrt(rg())*S;x.fillStyle=rg()<0.5?'rgba(120,96,60,.10)':'rgba(255,240,210,.10)';x.beginPath();x.arc(px(Math.cos(a)*r),px(Math.sin(a)*r),(0.2+rg()*0.5)*k,0,6.2832);x.fill()}
+  x.globalCompositeOperation='source-over';
   const L=document.createElement('canvas');L.width=L.height=N;const y=L.getContext('2d');
   const streets=(g,w)=>{g.lineCap='round';g.lineJoin='round';g.lineWidth=w;g.beginPath();g.arc(px(0),px(0),(P.Rpl+0.4)*k+(w-CW*k)/2,0,6.2832);g.fill();
     P.rad.forEach(R=>{g.beginPath();const a=pol(R.a,Math.max(R.r0,P.Rpl)),b=pol(R.a,R.rw+0.9);g.moveTo(px(a[0]),px(a[1]));g.lineTo(px(b[0]),px(b[1]));g.stroke()});
@@ -629,8 +630,8 @@ function cityscape(c){const era=c.era,act=era>=2&&c.vis>0;
       else{const fl=1+(h2>0.55?1:0);A('n',0,0,0,1.8,1.8*(fl>1?1.3:1),1.8,pk([0xffffff,0xf1f1ee,0xe9e6df],h3))}}
     else if(tier===4){if(h1<0.14){A('c',0,0,0,0.9,2.4,0.9,pk(PAL.stone,h3));A('p',0,2.4,0,1.3,0.14,1.3,0x7a5a3a);A('k',0,2.54,0,1.4,0.8,1.4,0x6b4a30);rad=0.75}
       else{const fl=1+(h2>0.55?1:0);A('w',0,0,0,1.5,fl*F,1.5,pk(PAL.stone,h3));A('r',0,fl*F,0,1.8,0.75,1.8,pk(PAL.slate,h(4)))}}
-    else if(tier===5){const fl=2+(h2>0.7&&hb>0.4?1:0);A('w',0,0,0,1.5,fl*F,1.5,pk(PAL.plaster.concat(PAL.stone),h3));A('r',0,fl*F,0,1.8,1.15,1.8,h(4)<(era>=6?0.12:0.35)?c.roof:pk(PAL.tile,h(5)));A('p',0.4,fl*F+0.3,0.2,0.2,0.6,0.2,0x8a7f72)}
-    else if(tier===6){const w=h1<0.5?1.5:2,fl=2+Math.floor(h2*(1.4+2.2*hb));A('w',0,0,0,w,fl*F,1.5,pk(PAL.plaster,h3));A('p',0,fl*F,0,w+0.14,0.08,1.64,0xe9e0cf);A('r',0,fl*F+0.08,0,w+0.2,0.85,1.7,pk(PAL.tile,h(4)));A('p',w*0.25,fl*F+0.3,0.2,0.2,0.6,0.2,0x8a7f72);rad=w*0.62}
+    else if(tier===5){const fl=2+(h2>0.7&&hb>0.4?1:0);A('w',0,0,0,1.5,fl*F,1.5,pk(PAL.plaster.concat(PAL.stone),h3));A('r',0,fl*F,0,1.6,1.1,1.6,h(4)<(era>=6?0.12:0.35)?c.roof:pk(PAL.tile,h(5)));A('p',0.4,fl*F+0.3,0.2,0.2,0.6,0.2,0x8a7f72)}
+    else if(tier===6){const w=h1<0.5?1.45:1.75,fl=2+Math.floor(h2*(1.4+2.2*hb));A('w',0,0,0,w,fl*F,1.5,pk(PAL.plaster,h3));A('p',0,fl*F,0,w+0.06,0.08,1.54,0xe9e0cf);A('r',0,fl*F+0.08,0,w+0.1,0.85,1.57,pk(PAL.tile,h(4)));A('p',w*0.25,fl*F+0.3,0.2,0.2,0.6,0.2,0x8a7f72);rad=w*0.62}
     else if(tier===7){if(h1<0.2){A('w',0,0,0,2.5,1.2,2,pk(PAL.brick,h3));for(let j=-1;j<=1;j++)A('r',j*0.83,1.2,0,0.83,0.5,2,0x6b6f76);const H=4.2+1.8*h(4);A('c',0.9,0,-0.55,0.42,H,0.42,0x8a4a38);A('c',0.9,H,-0.55,0.52,0.14,0.52,0x4a3530);const q=loc(0.9,-0.55);c.smk.push([q[0],H+0.2,q[1]]);rad=1.5}
       else{const fl=3+Math.floor(h2*(1.5+4.5*hb));A('w',0,0,0,2,fl*F,2,pk(PAL.brick,h3));A('p',0,fl*F,0,2.14,0.14,2.14,0x5d4239);A('p',0.5,fl*F+0.14,0.4,0.22,0.5,0.22,0x6b4a40);A('p',-0.5,fl*F+0.14,-0.3,0.22,0.5,0.22,0x6b4a40);rad=1.25}}
     else if(tier===8){const g=0.55+0.45*p;if(h1<0.62){const w=pk([1.5,2,2,2.5],h(4)),d=h(5)<0.5?w:2,col=pk(PAL.glass,h3);let fl=Math.round((5+h2*9+hb*hb*24)*g);if(hb<0.3)fl=Math.min(fl,7);let H=fl*F;A('g',0,0,0,w,H,d,col);A('p',0,H,0,w+0.06,0.1,d+0.06,0x717c88);H+=0.1;
@@ -687,7 +688,7 @@ function nameBoard(name){const g=new T3.Group(),dk=std(0x5f3d22);g.position.set(
   const pg=new T3.PlaneGeometry(0.8,0.32);[0,Math.PI].forEach(r=>{const b=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));b.position.set(0,0.86,Math.cos(r)*0.028);b.rotation.y=r;g.add(b)});return g}
 function buildModels(c){const T=Date.now(),list=c.builds.filter(e=>e.t<=T),PL=c.era>=2&&figTotal(c)>0?cityPlan(c):null,bk=list.length+'|'+(PL?PL.key:'');if(bk===c.bposK)return;c.bposK=bk;
   while(c.bgroup.children.length)c.bgroup.remove(c.bgroup.children[0]);c.bpos=[];
-  list.forEach((e,j)=>{const sp=PL&&PL.spots[PL.spots.length-1-j],a=-2.2+j*0.75,r=Math.min(15,Math.max(8,c.Rc+5.2)),x=sp?sp.x:Math.cos(a)*r,z=sp?sp.z:Math.sin(a)*r,h=new T3.Group();h.position.set(x,GY,z);h.rotation.y=sp?Math.atan2(-x,-z):-a+Math.PI/2;h.scale.setScalar(1.6);
+  list.forEach((e,j)=>{const sp=PL&&PL.spots[PL.spots.length-1-j],a=-2.2+j*0.75,r=Math.min(15,Math.max(8,c.Rc+5.2)),x=sp?sp.x*0.965:Math.cos(a)*r,z=sp?sp.z*0.965:Math.sin(a)*r,h=new T3.Group();h.position.set(x,GY,z);h.rotation.y=sp?Math.atan2(-x,-z):-a+Math.PI/2;h.scale.setScalar(1.6);
     if(MDL.cabin){const m=new T3.Mesh(MDL.cabin.geo,MDL.cabin.mat);m.scale.setScalar(2.6);m.castShadow=true;m.receiveShadow=true;h.add(m)} // 통나무집 3D 모델
     else{const w=new T3.Mesh(new T3.BoxGeometry(2.3,1.6,1.9).translate(0,0.8,0),std(0xb07a47)),rf=new T3.Mesh(new T3.ConeGeometry(2.0,1.3,4).rotateY(Math.PI/4).translate(0,2.25,0),std(0x7a4a22));
     const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)})}const nb=nameBoard(e.name);if(MDL.cabin)nb.position.set(1.0,0,1.1);h.add(nb);c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y})});
@@ -1595,8 +1596,9 @@ function loadWorld(first){fetch('world.json',{cache:'no-store'}).then(r=>r.text(
    모습은 아이디에서 정해지므로 같은 아이디는 언제나 같은 모습이다 */
 const CSHIRT=['#ff595e','#ff924c','#ffca3a','#c5ca30','#8ac926','#36949d','#1982c4','#4267ac','#6a4c93','#ff70a6','#ffffff','#2b2d42','#70d6ff','#f4a261'],
   CHAIR=['#111111','#2b1d14','#5a3b22','#8a5a2b','#d9b36a','#c0392b','#ff8fab','#5b8def','#e8e8e8','#7b2cbf'],HATMAX=600;
-const CAPGEO=mergeGeo([new T3.SphereGeometry(0.168,12,6,0,Math.PI*2,0,Math.PI*0.42).translate(0,0.745,0),new T3.CylinderGeometry(0.1,0.1,0.02,10).scale(1,1,0.8).translate(0,0.79,0.15)]),
-  BUNGEO=new T3.SphereGeometry(0.08,10,8).translate(0,0.915,-0.03),RIBGEO=mergeGeo([new T3.ConeGeometry(0.06,0.11,6).rotateZ(Math.PI/2).translate(-0.05,0.89,0),new T3.ConeGeometry(0.06,0.11,6).rotateZ(-Math.PI/2).translate(0.05,0.89,0)]);
+/* 2026-12-16 사용자: 기본 모자가 머리 안에 파묻혀 있었다. 네모 머리(머리카락 윗면 y 0.908, 앞 z 0.141)에서는 그 위에 얹는다 */
+const CAPGEO=BLOCK?mergeGeo([new T3.BoxGeometry(0.32,0.085,0.31).translate(0,0.945,-0.004),new T3.BoxGeometry(0.27,0.022,0.13).translate(0,0.916,0.205)]):mergeGeo([new T3.SphereGeometry(0.168,12,6,0,Math.PI*2,0,Math.PI*0.42).translate(0,0.745,0),new T3.CylinderGeometry(0.1,0.1,0.02,10).scale(1,1,0.8).translate(0,0.79,0.15)]),
+  BUNGEO=new T3.SphereGeometry(0.08,10,8).translate(0,BLOCK?0.965:0.915,-0.03),RIBGEO=BLOCK?mergeGeo([new T3.ConeGeometry(0.065,0.12,6).rotateZ(-Math.PI/2).translate(-0.06,0.965,0),new T3.ConeGeometry(0.065,0.12,6).rotateZ(Math.PI/2).translate(0.06,0.965,0),new T3.BoxGeometry(0.05,0.06,0.06).translate(0,0.95,0)]):mergeGeo([new T3.ConeGeometry(0.06,0.11,6).rotateZ(Math.PI/2).translate(-0.05,0.89,0),new T3.ConeGeometry(0.06,0.11,6).rotateZ(-Math.PI/2).translate(0.05,0.89,0)]);
 let pick=null;
 function hashStr(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function normId(v){return String(v||'').trim().replace(/^@+/,'').toLowerCase()}
