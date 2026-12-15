@@ -1043,6 +1043,61 @@ const MARK={
     const a=m.act(-0.3,1.2,[0,3]),b=m.act(1.5,1.4,[0.9,0.8],0x8a8f96),c=m.act(-1.5,-1.0,[-0.9,-0.8],0x8a8f96);
     m.up(t=>{const k=m.c.shipK!=null?m.c.shipK:1;flag.rotation.y=0.25*Math.sin(t*3);flag.visible=k>0.2;
       aPose(a,a.p[0],a.p[1],a.ry,{y:0.78*m.k,rx:k>=1?-2.7+0.3*Math.sin(t*6):-0.3,lx:-0.2});aPose(b,b.p[0],b.p[1],b.ry,hamr(t*0.6));aPose(c,c.p[0],c.p[1],c.ry,hamr(t*0.6+1.1))})}},
+  dragons:{say:'드래곤을 돌보는 중',r:2.7,h:4.4,out:1,f(m){ // 인스타국 13일차 1등(좋아요 38): 드래곤을 길들여 드래곤 기사단. 생선을 먹여 길들이고(ph0) 기사가 타고 난다(ph1)
+    m.Cy(0x86b45a,0,0,0,5.0,0.04);for(let i=0;i<11;i++){const a=-2.6+i*0.3+0.4,x=Math.sin(a+Math.PI)*2.45,z=Math.cos(a+Math.PI)*2.45;m.Sp(i%2?0x9b9486:0xb3ac9d,x,0.1,z,0.5,0.36,0.46)} // 뒤쪽을 두른 바위 둥지
+    m.Cy(0xd9b25a,-1.45,0.04,-0.5,1.9,0.14);m.Cy(0xc79c45,-1.45,0.16,-0.5,1.5,0.06);
+    m.Cy(0x5b3a1e,0.2,0,1.75,0.5,0.4);[[-0.1,0],[0.08,0.06],[0,-0.1]].forEach(q=>m.Sp(0x9fb4c4,0.2+q[0],0.44,1.75+q[1],0.3,0.1,0.12)); // 생선 통
+    m.Cy(0x6b4423,2.2,0,-1.2,0.07,2.9);m.B(new T3.Color(m.c.color).getHex(),1.74,2.05,-1.2,0.85,0.75,0.05);m.Co(0xf2c14e,2.2,2.9,-1.2,0.15,0.22);m.Sp(0xf2c14e,1.72,2.42,-1.17,0.34,0.34,0.08); // 기사단 깃발
+    const drg=(col,bel,wc)=>{const g=new T3.Group();m.f.add(g);const put=(fn,x,y,z)=>{const o=m.dyn(fn);g.add(o);o.position.set(x||0,y||0,z||0);return o};
+      put(p=>{p.Sp(col,0,0.62,0,0.78,0.72,1.3);p.Sp(bel,0,0.52,0.12,0.6,0.58,1.05);[[0,0.85,0.6,0.42],[0,1.08,0.78,0.36],[0,1.3,0.92,0.34]].forEach(q=>p.Sp(col,q[0],q[1],q[2],q[3]));
+        [[0.6,-0.68,0.46],[0.52,-0.98,0.34],[0.46,-1.24,0.24],[0.45,-1.46,0.16]].forEach(q=>p.Sp(col,0,q[0],q[1],q[2]));p.Co(0xf2c14e,0,0.4,-1.62,0.22,0.26,{rx:-PI2});
+        [[0.98,-0.28],[0.94,-0.52],[0.8,-0.78],[0.64,-1.02],[1.3,0.6],[1.1,0.46]].forEach(q=>p.Co(0xf2c14e,0,q[0]-0.04,q[1],0.13,0.2))}); // 몸, 목, 꼬리, 등 가시
+      const hd=put(p=>{p.B(col,0,-0.06,0.05,0.44,0.36,0.44);p.B(col,0,-0.04,0.36,0.34,0.2,0.32);p.B(bel,0,-0.08,0.34,0.3,0.06,0.3);[-1,1].forEach(s=>{p.B(0xffffff,s*0.19,0.12,0.24,0.1,0.13,0.06);p.B(0x1c1a17,s*0.19,0.13,0.265,0.05,0.09,0.04);p.Co(0xf2e3b5,s*0.14,0.28,-0.02,0.1,0.28,{rx:-0.5});p.B(0x1c1a17,s*0.08,0.12,0.515,0.05,0.04,0.02)})},0,1.42,0.98);
+      const leg=[[-0.26,0.38],[0.26,0.38],[-0.28,-0.36],[0.28,-0.36]].map(q=>put(p=>{p.Cy(col,0,-0.44,0,0.22,0.46);p.B(col,0,-0.46,0.07,0.24,0.1,0.32)},q[0],0.46,q[1]));
+      const wing=[-1,1].map(s=>put(p=>{p.B(col,s*0.62,0,0.18,1.2,0.07,0.08);[0,1,2,3].forEach(i=>p.B(wc,s*(0.22+i*0.28),0,-0.16+0.05*i,0.27,0.035,0.72-0.12*i));p.B(0xf2c14e,s*1.24,0,0.18,0.1,0.1,0.12)},s*0.26,0.92,0.12));
+      return {g,hd,leg,wing}};
+    const A=drg(0x2f9e6e,0xf6e7b0,0x8fd3b0),B=drg(0xc2453c,0xf6dcb0,0xf09a6b),sad=m.dyn(p=>{p.B(0x7a4a22,0,0.96,-0.02,0.52,0.1,0.5);p.B(0xf2c14e,0,0.94,-0.02,0.56,0.04,0.54)});A.g.add(sad);
+    B.g.position.set(-1.45,0.02,-0.45);B.g.rotation.y=0.55;B.g.scale.setScalar(0.85);
+    const kn=m.act(1.35,1.2,[0.8,0.6]),fd=m.act(-0.45,1.55,[-1.2,0.4],0x6b4a2b),gd=m.act(2.0,0.2,[0,2],0,1);
+    const helm=new T3.Group(),hp=(cl2,x,y,z,sx,sy,sz)=>{const o=new T3.Mesh(GB.box,std(cl2));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;helm.add(o)};hp(0xc3ccd4,0,0.585,0,0.35,0.34,0.34);hp(0x23262b,0,0.69,0.168,0.22,0.06,0.02);hp(0xe5383b,0,0.92,-0.04,0.06,0.14,0.26);kn.g.add(helm);
+    const fish=m.dyn(p=>{p.Sp(0x9fb4c4,0,0,0,0.34,0.12,0.14);p.Co(0x9fb4c4,-0.24,0,0,0.14,0.14,{rz:-PI2})});
+    m.up(t=>{const u=m.c.dragK!=null?m.c.dragK:(t%16)/16*1.15,up=cl((u-0.1)/0.18),dn=m.c.dragK!=null?0:cl((u-0.9)/0.14),e=up*up*(3-2*up)*(1-dn*dn*(3-2*dn)),th=Math.max(0,u-0.14)*(m.c.dragK!=null?5.2:8.27),fl=e>0.02;
+      const R=1.25*e,x=0.75*(1-e)+R*Math.sin(th),z=0.35*(1-e)+R*Math.cos(th)-0.2*e,h=e*1.75+(fl?0.1*Math.sin(t*5):0),ry=0.2*(1-e)+(th+PI2)*e,bk=fl?-0.14*e:0;
+      A.g.position.set(x,h,z);A.g.rotation.set(0,ry,0);A.g.rotation.z=bk;const f=fl?0.65*Math.sin(t*9):-0.95+0.05*Math.sin(t*1.5);A.wing[0].rotation.z=-f;A.wing[1].rotation.z=f;A.leg.forEach(q=>{q.rotation.x=fl?0.7:0});A.hd.rotation.x=fl?0.05*Math.sin(t*3):0.08*Math.sin(t*1.3);
+      const wf=0.95+0.05*Math.sin(t*1.5+1);B.wing[0].rotation.z=wf;B.wing[1].rotation.z=-wf;B.hd.rotation.x=0.22*Math.max(0,Math.sin(t*1.8));B.hd.rotation.y=0.25*Math.sin(t*0.6);
+      const on=cl((u-0.02)/0.07),sit=m.L(x,z),P=on<1?mix(kn.p,m.L(0.75,0.35),on):sit,w1=m.L(x+Math.sin(ry),z+Math.cos(ry));
+      aPose(kn,P[0],P[1],on<1?face(kn.p,sit):face(sit,w1),on>0?{y:(on<1?1.0*on+0.4*Math.sin(on*Math.PI):h+1.02)*m.k-0.22*kn.sc*on,ll:-1.35*on,lr:-1.35*on,rx:fl?-2.8+0.15*Math.sin(t*5):-1.1,lx:-1.1}:{rx:-1.5+0.2*Math.sin(t*2)});
+      const fk=(t*0.5)%1;fish.visible=fk<0.6;fish.position.set(-0.45-0.5*fk/0.6,0.75+1.0*Math.sin(fk/0.6*Math.PI)*0.6+0.25*fk,1.55-0.95*fk/0.6);fish.rotation.z=fk*8;
+      aPose(fd,fd.p[0],fd.p[1],fd.ry,{rx:fk<0.2?-2.5:-0.7,lx:-0.4});aPose(gd,gd.p[0],gd.p[1],gd.ry,fl?{lx:-2.7+0.25*Math.sin(t*7)}:{lx:-0.2})})}},
+  smokeless:{say:'연기 안 나는 화약을 시험하는 중',r:2.3,h:2.6,f(m){ // 유튜브국 13일차 1등(좋아요 8): 무연화약. 솜을 산에 담가 만든 흰 화약. 왼쪽 흑색 화약은 시커먼 연기, 오른쪽 새 화약은 불꽃만
+    m.B(0x8d8579,0,0,0,3.9,0.06,2.8);
+    m.B(0x8a5a33,0,0.62,-0.85,2.5,0.08,0.75);[[-1.1,-1.1],[1.1,-1.1],[-1.1,-0.6],[1.1,-0.6]].forEach(q=>m.Cy(0x6b4423,q[0],0.06,q[1],0.08,0.56)); // 작업대
+    [-0.95,-0.55].forEach((x,i)=>{m.Cy(0xc0683c,x,0.7,-0.85,0.3,0.32);m.Cy(i?0xe8e2b0:0xd8efff,x,1.02,-0.85,0.25,0.03)}); // 산을 담은 항아리 둘
+    [[-0.1,0],[0.12,0.06],[0.02,-0.12],[0.02,0.02]].forEach((q,i)=>m.Sp(0xffffff,0.15+q[0],i===3?0.94:0.82,-0.85+q[1],0.28,0.24,0.26)); // 흰 솜
+    m.Cy(0xa9713f,0.85,0.7,-0.85,0.5,0.1);[[-0.1,0],[0.1,0.05],[0,-0.1]].forEach(q=>m.Sp(0xf4efe2,0.85+q[0],0.82,-0.85+q[1],0.2,0.1,0.18)); // 말린 흰 화약
+    [[-1.0,0x1c1a17],[1.0,0xf4efe2]].forEach(q=>{m.Cy(0x77705f,q[0],0.06,0.45,0.85,0.3);m.Cy(0x5d574a,q[0],0.36,0.45,0.66,0.02);m.Co(q[1],q[0],0.37,0.45,0.44,0.22);m.B(q[1],q[0],0.1,0.89,0.4,0.2,0.04)}); // 돌 받침 둘: 검은 화약과 흰 화약
+    const sm=[0,1,2,3,4].map(()=>m.dyn(p=>{p.Sp(0x3a3733,0,0,0,0.75);p.Sp(0x4a4641,0.25,0.15,0.1,0.55);p.Sp(0x2b2926,-0.22,0.1,0.12,0.5)})),fl=[-1,1].map(()=>m.dyn(p=>{[[0,0,0.42,1.0,0,0xff7a1a],[0.17,0.05,0.3,0.72,-0.22,0xff5a1a],[-0.17,0.04,0.3,0.66,0.24,0xff5a1a],[0.06,0.17,0.28,0.62,-0.1,0xffc531],[-0.07,0.18,0.24,0.48,0.14,0xffe27a],[0,0.24,0.16,0.32,0,0xfff4b0]].forEach(q=>p.Co(q[5],q[0],0,q[1],q[2],q[3],{rz:q[4]}))})),sp=m.dyn(p=>{for(let i=0;i<9;i++){const a=i*0.7;p.B(0xffe27a,Math.cos(a)*(0.35+0.07*(i%3)),0.25+0.17*(i%4),Math.sin(a)*0.35,0.07,0.07,0.07)}});
+    const a=m.act(-1.75,0.95,[-1,0.45],0x6b4a2b),b=m.act(0.1,1.15,[1,0.45],0x6b4a2b),d=m.act(0.15,-0.25,[0.15,-0.85]);
+    m.up(t=>{const k=m.c.shotK!=null&&REC?m.c.shotK:((t*0.22)%1);if(m.c.shotK!=null&&REC&&k>0)m._s=t;const F=m.c.shotK!=null&&REC?(k>0?0.5*k:m._s!=null?0.5+0.5*cl((t-m._s)/1.2):0):k,on=F>0.02&&F<0.45;
+      fl.forEach((o,i)=>{o.visible=on;o.position.set(i?1:-1,0.4,0.45);o.scale.set(1,(i?1.7:0.9)*(0.8+0.2*Math.sin(t*22+i)),1)});sp.visible=on;sp.position.set(1,0.5,0.45);sp.rotation.y=t*6;sp.scale.setScalar(0.7+1.6*F);
+      sm.forEach((o,i)=>{const q=cl(F*1.75-i*0.17);o.visible=q>0.02&&q<0.98;o.position.set(-1-0.12*i*q+0.12*Math.sin(i*2.1),0.7+1.75*q+0.12*i,0.45-0.1*i);o.scale.setScalar((0.35+1.0*q)*(q>0.8?(1-q)*5:1))});
+      aPose(a,a.p[0],a.p[1],a.ry,F>0.06&&F<0.95?{rx:-2.3+0.35*Math.sin(t*9),lx:-1.9}:{rx:-1.2});aPose(b,b.p[0],b.p[1],b.ry,on?{rx:-2.9,lx:-2.9,y:0.1*Math.abs(Math.sin(t*9))}:{rx:-1.2});aPose(d,d.p[0],d.p[1],d.ry,{rx:-1.2+0.25*Math.sin(t*3),lx:-1.2-0.25*Math.sin(t*3)})})}},
+  propeller:{say:'프로펠러기를 손보는 중',r:3.0,h:3.6,out:1,sea:1,f(m){ // 틱톡국 13일차 1등(좋아요 1): 프로펠러기. 엔진이 없어 발로 프로펠러를 돌린다. 갑판을 달리지만 못 난다(사용자 "그렇게 해줘"). 앞(+z)이 바다
+    [-1.9,-0.6,0.7,2.0].forEach(z=>m.B(0x6b4423,0,0,z,1.9,0.12,0.2));m.B(0x5b3a1e,0,0.12,0,1.7,0.5,4.4);m.B(0x5b3a1e,0,0.12,2.35,1.2,0.5,0.35);m.B(0x5b3a1e,0,0.12,2.62,0.7,0.5,0.3);m.B(0xe9e4d8,0,0.42,0,1.73,0.06,4.42);
+    m.B(0xd9b27c,0,0.62,0.15,2.5,0.1,5.3);m.B(0xffffff,0,0.715,0.15,0.07,0.01,5.0);[-2,-1,0,1,2].forEach(z=>m.B(0xffffff,0,0.715,0.15+z,0.45,0.01,0.06));m.B(0xc1121f,0,0.715,2.68,2.5,0.012,0.14); // 평갑판 배의 갑판과 끝 줄
+    m.Cy(0x6b4423,-1.12,0.72,-1.6,0.1,1.6);const wsk=m.dyn(p=>{p.Cy(0xff7a1a,0,0,0,0.22,0.24,{rx:PI2});p.Cy(0xffffff,0,0,0.22,0.18,0.2,{rx:PI2});p.Cy(0xff7a1a,0,0,0.4,0.14,0.18,{rx:PI2})});wsk.position.set(-1.12,2.2,-1.6); // 바람 자루
+    const pl=new T3.Group();m.f.add(pl);const add=(fn,x,y,z)=>{const o=m.dyn(fn);pl.add(o);o.position.set(x||0,y||0,z||0);return o};
+    add(p=>{p.B(0xb98a5a,0,0.3,0.3,0.36,0.3,0.85);p.B(0x8a5a33,0,0.34,-0.65,0.24,0.2,1.1);p.B(0x6b4423,0,0.28,0.74,0.3,0.32,0.08); // 나무 몸통
+      [0.28,1.02].forEach(y=>{p.B(0xf4efe2,0,y,0.35,2.6,0.045,0.55);[-1.2,-0.6,0,0.6,1.2].forEach(x=>p.B(0x8a5a33,x,y+0.04,0.35,0.04,0.02,0.56));p.B(new T3.Color(m.c.color).getHex(),-1.12,y+0.045,0.35,0.26,0.015,0.55);p.B(new T3.Color(m.c.color).getHex(),1.12,y+0.045,0.35,0.26,0.015,0.55)}); // 천을 씌운 날개 두 층
+      [-1.05,-0.5,0.5,1.05].forEach(x=>[0.15,0.55].forEach(z=>p.Cy(0x6b4423,x,0.3,z,0.04,0.74)));p.B(0xf4efe2,0,0.5,-1.1,0.9,0.04,0.32);p.B(new T3.Color(m.c.color).getHex(),0,0.5,-1.15,0.05,0.42,0.3)});
+    const wh=[-0.34,0.34].map(x=>add(p=>{p.Cy(0x3f2a17,-0.04,0,0,0.36,0.08,{rz:-PI2});p.B(0xd9b27c,0,-0.15,0,0.1,0.3,0.05);p.B(0xd9b27c,0,-0.025,0,0.1,0.05,0.3)},x,0.18,0.42)),tw=add(p=>p.Cy(0x3f2a17,-0.03,0,0,0.2,0.06,{rz:-PI2}),0,0.2,-1.05);
+    const pr=add(p=>{p.B(0x7a4a22,0,-0.62,0,0.13,1.24,0.05);p.Cy(0xf2c14e,0,0,-0.03,0.14,0.14,{rx:PI2})},0,0.46,0.84);
+    const a=m.act(0,-1.7,[0,3]),b=m.act(-1.75,1.2,[0,2]),d=m.act(1.75,0.9,[0,2],0x8a8f96),e=m.act(1.6,-0.9,[0,0]);
+    m.up(t=>{const u=m.c.propK!=null?m.c.propK:Math.min(1,(t%12)/8),run=cl((u-0.18)/0.42),q=run*run*(1.6-0.6*run),hop=Math.sin(cl((run-0.55)/0.3)*Math.PI),tip=cl((u-0.6)/0.07),z=-1.35+3.15*q,nose=0.33*tip*(1+0.12*Math.sin(t*14)*(1-cl((u-0.67)/0.15))),spin=u<=0?0:u<0.6?1:Math.max(0,1-(u-0.6)/0.2);
+      if(u<0.02)m._r=0;m._r=(m._r||0)+(m._t!=null?Math.min(0.1,Math.max(0,t-m._t)):0)*spin*26;m._t=t;pr.rotation.z=m._r;wh.concat(tw).forEach(o=>{o.rotation.x=z*5.5});
+      const y=0.72+0.13*hop;pl.position.set(0,y,z);pl.rotation.set(nose-0.07*hop,0,run>0&&run<1?0.03*Math.sin(t*16):0);wsk.rotation.y=-1.3+0.2*Math.sin(t*2);wsk.rotation.x=0.12;
+      const ps=m.L(0,z-0.12),pd=run>0&&run<1?Math.sin(t*16):u>0&&run<1?Math.sin(t*9):0;aPose(a,ps[0],ps[1],face(m.L(0,0),m.L(0,1)),{y:(y+0.5)*m.k-0.2*a.sc,ll:-1.2+0.35*pd,lr:-1.2-0.35*pd,rx:tip>=1?-2.7:-1.25,lx:tip>=1?-2.7:-1.25});
+      const w=tip>0?{rx:-2.75,lx:-2.75}:run>0?{rx:-2.6-0.3*Math.sin(t*8),lx:-2.6+0.3*Math.sin(t*8),y:0.08*Math.abs(Math.sin(t*8))}:{rx:-0.4};aPose(b,b.p[0],b.p[1],b.ry,w);aPose(d,d.p[0],d.p[1],d.ry,u<=0?hamr(t*0.6):w);aPose(e,e.p[0],e.p[1],e.ry,w)})}},
   // 2026-12-12 스크롤 제국이 빼앗아 간 자리 셋(수비대 890/1,000). marks() 에서 원래 자리(oil, dynamo, rifles) 대신 놓인다
   oilgone:{say:'빼앗긴 시추탑 자리를 살피는 중',r:2.0,h:1.9,out:1,sea:1,f(m){[[-0.4,-0.4],[0.4,-0.4],[-0.4,0.4],[0.4,0.4]].forEach((q,i)=>m.B(0x7a5236,q[0],0,q[1],0.12,0.2+0.08*(i%3),0.12,{rz:0.2*(i%2?1:-1)}));m.Cy(0x141414,0,0.02,0,0.5,0.03);m.Sp(0x1a1a1a,0.5,0.03,0.3,0.4,0.06,0.3);
     m.Cy(0x2b2d31,1.2,0.14,0.2,0.28,0.55,{rz:PI2});m.B(0x8a5a33,-1.1,0.02,-0.6,0.09,0.07,1.3,{ry:0.7});m.B(0x8a5a33,-1.0,0.06,-0.4,0.09,0.07,1.0,{ry:-0.4});if(!REC){const b=nameBoard('빼앗긴 시추탑');b.position.set(0,0,1.35);m.f.add(b)}
@@ -1225,7 +1280,8 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
   const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
   const PL=cityOn(c)?cityPlan(c):null,bpN=c.bpos.length;
   const place=(kind,name)=>{const D=MARK[kind]||MARK.sign;let x,z,k;
-    if(D.out){const a=da+2.5+0.6*(c.outN=(c.outN||0)+1)-0.6,tt=Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),r0=Math.hypot(...edge(c,tt,PL?WALLF+0.03:0.6)),r1=Math.hypot(...edge(c,tt,0.88));k=Math.max(0.6,Math.min(K0,(r1-r0)/2/D.r));x=Math.cos(a)*(r0+r1)/2;z=Math.sin(a)*(r0+r1)/2} // 시추탑처럼 마을 밖에 있어야 그럴싸한 것: 성벽과 바닷가 사이
+    const full=PL&&!/^t\d+$/.test(kind)&&(!PL.spots[si]||si>=PL.spots.length-bpN); /* 2026-12-16 골목 자리가 다 차면 새 사건이 안 보이던 것: 성벽 밖 빈터에 놓는다 */
+    if(D.out||full){const a=da+2.5+0.6*(c.outN=(c.outN||0)+1)-0.6,tt=Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),r0=Math.hypot(...edge(c,tt,PL?WALLF+0.03:0.6)),r1=Math.hypot(...edge(c,tt,0.88));k=Math.max(0.6,Math.min(K0,(r1-r0)/2/D.r));x=Math.cos(a)*(r0+r1)/2;z=Math.sin(a)*(r0+r1)/2} // 시추탑처럼 마을 밖에 있어야 그럴싸한 것: 성벽과 바닷가 사이
     else if(PL){const sp=PL.spots[si];if(!sp||si>=PL.spots.length-bpN)return;si++;k=Math.max(0.6,Math.min(K0,1.5/D.r));x=sp.x;z=sp.z} // 도시: 둥근 골목 길가 자리
     else{let a=null;while(si<16&&a==null){const j=si++,t=da+(j%2?-1:1)*(0.42+0.37*(j>>1));if(Math.abs(wrapA(t-PI2))>0.3&&!c.bpos.some(b=>Math.abs(wrapA(Math.atan2(b.z,b.x)-t))<0.4))a=t}if(a==null)return;
     // 사람들이 선 자리와 바닷가 사이에 들어가게 크기를 맞춘다
@@ -2827,7 +2883,7 @@ const markScn=(mk,th,o)=>({
   prep(c,s){const an=Math.PI/2+th,ta=Math.atan2(Math.sin(an)/RZ,Math.cos(an)/RX),f=sFrame(c,s,an,o.out?(Math.hypot(...edge(c,ta,cityOn(c)?WALLF+0.03:0.6))+Math.hypot(...edge(c,ta,0.88)))/2:Math.min(14.4,c.Rc+4.4)),L=s.L;s.ups=[];s.M=sMark(c,s,f,mk,0,-0.6,0);s.T=L(0,-0.6);
     s.W=[0,1,2,3,4,5,6].map(i=>{const a=sAct(c,s,i+2),an=-1.2+i*0.4;return {a,p0:L(Math.sin(an)*7.5,2+Math.cos(an)*6),p1:L(Math.sin(an)*(o.r||3.4),-0.3+Math.cos(an)*(o.r||3.4))}});
     c.keep=[{x:s.C[0],z:s.C[1],r:5.2*s.K}];s.cam={x:s.C[0],z:s.C[1],yaw:s.ry+(o.yaw||0.35),d:o.d||9.5}},
-  upd(c,s,ph,v){if(o.fly)c.flyK=ph>=1?cl((v-0.04)/0.86):0;if(o.mill)c.millK=ph>=1?1:cl((v-0.5)/0.3);if(o.steam)c.steamK=ph>=1?1:cl((v-0.5)/0.3);if(o.suit)c.suitK=ph>=1?cl((v-0.04)/0.8):0;if(o.ship)c.shipK=ph>=1?1:cl((v-0.5)/0.3);if(o.drill)c.drillK=ph>=1?1:cl((v-0.45)/0.3);if(o.land)c.landK=ph>=0?1:0;if(o.shot){const sh=x=>v>x&&v<x+0.3?(v-x)/0.3:0;c.shotK=ph>=1?Math.max(sh(0.12),sh(0.58)):0}s.ups.forEach(fn=>fn(now));const e=ph<0?0:ph>0?1:cl((v-0.04)/0.14);sShow(s.M.g,e);s.M.acts.forEach(a=>{a.g.visible=e>=1});
+  upd(c,s,ph,v){if(o.fly)c.flyK=ph>=1?cl((v-0.04)/0.86):0;if(o.mill)c.millK=ph>=1?1:cl((v-0.5)/0.3);if(o.steam)c.steamK=ph>=1?1:cl((v-0.5)/0.3);if(o.suit)c.suitK=ph>=1?cl((v-0.04)/0.8):0;if(o.drag)c.dragK=ph>=1?cl(v/0.95):0;if(o.prop)c.propK=ph>=1?cl((v-0.02)/0.9):0;if(o.ship)c.shipK=ph>=1?1:cl((v-0.5)/0.3);if(o.drill)c.drillK=ph>=1?1:cl((v-0.45)/0.3);if(o.land)c.landK=ph>=0?1:0;if(o.shot){const sh=x=>v>x&&v<x+0.3?(v-x)/0.3:0;c.shotK=ph>=1?Math.max(sh(0.12),sh(0.58)):0}s.ups.forEach(fn=>fn(now));const e=ph<0?0:ph>0?1:cl((v-0.04)/0.14);sShow(s.M.g,e);s.M.acts.forEach(a=>{a.g.visible=e>=1});
     s.W.forEach((q,i)=>{const w=ph<0?0:ph===0?cl((v-0.28-0.04*i)/0.6):1;if(ph<0)sAt(q.a,q.p0,0,{hide:1});else if(w<1)aWalk(q.a,q.p0,q.p1,w);else sAt(q.a,q.p1,face(q.p1,s.T),ph>=1?yay(q.a,v+i*0.13):{})});
     s.focus=s.L(0,-0.1);s.fd=ph<1?(o.fd||8.8):(o.fd||8.8)-0.8;s.ty=o.ty||1.7;if(o.p)s.p=o.p}});
 Object.assign(SCN,{
@@ -2860,6 +2916,9 @@ Object.assign(SCN,{
   school:markScn('school',0.35,{fd:7.6,ty:1.4,p:0.5,r:3.9,yaw:0.2}),   // 틱톡국 11일차 1등: 학교
   stickybomb:markScn('stickybomb',-0.2,{fd:7.6,ty:1.3,p:0.5,r:3.8,yaw:0.3,shot:1}),   // 유튜브국 12일차 1등: 점착유탄(송진 바른 화약 단지)
   carrier:markScn('carrier',0.5,{fd:9.4,ty:1.6,p:0.42,out:1,r:4.0,yaw:0.4,ship:1}),   // 틱톡국 12일차 1등: 나무로 지은 큰 평갑판 배(항공모함)
+  dragons:markScn('dragons',0.9,{fd:8.8,ty:2.2,p:0.38,out:1,r:4.0,d:9,yaw:0.3,drag:1}),   // 인스타국 13일차 1등: 드래곤 기사단
+  smokeless:markScn('smokeless',-0.2,{fd:7.4,ty:1.4,p:0.48,r:3.8,yaw:0.2,shot:1}),   // 유튜브국 13일차 1등: 무연화약
+  propeller:markScn('propeller',0.5,{fd:8.8,ty:1.6,p:0.42,out:1,r:4.0,yaw:0.6,prop:1}),   // 틱톡국 13일차 1등: 프로펠러기(엔진이 없어 못 남)
   aura:{ // 인스타국 4일차 뽑힌 댓글: 국민들의 아우라가 2배. 서 있던 국민들 몸에서 금빛이 올라온다(ph0), 다 같이 팔을 든다(ph1)
     prep(c,s){const f=sFrame(c,s,Math.PI/2-0.3,Math.min(14.4,c.Rc+4.4)),L=s.L;
       s.W=[];for(let j=0;j<2;j++)for(let i=0;i<5;i++){const a=sAct(c,s,i+j*5);a.g.traverse(o=>{if(o.material&&o.material.emissive)o.material=o.material.clone()});s.W.push({a,p:L((i-2)*1.05+(j?0.5:0),0.6-j*1.2),k:i+j*5})}
