@@ -182,6 +182,7 @@ async function call(url, method, body) {
 }
 function showLink(l) {
   const st = l && l.status, who = l ? NAT[l.nation] + ' @' + l.sns : '';
+  try { if (l) localStorage.setItem('fk_linkseen', l.status + ':' + l.nation + ':' + l.sns); } catch (e) {} // 여기서 본 결과는 첫 화면 띠(linknote.js)로 또 띄우지 않는다
   $('linkOk').hidden = st !== 'ok'; $('linkWait').hidden = st !== 'wait';
   const later = !st && localStorage.getItem('fk_linklater') === '1';
   $('linkForm').hidden = st === 'ok' || st === 'wait' || later; $('linkNo').hidden = st !== 'no'; $('linkLater').hidden = !later;
