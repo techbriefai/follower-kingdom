@@ -105,8 +105,8 @@ body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toas
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
 // 꾸미기 미리 보기(2026-12-12): dress.html 이 ?dress=ig:아이디 로 이 지도를 작은 창에 띄운다. 단추·카드를 숨기고 그 국민만 가까이 비춘다
 const DRESS=REC?'':(new URLSearchParams(location.search).get('dress')||'').toLowerCase();if(DRESS)document.body.classList.add('dress');
-/* 2026-12-10 사용자: 애드센스 심사 동안 쿠팡 상점을 숨긴다. 영상 뽑기(#rec)와 ?shop=1 에서만 가게가 선다 */
-const SHOP_ON=REC||new URLSearchParams(location.search).has('shop');
+/* 쿠팡 상점: 12-10 애드센스 심사 때문에 숨겼다가 2026-12-16 사용자가 다시 열기로 함. 숨기려면 false */
+const SHOP_ON=true;
 /* 상점 클릭 세기(2026-12-10): 가게 카드를 연 것(open)과 쿠팡으로 넘어간 것(go)을 /api/click 에 숫자로만 보낸다. 영상 뽑기에서는 안 센다 */
 const clk=(a,k)=>{if(REC||EMB)return;try{navigator.sendBeacon('/api/click',JSON.stringify({p:'map',a,k}))}catch(e){}};
 if(REC)document.body.classList.add('rec');
