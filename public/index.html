@@ -89,22 +89,21 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
 .log li time{flex:0 0 62px;color:var(--muted);font-variant-numeric:tabular-nums}
 .log li span{min-width:0}
 .log li.big span{color:var(--gold)}
-.shop{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.shop{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
 .shop h3{font-family:var(--display);font-weight:400;font-size:17px;margin:0}
 .shop h3 small{font-family:var(--body);font-size:12px;color:var(--muted);margin-left:6px}
-.goods{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-around}
-.goods figure{margin:0;display:grid;gap:6px;justify-items:center;text-align:center;width:150px}
-.goods figcaption{display:grid;gap:1px}
-.goods em{font-style:normal;font-size:11px;color:var(--muted)}
-.goods b{font-size:14px}
+/* 옆으로 넘기는 한 줄. 쿠팡 상자(120px)를 줄이면 상품이 잘려서 크기를 그대로 둔다 */
+.goods{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.goods figure{margin:0;flex:0 0 120px;display:grid;gap:6px;align-content:start;text-align:center}
+.goods figure:first-child{margin-left:auto}.goods figure:last-child{margin-right:auto}
+.goods b{font-size:14px;white-space:nowrap}
 .goods iframe{display:block;border:0;border-radius:8px;background:#fff}
-@media(max-width:520px){.goods figure{width:31%}.goods em{display:none}.goods b{font-size:12px}.goods iframe{width:100%;max-width:120px}}
 /* 2026-12-11 쿠팡 파트너스 반려(대가성 문구는 맨 위나 제목에): 상점이 보일 때는 화면 맨 위와 상점 맨 위에 크고 밝게 */
 .shop .ad,.adtop{margin:0;font-size:16px;font-weight:700;line-height:1.45;color:var(--gold);word-break:keep-all}
 .adtop{padding:10px 14px;border:1px solid var(--gold);border-radius:12px}.adtop[hidden],.rec .adtop{display:none!important}
-.goods .gi{width:96px;height:96px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:46px;line-height:1}
-.goods .gbtn{background:#346aff;color:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
-@media(max-width:520px){.goods .gi{width:72px;height:72px;font-size:36px}.goods .gbtn{font-size:11px;padding:6px 8px;white-space:normal}}
+.goods .gcard{box-sizing:border-box;width:120px;height:240px;border-radius:8px;background:#fff;display:grid;justify-items:center;align-content:space-evenly;text-decoration:none}
+.goods .gi{font-size:60px;line-height:1}
+.goods .gbtn{background:#346aff;color:#fff;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;white-space:nowrap}
 .note{font-size:12px;color:var(--muted);margin:0}
 .join{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
 .join h3{margin:0;font-family:var(--display);font-weight:400;font-size:17px}.join h3 small{font-family:var(--body);font-size:12px;color:var(--muted);margin-left:6px}
@@ -156,7 +155,7 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
   <!-- 왕국 상점: 쿠팡 파트너스 링크. 그날 영상과 이어지는 물건 2~3개만. 방문자가 직접 눌러야만 이동한다(자동 이동 금지) -->
   <section class="shop" aria-label="왕국 상점" style="display:none">
     <p class="ad">이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
-    <h3>[광고] 왕국 상점 <small>최근 1등 댓글로 일어난 일과 이어지는 것들</small></h3>
+    <h3>[광고] 왕국 무기 상점 <small>전사들을 위한 장난감</small></h3>
     <div class="goods" id="goods"></div>
   </section>
 
@@ -249,19 +248,16 @@ function buildSegs(){CITIES.forEach(c=>{const ev=evFor(c),pts=new Set(HIST.map(h
     ev.forEach(e=>{if(e.boost&&e.t<=a&&a<e.t+e.hours*3600000)m*=e.boost;if(e.dev&&e.t===a)jump+=e.dev});
     return {a,b:i+1<ts.length?ts[i+1]:Infinity,rate:popAt(c,a)*m/3600000,jump}});
   c.builds=ev.filter(e=>e.type==='build')})}
-/* 왕국 상점(2026-12-06 사용자): 가장 최근 1등 댓글 사건(world.json events 의 mark)에 맞는 가게를 알아서 띄운다. 링크는 사용자가 준 쿠팡 파트너스 링크만 쓰고, 누를 때만 이동한다 */
-const SHOPEV={fire:['🔥','모닥불 가게','캠핑 화로대','https://link.coupang.com/a/jd6dtFO1vg','crEBlO'],coal:['🔥','모닥불 가게','캠핑 화로대','https://link.coupang.com/a/jd6dtFO1vg','crEBlO'],weapons:['⚔️','무기 가게','블록 칼과 방패 만들기','https://link.coupang.com/a/jeuDNWwi2C','crEZ6C'],warflag:['⚔️','무기 가게','블록 칼과 방패 만들기','https://link.coupang.com/a/jeuDNWwi2C','crEZ6C'],retreat:['⛺','병사 쉼터','캠핑 의자·텐트','https://link.coupang.com/a/jfFQDF3ZBs','crFHyf'],ally:['🚩','깃발 가게','만국기·깃발 만들기','https://link.coupang.com/a/jfFR5smp9E','crFHzQ'],catapult:['🪨','공성 무기 공방','나무 투석기 만들기','https://link.coupang.com/a/jfFOLIwQLs','crFHwg'],build:['🪚','나무꾼 공방','원목 공구함 만들기','https://link.coupang.com/a/jet8wOJsRM','crEZA5'],powder:['🌋','화약 공방','화산 폭발 실험 키트','https://link.coupang.com/a/jjAJHXVGz6','crJTBd'],cannon:['💨','대포 공방','공기대포 만들기','https://link.coupang.com/a/jjAL9P8apo','crJTE8'],guns:['🧩','대포 공방','중세 대포 나무 퍼즐','https://link.coupang.com/a/jjAOEt6R0C','crJTIk']};SHOPEV.allied=SHOPEV.ally;SHOPEV.armory=SHOPEV.weapons; // 2026-12-07 맺어진 동맹 깃발·무기고는 같은 가게
-function renderShop(evs){const box=document.getElementById('goods');if(!box)return;const sec=box.closest('.shop'),now=Date.now();
-  const L=(evs||[]).map(e=>({t:Date.parse(e.t),to:e.to,label:e.label||e.name||'',S:SHOPEV[e.mark]||(e.type==='build'?SHOPEV.build:null)})).filter(e=>isFinite(e.t)&&e.t<=now&&e.S);
-  if(!L.length){sec.style.display='none';return}sec.style.display='';document.getElementById('adtop').hidden=false;const T=Math.max(...L.map(e=>e.t)),pick=L.filter(e=>e.t>T-12*3600000).slice(-3);box.textContent='';
-  pick.forEach(e=>{const c=CITIES.find(q=>q.id===e.to),f=document.createElement('figure'),cap=document.createElement('figcaption'),em=document.createElement('em'),b=document.createElement('b'),ic=document.createElement('span'),a=document.createElement('a');
-    em.textContent=(c?c.name+' · ':'')+e.label;b.textContent=e.S[2];cap.append(em,b);f.append(cap);
-    if(e.S[4]){const fr=document.createElement('iframe');fr.src='https://coupa.ng/'+e.S[4];fr.width=120;fr.height=240;fr.setAttribute('frameborder','0');fr.setAttribute('scrolling','no');fr.referrerPolicy='unsafe-url';fr.loading='lazy';fr.title='쿠팡 상품: '+e.S[2];fr.dataset.ck=e.S[1]+' · '+e.S[2];f.append(fr)} // 사용자가 보낸 쿠팡 위젯(사진 상자)
-    else{ic.className='gi';ic.textContent=e.S[0];a.className='gbtn';a.href=e.S[3];a.target='_blank';a.rel='noopener sponsored nofollow';a.textContent=e.S[2];a.addEventListener('click',()=>shopClk(e.S[1]+' · '+e.S[2]));f.append(ic,a)}box.append(f)})}
+/* 왕국 상점(2026-12-16 사용자 "무기같은걸로"): 무기 장난감만 모은 고정 목록. 링크는 사용자가 준 쿠팡 파트너스 링크만 쓰고, 누를 때만 이동한다. [그림, 가게, 물건, 링크, 쿠팡 사진 상자(없으면 같은 크기 카드)] */
+const GOODS=[['⚔️','무기 가게','블록 칼과 방패','https://link.coupang.com/a/jeuDNWwi2C','crEZ6C'],['🏹','사냥꾼 가게','장난감 활','https://link.coupang.com/a/jeucjvjfwW',''],['🪨','공성 무기 공방','나무 투석기','https://link.coupang.com/a/jfFOLIwQLs','crFHwg'],['🛡️','대장간','기사 블록 피규어','https://link.coupang.com/a/jeur8MnLBQ',''],['💨','대포 공방','공기대포','https://link.coupang.com/a/jjAL9P8apo','crJTE8'],['🧩','대포 공방','나무 대포 퍼즐','https://link.coupang.com/a/jjAOEt6R0C','crJTIk']];
+function renderShop(){const box=document.getElementById('goods');if(!box||box.childElementCount)return;box.closest('.shop').style.display='';document.getElementById('adtop').hidden=false;
+  GOODS.forEach(g=>{const f=document.createElement('figure'),cap=document.createElement('figcaption'),b=document.createElement('b');b.textContent=g[2];cap.append(b);f.append(cap);
+    if(g[4]){const fr=document.createElement('iframe');fr.src='https://coupa.ng/'+g[4];fr.width=120;fr.height=240;fr.setAttribute('frameborder','0');fr.setAttribute('scrolling','no');fr.referrerPolicy='unsafe-url';fr.loading='lazy';fr.title='쿠팡 상품: '+g[2];fr.dataset.ck=g[1]+' · '+g[2];f.append(fr)} // 사용자가 보낸 쿠팡 위젯(사진 상자)
+    else{const a=document.createElement('a'),ic=document.createElement('span'),bt=document.createElement('span');a.className='gcard';a.href=g[3];a.target='_blank';a.rel='noopener sponsored nofollow';ic.className='gi';ic.textContent=g[0];bt.className='gbtn';bt.textContent='쇼핑하기';a.setAttribute('aria-label',g[2]+' 쿠팡에서 보기');a.append(ic,bt);a.addEventListener('click',()=>shopClk(g[1]+' · '+g[2]));f.append(a)}box.append(f)})}
 /* 상점 클릭 세기(2026-12-10): 쿠팡 상품 상자(다른 사이트의 iframe)는 안쪽 클릭이 안 보여서, 창이 포커스를 잃는 순간 그 상자가 눌린 것으로 센다 */
 function shopClk(k){try{navigator.sendBeacon('/api/click',JSON.stringify({p:'home',a:'go',k}))}catch(e){}}
 window.addEventListener('blur',()=>{setTimeout(()=>{const f=document.activeElement;if(f&&f.tagName==='IFRAME'&&f.dataset.ck){shopClk(f.dataset.ck);f.blur()}},0)});
-function setWorld(w){renderShop(w.events);setGuard(w.guard);
+function setWorld(w){renderShop();setGuard(w.guard);
   EVENTS=(w.events||[]).map(e=>({t:Date.parse(e.t),to:e.to||'all',type:e.type||'news',text:e.text||'',name:e.name||'기념 건물',
     boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
   HIST=(w.history||[]).map(h=>({t:Date.parse(h.t),yt:+h.yt||0,tt:+h.tt||0,ig:+h.ig||0})).filter(h=>isFinite(h.t)).sort((a,b)=>a.t-b.t);
