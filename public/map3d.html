@@ -1308,6 +1308,23 @@ const MARK={
       const C=m.L(0,z-0.85*Math.cos(ry));aPose(cap,C[0],C[1],ry+Math.PI*0,{y:(y+0.74)*m.k,rx:mv?-1.0:u>0.9?-2.7:-0.3,lx:mv?-1.0:-0.3});
       const ch=w=>({rx:-2.7+0.3*Math.sin(t*8+w),lx:-2.7-0.3*Math.sin(t*8+w),y:0.08*Math.abs(Math.sin(t*8+w))}),wk=u>0.34&&u<0.8;
       aPose(a,a.p[0],a.p[1],a.ry,u>0.9?ch(0):wk?hamr(t*0.7):{rx:-0.3});aPose(b,b.p[0],b.p[1],b.ry,u>0.9?ch(1):wk?hamr(t*0.7+1.3):{rx:-0.3});aPose(d,d.p[0],d.p[1],d.ry,wk?{rx:-1.4,lx:-1.4}:u>0.9?ch(2):{rx:-0.3});aPose(e,e.p[0],e.p[1],face(e.p,m.L(0,z)),u>0.9?ch(3):{rx:-0.3});m.c.expZ=z})}},
+  gym:{say:'돌과 쇠로 만든 헬스장에서 힘을 기르는 중',r:2.5,h:2.2,f(m){ // 틱톡국 17일차 1등(좋아요 4): 돌과 철로 헬스장을 만들어 근육을 키우고 근본적인 힘을 기른다
+    m.B(0x9a948a,0,0,0,4.8,0.06,3.4);[-2.2,2.2].forEach(x=>m.B(0x8d8579,x,0,-1.4,0.4,0.5,0.4)); // 돌바닥과 귀퉁이 돌
+    [-1.6,-0.6].forEach(x=>{m.B(0x4a4e55,x,0,-1.3,0.1,1.0,0.1)});m.Cy(0x3d434b,-1.1,0.95,-1.3,0.05,1.3,{rz:PI2});[[-1.75,0.95],[-0.45,0.95]].forEach(q=>m.Cy(0x8d8579,q[0],q[1],-1.3,0.24,0.12,{rz:PI2})); // 쇠 걸이에 걸린 바벨
+    [[1.3,-1.2],[1.6,-1.2],[1.9,-1.2]].forEach((q,i)=>{m.Sp(0x8d8579,q[0],0.18+i*0.04,q[1],0.18+i*0.04)}); // 크기별 돌공
+    m.B(0x6b4423,1.75,0,0.9,0.4,0.3,1.0);m.B(0x8a5a33,1.75,0.3,0.9,0.44,0.08,1.04); // 나무 의자
+    const bar=m.dyn(p=>{p.Cy(0x3d434b,0,0,0,0.045,1.3,{rz:PI2});[-0.55,0.55].forEach(x=>{p.Cy(0x8d8579,x,0,0,0.28,0.14,{rz:PI2});p.Cy(0x77705f,x*1.12,0,0,0.2,0.06,{rz:PI2})})}); // 돌 원판 바벨
+    const ball=m.dyn(p=>{p.Sp(0x8d8579,0,0,0,0.26);p.Sp(0x9a948a,0.08,0.1,0.06,0.12)}),blk=m.dyn(p=>p.B(0x8d8579,0,0,0,0.42,0.3,0.3));
+    const a=m.act(-1.1,0.2,[-1.1,3]),b=m.act(0.4,0.3,[0.4,3]),d=m.act(1.0,-0.6,[1.0,3]),e=m.act(-2.0,1.1,[0,0],0x8a8f96);
+    m.up(t=>{const u=m.c.evK!=null?m.c.evK:Math.min(1,(t%16)/13),go=u>0.18&&u<0.86,end=u>=0.86,big=1+0.12*cl((u-0.86)/0.06),ch=w=>({rx:-2.7+0.3*Math.sin(t*8+w),lx:-2.7-0.3*Math.sin(t*8+w),y:0.08*Math.abs(Math.sin(t*8+w)),s:big});
+      const ra=go?(1-Math.cos(t*3.2))/2:0,rb=go?(1-Math.cos(t*2.6+1))/2:0;
+      bar.visible=u>0.1;bar.position.set(-1.1,u<0.18?0.3:end?0.3:0.42+0.62*ra,0.2+(u<0.18||end?0.3:0.22*(1-ra)));
+      aPose(a,a.p[0],a.p[1],a.ry,end?ch(0):u<0.18?{rx:-0.6,lx:-0.6}:{rx:-1.4-1.6*ra,lx:-1.4-1.6*ra,ll:-0.3*(1-ra),lr:-0.3*(1-ra),s:1+0.12*cl((u-0.5)/0.36)});
+      ball.visible=u>0.1;ball.position.set(0.4,end?0.26:u<0.18?0.26:0.55+0.5*rb,0.3+(end||u<0.18?0.35:0.2*(1-rb)));
+      aPose(b,b.p[0],b.p[1],b.ry,end?ch(1):u<0.18?{rx:-0.6,lx:-0.6}:{rx:-1.5-1.4*rb,lx:-1.5-1.4*rb,s:1+0.12*cl((u-0.5)/0.36)});
+      const w=go?(t*0.5)%2:0,f=w<1?w:2-w,P=m.L(1.0,-0.6+1.2*f);blk.visible=u>0.1;blk.position.set(1.0,0.55,-0.6+1.2*f+0.25);
+      if(go){aPose(d,P[0],P[1],w<1?face(P,m.L(1,3)):face(P,m.L(1,-3)),{walk:t*7,rx:-1.5,lx:-1.5})}else aPose(d,d.p[0],d.p[1],d.ry,end?ch(2):{rx:-0.3});if(end)blk.position.set(1.0,0.15,-0.2);
+      aPose(e,e.p[0],e.p[1],face(e.p,m.L(-0.3,0.2)),end?ch(3):go?{rx:-2.4+0.4*Math.sin(t*6),lx:-0.3}:{rx:-0.3})})}},
   oilgone:{say:'빼앗긴 시추탑 자리를 살피는 중',r:2.0,h:1.9,out:1,sea:1,f(m){[[-0.4,-0.4],[0.4,-0.4],[-0.4,0.4],[0.4,0.4]].forEach((q,i)=>m.B(0x7a5236,q[0],0,q[1],0.12,0.2+0.08*(i%3),0.12,{rz:0.2*(i%2?1:-1)}));m.Cy(0x141414,0,0.02,0,0.5,0.03);m.Sp(0x1a1a1a,0.5,0.03,0.3,0.4,0.06,0.3);
     m.Cy(0x2b2d31,1.2,0.14,0.2,0.28,0.55,{rz:PI2});m.B(0x8a5a33,-1.1,0.02,-0.6,0.09,0.07,1.3,{ry:0.7});m.B(0x8a5a33,-1.0,0.06,-0.4,0.09,0.07,1.0,{ry:-0.4});if(!REC){const b=nameBoard('빼앗긴 시추탑');b.position.set(0,0,1.35);m.f.add(b)}
     const a=m.act(-0.9,0.9,[0,0]);m.up(t=>aPose(a,a.p[0],a.p[1],a.ry,{rx:-2.2+0.1*Math.sin(t*2),lx:-2.2-0.1*Math.sin(t*2),rz:-0.5,lz:0.5}))}},
@@ -3146,6 +3163,7 @@ Object.assign(SCN,{
   propflight:markScn('propflight',0.5,{fd:11.2,ty:1.9,p:0.36,out:1,r:4.3,d:11,yaw:0.9,ev:1}),   // 틱톡국 16일차 1등: 엔진 프로펠러기 시험 비행
   raidloot:markScn('raidloot',0.3,{fd:9.6,ty:1.6,p:0.38,out:1,r:4.2,d:10,yaw:0.55,ev:1,go:1}),   // 인스타국 17일차 1등: 몰래 가져온 소총과 설계도
   ironclad:markScn('ironclad',-0.5,{fd:10.4,ty:1.8,p:0.38,out:1,r:4.2,d:10.5,yaw:0.5,ev:1,go:1}),   // 유튜브국 17일차 1등: 돌아와 철갑 증기선
+  gym:markScn('gym',1.3,{fd:7.4,ty:1.2,p:0.46,r:3.6,yaw:0.3,ev:1}),   // 틱톡국 17일차 1등: 돌과 쇠로 만든 헬스장
   aura:{ // 인스타국 4일차 뽑힌 댓글: 국민들의 아우라가 2배. 서 있던 국민들 몸에서 금빛이 올라온다(ph0), 다 같이 팔을 든다(ph1)
     prep(c,s){const f=sFrame(c,s,Math.PI/2-0.3,Math.min(14.4,c.Rc+4.4)),L=s.L;
       s.W=[];for(let j=0;j<2;j++)for(let i=0;i<5;i++){const a=sAct(c,s,i+j*5);a.g.traverse(o=>{if(o.material&&o.material.emissive)o.material=o.material.clone()});s.W.push({a,p:L((i-2)*1.05+(j?0.5:0),0.6-j*1.2),k:i+j*5})}
