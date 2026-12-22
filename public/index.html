@@ -112,7 +112,8 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
 .joins a b{font-family:var(--display);font-weight:400;font-size:19px;color:var(--c)}.joins a span{font-size:13px;color:var(--muted)}
 .joins a:hover{background:#14264d}.joins .yt{--c:#ff5a52}.joins .tt{--c:#2fd6c8}.joins .ig{--c:#ff6fae}
 @media(max-width:520px){.joins{grid-template-columns:1fr}.joins a{grid-template-columns:auto 1fr;align-items:baseline;gap:10px;text-align:left;padding:12px 14px}.joins a span{text-align:right}}
-.rec .join{display:none!important}
+.rec .join,.rec .season{display:none!important}
+.season{margin:0;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;word-break:keep-all}.season a{color:var(--gold);white-space:nowrap}
 .foot{margin:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
 .foot a{color:var(--gold)}
 .rec .foot{display:none!important}
@@ -132,6 +133,7 @@ button[aria-pressed="true"]{background:var(--gold);color:#1b1500;border-color:va
     </div>
   </header>
   <nav class="topnav" aria-label="메뉴"><a href="rules.html">규칙 보기</a><a href="log.html">왕국 기록</a><a href="jobs.html">직업 목록</a><a href="map3d.html">내 국민 찾기 ▶</a><a href="account.html">로그인</a></nav>
+  <p class="season">시즌 1은 2026년 12월 21일, 19일차로 끝났습니다. 시즌 2는 준비되는 대로 알립니다. <a href="/chronicle/day19.html">마지막 날 기록 보기</a></p>
   <a class="guard" id="guard" href="map3d.html" hidden></a>
   <div class="demo" id="demo" hidden>시연용 숫자입니다. 실제 나라는 주소 끝의 #demo 를 지우면 보입니다.</div>
 
@@ -413,7 +415,7 @@ function updateUI(){
   document.getElementById('lead').textContent=tot>0||lead.dev>0?lead.name:'아직 없음';
   document.getElementById('leadEra').textContent=tot>0||lead.dev>0?'('+eraName(lead.era,lead.tech)+')':'';
   document.getElementById('total').textContent=tot.toLocaleString('ko-KR');
-  document.getElementById('clock').textContent=(Math.max(0,today)+1)+'일차 '+hm(T);
+  document.getElementById('clock').textContent=dayName(Math.max(0,today))+' '+hm(T);
 }
 
 /* ---------- 나라 일지 ---------- */
@@ -425,10 +427,13 @@ CITIES.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.
 function shiftDay(k){const today=Math.max(0,dayOf(Date.now()));let d=viewDay==null?today:viewDay;d=Math.max(0,Math.min(today,d+k));viewDay=d===today?null:d;renderDiary()}
 document.getElementById('dprev').addEventListener('click',()=>shiftDay(-1));
 document.getElementById('dnext').addEventListener('click',()=>shiftDay(1));
+/* 시즌 1은 19일차(12월 21일)로 끝났다. 그 뒤 날은 '20일차'로 세지 않고 날짜로 보여 준다(n 은 0부터) */
+const S1_DAYS=19;
+function dayName(n){if(n<S1_DAYS)return (n+1)+'일차';const d=new Date(DAY0+n*DAY+KST);return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일'}
 function renderDiary(){const c=CITIES[viewCity],today=Math.max(0,dayOf(Date.now())),n=viewDay==null?today:viewDay;
   [...dTabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===viewCity));
   const d=diaryOf(c,n);
-  dHead.textContent=d.day+'일차'+(n===today?' (오늘)':'')+' · 새 국민 '+fmt(d.people)+'명 · 새 집 '+d.built+'채 · 발전도 +'+fmt(d.dev);
+  dHead.textContent=dayName(n)+(n===today?' (오늘)':'')+' · 새 국민 '+fmt(d.people)+'명 · 새 집 '+d.built+'채 · 발전도 +'+fmt(d.dev);
   dBody.innerHTML=d.items.length?d.items.map(it=>'<li'+(it.big?' class="big"':'')+'><time>'+hm(it.t)+'</time><span>'+it.txt+'</span></li>').join('')
     :'<li><span>'+(popAt(c,Math.min(Date.now(),DAY0+(n+1)*DAY-1))>0?'아직 조용한 하루입니다':'이날은 아직 국민이 없었습니다')+'</span></li>';
 }

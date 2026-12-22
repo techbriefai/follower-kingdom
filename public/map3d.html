@@ -94,7 +94,7 @@ body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toas
 <div id="nav"><button type="button" data-n="all" class="on">전체</button><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div>
 <div id="say" role="status"></div><div id="toast" role="status"></div><div id="vote" role="dialog" aria-label="오늘의 방문 기여"></div>
 <div id="warp"></div>
-<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn">📜 오늘의 사건</button><button type="button" id="helpbtn">? 처음이라면</button><a id="acct" href="account.html">👤 로그인</a></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
+<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn">📜 마지막 사건</button><button type="button" id="helpbtn">? 처음이라면</button><a id="acct" href="account.html">👤 로그인</a></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><a href="./">지도</a></div>
 <button type="button" id="guard" aria-label="수비대 현황 보기"></button>
 <div id="live" role="status" aria-live="polite"></div>
@@ -3323,7 +3323,7 @@ if(!REC){let drag=null;
   if(innerWidth<=700&&!EMB){let k='';try{k=localStorage.getItem('fk_tip')||''}catch(e){}if(!k){const t=document.getElementById('tip');t.textContent='한 손가락으로 옮기고, 두 손가락으로 확대해요';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),7000);try{localStorage.setItem('fk_tip','1')}catch(e){}}}
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z){const r=gl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,z)}else goAll()}));
-  /* 오늘의 사건: 가장 최근 날짜의 사건(자리가 있는 것) 목록. 누르면 그 자리로 간다 */
+  /* 마지막 사건(시즌 1이 끝나 "오늘의 사건"에서 바꿈): 가장 최근 날짜의 사건(자리가 있는 것) 목록. 누르면 그 자리로 간다 */
   function evList(){const say=document.getElementById('say'),D=t=>new Date(t+KST).toISOString().slice(0,10);const has=EVENTS.filter(e=>e.mark&&e.t<=Date.now());if(!has.length)return;const day=D(has[has.length-1].t),list=has.filter(e=>D(e.t)===day);
     exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';say.classList.remove('pc');const nm=document.createElement('span');nm.className='nm';const d=new Date(has[has.length-1].t+KST);nm.textContent='📜 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 사건';say.appendChild(nm);
     list.forEach(e=>{const cs=CITIES.filter(c=>e.to==='all'||e.to===c.id);cs.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='evb';const h=document.createElement('b');h.textContent=c.name+' · '+(e.label||MARK_NAME[e.mark]||e.name);b.appendChild(h);b.appendChild(document.createElement('br'));b.appendChild(document.createTextNode(e.text));
@@ -3331,7 +3331,7 @@ if(!REC){let drag=null;
   function helpCard(){const say=document.getElementById('say');exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';say.classList.remove('pc');
     const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};el('nm','팔로워 왕국은 이런 곳이에요');
     el('ln','유튜브·틱톡·인스타 팔로워가 각 나라의 국민이에요. 영상 댓글에 \'국민 등록 (직업)\'을 쓰면 내 캐릭터가 섬에 생겨요.');
-    el('ln','매일 좋아요 1등 댓글이 다음 날 실제 사건이 되어 지도에 지어져요. 위의 📜 오늘의 사건에서 볼 수 있어요.');
+    el('ln','시즌 1은 12월 21일, 19일차로 끝났어요. 좋아요 1등 댓글로 생긴 건물과 물건은 지도에 남아 있고, 마지막 날 일은 위의 📜 마지막 사건에서 볼 수 있어요. 시즌 2는 준비되는 대로 알려요.');
     el('ln','위 칸에 내 아이디를 넣으면 내 국민을 찾아가요.');
     const p=el('ln','');const a=document.createElement('a');a.className='lk';a.href='rules.html';a.textContent='왕국 규칙';const b=document.createElement('a');b.className='lk';b.href='jobs.html';b.textContent='직업 목록';p.appendChild(a);p.appendChild(document.createTextNode(' · '));p.appendChild(b)}
   function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;document.getElementById('say').style.display='none'}
