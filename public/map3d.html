@@ -86,6 +86,8 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
   body:has(#say.pc[style*="block"]) #guard{display:none!important}
 }
 body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toast,body.dress #vote,body.dress #chips,body.dress #zoom,body.dress #guard,body.dress #live,body.dress #tip,body.dress #quit,body.dress #warp{display:none!important}
+/* 빈 섬 미리보기(?empty=1): 사건·도움말 단추 대신 작은 표시만 */
+body.empty #evbtn,body.empty #helpbtn{display:none}body.empty #chips:before{content:'미리보기';font:700 13px "Noto Sans KR",sans-serif;border-radius:999px;background:rgba(14,26,58,.85);color:#fff;padding:0 14px;min-height:34px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -103,12 +105,14 @@ body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toas
 <script>
 (function(){
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
+// 빈 섬 미리보기: 주소에 ?empty=1 을 붙였을 때만. 기록에서 인원만 읽고 발전·사건·직업·가게·콜로세움은 비운다. 이 파일에서는 서버를 부르지 않는다(방문 기여, 접속 신호, 클릭 수, 꾸미기, 퀘스트)
+const EMPTY=!REC&&new URLSearchParams(location.search).get('empty')==='1';if(EMPTY)document.body.classList.add('empty');
 // 꾸미기 미리 보기(2026-12-12): dress.html 이 ?dress=ig:아이디 로 이 지도를 작은 창에 띄운다. 단추·카드를 숨기고 그 국민만 가까이 비춘다
 const DRESS=REC?'':(new URLSearchParams(location.search).get('dress')||'').toLowerCase();if(DRESS)document.body.classList.add('dress');
 /* 쿠팡 상점: 12-10 애드센스 심사 때문에 숨겼다가 2026-12-16 사용자가 다시 열기로 함. 숨기려면 false */
-const SHOP_ON=true;
+const SHOP_ON=!EMPTY;
 /* 상점 클릭 세기(2026-12-10): 가게 카드를 연 것(open)과 쿠팡으로 넘어간 것(go)을 /api/click 에 숫자로만 보낸다. 영상 뽑기에서는 안 센다 */
-const clk=(a,k)=>{if(REC||EMB)return;try{navigator.sendBeacon('/api/click',JSON.stringify({p:'map',a,k}))}catch(e){}};
+const clk=(a,k)=>{if(REC||EMB||EMPTY)return;try{navigator.sendBeacon('/api/click',JSON.stringify({p:'map',a,k}))}catch(e){}};
 if(REC)document.body.classList.add('rec');
 /* 영상 그림체 시험(2026-12-07 사용자: 더 퀄리티 있는 3D 예시). 주소에 ?look=gouache(각진 과슈) 또는 ?look=ceramic(채색 도자기)을 붙였을 때만 바뀐다. 없으면 예전 그대로 */
 const LOOK=(new URLSearchParams(location.search).get('look')??'toy'), /* 2026-12-09 사용자: "다 본서버에 적용" → 장난감 모습(바다 포함)이 기본. 예전 모습은 ?look=old */LG=LOOK==='gouache',LC=LOOK==='ceramic',LT=LOOK==='toy'; // toy: 장난감 플라스틱 느낌(2026-12-08 사용자: 더 장난감스러운 3D)
@@ -133,14 +137,15 @@ function fmt(n){n=Math.floor(n);if(n>=100000000)return (n/100000000).toFixed(2).
 function rnd(seed){let s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function h01(a,b,c){let x=Math.imul(a+1,374761393)^Math.imul(b+7,668265263)^Math.imul(c+13,2246822519);
   x=Math.imul(x^(x>>>13),1274126177);return ((x^(x>>>16))>>>0)/4294967296}
-function slotsFor(p){return p<=0?0:Math.min(110,p,Math.round(Math.log2(p+1)*5.5))}
+function slotsFor(p){return p<=0||EMPTY?0:Math.min(110,p,Math.round(Math.log2(p+1)*5.5))}
 let HIST=[],DAY0=0,EVENTS=[];
 function evFor(c){return EVENTS.filter(e=>e.to==='all'||e.to===c.id)}
 function evActive(c,T){return evFor(c).filter(e=>e.type!=='build'&&e.t<=T&&T<e.t+e.hours*3600000)}
 function popAt(c,T){let p=0;for(const h of HIST){if(h.t<=T)p=h[c.id];else break}return p}
-function devAt(c,T){let d=0;for(const s of c.segs){if(s.a>T)break;d=Math.max(0,d+s.jump);d+=s.rate*(Math.min(T,s.b)-s.a)}return d}
+function devAt(c,T){if(EMPTY)return 0;let d=0;for(const s of c.segs){if(s.a>T)break;d=Math.max(0,d+s.jump);d+=s.rate*(Math.min(T,s.b)-s.a)}return d}
 let JOBLIST=[];
 function setWorld(w){
+  if(EMPTY)w={start:w.start,history:w.history}; // 인원 기록만 남긴다(사건, 직업, 수비대 없음)
   {const g=w.guard,G0=GUARD,e=g?Date.parse(g.end):NaN;GUARD=g&&isFinite(e)?{foe:g.foe||'바다 건너 제국',start:Date.parse(g.start)||0,end:e,raid:Date.parse(g.raid)||e+DAY,goal:Math.max(1,+g.goal||1000),ships:Math.max(1,Math.min(20,+g.ships||10)),per:Math.max(1,+g.per||4),base:g.base||{}}:null;
     if(GUARD&&!REC&&(!G0||G0.end!==GUARD.end))loadVisits()} // 주간 사건 수비대: 마감 시각을 알아야 마감 뒤 방문을 뺄 수 있다
   JOBLIST=(w.jobs||[]).map(j=>({t:Date.parse(j.t),to:j.to,job:j.job||'',user:j.user||'',out:!!j.out})).filter(j=>isFinite(j.t)&&j.job).sort((a,b)=>a.t-b.t); // out:true 는 탄핵(그 자리를 비운다)
@@ -267,7 +272,7 @@ function iscFor(p){return Math.round(Math.min(2.2,1+0.33*Math.log10(Math.max(1,p
 // 2026-12-12 사용자: 국민 수로 땅이 넓어지는 것을 없애고 지금 크기로 멈춤(인스타 1.40, 유튜브 1.02, 틱톡 1.10). 앞으로 땅은 '영토 넓히기' 사건(mark land, grow)으로만 넓어진다
 const ISCMAX={ig:1.4,yt:1.02,tt:1.1},LANDG=0.2;
 function landEv(c,T){return evFor(c).filter(e=>e.mark==='land'&&e.t<=T)}
-function iscOf(c,T){return Math.round((Math.min(iscFor(c.pop),ISCMAX[c.id]||2.2)+landEv(c,T).reduce((a,e)=>a+(e.grow||LANDG),0))*100)/100}
+function iscOf(c,T){if(EMPTY)return 1;return Math.round((Math.min(iscFor(c.pop),ISCMAX[c.id]||2.2)+landEv(c,T).reduce((a,e)=>a+(e.grow||LANDG),0))*100)/100}
 function landSet(c,v){v=Math.round(v*100)/100;if(v===c.isc)return;c.isc=v;placeCity(c);islandBuild(c);c.plan=null;c.cityKey='';c.mkKey='';c.slots=null;if(c.fig>0){c.Rc=0;layout(c,c.fig)}else treesRefresh(c)}
 // 섬이 커진 만큼 세 섬 사이를 벌린다(세 섬 한가운데에서 바깥쪽으로)
 let ISPUSH=0;const APUSH=7; // 가운데 경기장 섬 자리를 내려고 세 섬을 바깥으로 민 정도(0~1)와 거리
@@ -382,12 +387,12 @@ function mkFire(s,seed){const g=new T3.Group(),T=[],S=[],k=seed||0;
     S.forEach((o,j)=>{const u=(t*0.5+j/7)%1,a=j*2.4+u*2.5;o.position.set(Math.sin(a)*0.25*s*(0.4+u),(0.35+u*1.5)*s,Math.cos(a)*0.25*s*(0.4+u));o.scale.setScalar(0.045*s*(1-u));o.rotation.set(t*3+j,t*2,0)})};
   g.userData.up(0);return g}
 
-const ERAQ=REC?null:new URLSearchParams(location.search).get('era'); // ?era=8 처럼 붙이면 그 시대 모습을 미리 본다
+const ERAQ=REC||EMPTY?null:new URLSearchParams(location.search).get('era'); // ?era=8 처럼 붙이면 그 시대 모습을 미리 본다
 CITIES.forEach((c,k)=>{c.k=k;c.ph=k*2.1+0.7;if(ERAQ)c.eraF=Math.max(0,Math.min(9,+ERAQ||0));c.pop=0;c.dev=0;c.tech=0;c.level=0;c.era=0;c.fig=0;c.vis=0;c.extra=0;c.arr=null;c.shown=-1;c.Rc=0;c.builds=[];c.segs=[];c.isc=1;c.bx=c.x;c.bz=c.z;
   const g=c.g=new T3.Group();g.position.set(c.x,0,c.z);scene.add(g);
   const isl=c.isl=new T3.Mesh(islandGeo(c),new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95,flatShading:true}));isl.receiveShadow=true;isl.userData.ground=1;g.add(isl);
   const sh=c.sh=new T3.Mesh(shallowGeo(c),new T3.MeshBasicMaterial({color:0x7fd0ee,transparent:true,opacity:0.55,depthWrite:false}));sh.position.y=-0.3;sh.visible=!SEAON;g.add(sh);
-  c.dirt=new T3.Mesh(new T3.CircleGeometry(1,48).rotateX(-Math.PI/2),std(0xc2a67f,{flatShading:false}));c.dirt.position.y=GY+0.03;c.dirt.receiveShadow=true;c.dirt.visible=false;g.add(c.dirt);
+  c.dirt=new T3.Mesh(new T3.CircleGeometry(1,48).rotateX(-Math.PI/2),std(0xc2a67f,{flatShading:false}));c.dirt.position.y=GY+0.03;c.dirt.receiveShadow=true;c.dirt.visible=false;if(EMPTY)c.dirt.material.visible=false;g.add(c.dirt);
   // 나무와 바위
   const rg=rnd(k*131+9);c.trees=[];for(let i=0;i<78;i++){const th=rg()*Math.PI*2,f=Math.sqrt(rg())*0.84,e=edge(c,th,f);c.trees.push({th,f,x:e[0],z:e[1],d:Math.hypot(e[0],e[1]),pine:rg()<0.5,s:0.8+rg()*0.6,r:rg()*6})}
   const rocks=inst(G.rock,std(0x9aa3a8),7);c.rk=[];for(let i=0;i<7;i++){const th=rg()*Math.PI*2,f=0.99+rg()*0.08,e=edge(c,th,f),o={th,f,ry:rg()*6,sx:0.6+rg()*0.9,sy:0.5+rg()*0.5};c.rk.push(o);put(rocks,i,e[0],0.3,e[1],o.ry,o.sx,o.sy)}g.add(rocks);c.rocks=rocks;
@@ -1704,7 +1709,7 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
     /* 2026-12-06 사용자: 기술·일터 이름표(농사, 나무꾼 구함 …)는 띄우지 않는다. 가게 간판으로 본다 */
     if(near&&REC&&!c.scns)(c.jobs||[]).forEach((j,ji)=>{ /* 2026-12-06 사용자: 자리 이름표는 늘 띄우지 않고 눌렀을 때만 카드로(영상에서는 그대로) */ const q=proj(c.x+j.x,GY+j.h+0.35,c.z+j.z,W,H);if(!q)return;const kk=tight?k*1.5:k;q[1]-=ji*46*kk;const t=j.job+(j.user?' · '+j.user:'');ctx.font='700 '+26*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk;
       ctx.fillStyle='#ffd166';rr(ctx,q[0]-w/2,q[1]-27*kk,w,40*kk,20*kk);ctx.fill();ctx.fillStyle='#152033';ctx.fillText(t,q[0],q[1])});
-    const q=proj(c.x,GY+Math.max(near?12.5:15,(c.skyH||0)+2.5),c.z,W,H);if(!q)return;const n=labelCount(c),t1=c.name,t2=n>0?(REC?'':'팔로워 ')+fmt(n)+'명 · '+(c.eraF!=null?NATION_ERAS[c.eraF][1]+' 미리보기':eraName(levelOf(NATION_ERAS,c.dev*seen(c)),c.tech)):'첫 국민을 기다리는 중';
+    const q=proj(c.x,GY+Math.max(near?12.5:15,(c.skyH||0)+2.5),c.z,W,H);if(!q)return;const n=labelCount(c),t1=c.name,t2=n>0?(REC?'':'팔로워 ')+fmt(n)+'명'+(EMPTY?'':' · '+(c.eraF!=null?NATION_ERAS[c.eraF][1]+' 미리보기':eraName(levelOf(NATION_ERAS,c.dev*seen(c)),c.tech))):'첫 국민을 기다리는 중';
     ctx.font='400 '+46*k+'px Jua, "Noto Sans KR", sans-serif';const w1=ctx.measureText(t1).width;ctx.font='700 '+31*k+'px "Noto Sans KR", sans-serif';const w2=ctx.measureText(t2).width;
     const w=Math.max(w1,w2)+44*k,h=100*k,x=q[0],y=q[1];ctx.fillStyle='rgba(10,24,38,.84)';rr(ctx,x-w/2,y-h/2,w,h,18*k);ctx.fill();
     ctx.fillStyle=c.color;rr(ctx,x-w/2+16*k,y-h/2,w-32*k,6*k,3*k);ctx.fill();
@@ -1721,7 +1726,7 @@ function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)
 /* 매일 방문 기여(2026-12-05): 하루 한 번 나라에 들어오면 그 나라 발전도 +VISIT_DEV. 국민 1명이 1시간 일한 만큼이라 아주 작다.
    서버(functions/api/visit.js)가 없거나 꺼져 있으면 0 으로 두고 그대로 돈다. 영상 녹화(REC)에는 넣지 않는다 */
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
-function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow();guardAsk()}}).catch(()=>{})}
+function loadVisits(){if(typeof REC!=='undefined'&&REC||EMPTY)return;fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow();guardAsk()}}).catch(()=>{})}
 /* ---------- 주간 사건 "수비대"(2026-12-07 사용자: "이번주에는 어떤 조건을 달성하지 못하면 외국이 쳐들어오는걸로", "금요일까지로 하고 토요일에 쳐들어오는걸로") ----------
    world.json 의 guard {foe 적 이름, start, end 마감, goal 목표, ships 배 수, per, base}. 수비대 수 = start 뒤로 들어온 방문 기여 = 지금 합계 - base(start 때 합계) - 마감 뒤에 들어온 것(서버 late).
    지도에는 per 명마다 수비병 한 명만 세운다. 가만히 서 있는 한 묶음 그림이라 가볍다(사용자: "페이지에 렉이 안걸릴까" → 그림은 조금만, 숫자는 게이지로). 다 합쳐 GMAX 명까지.
@@ -1823,9 +1828,9 @@ function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)
 /* 접속 중인 회원 이름표(2026-12-12 사용자: "로그인해서 들어와있는사람만 이름이 뜨게"): 서버가 준 목록(나라:아이디 → 닉네임)의 국민 머리 위에 닉네임을 띄운다.
    휴대폰에서 뒤쪽 자리라 몸이 없는 사람은 군중 자리 위에 뜬다. 내가 고른 사람은 원래 노란 이름표가 뜨므로 겹치지 않게 뺀다 */
 let WHO=new Map();function whoSet(L){const m=new Map();L.forEach(x=>{if(x&&typeof x.c==='string'&&typeof x.nick==='string'&&x.nick)m.set(x.c,x.nick.slice(0,20))});WHO=m}
-function livePing(){if(REC||EMB||DRESS||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
+function livePing(){if(REC||EMB||DRESS||EMPTY||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
   fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation(),m:1})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.who))whoSet(d.who);liveShow(d)}).catch(()=>{}).finally(()=>{liveBusy=0})}
-if(!REC&&!EMB){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
+if(!REC&&!EMB&&!EMPTY){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
   ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{const idle=Date.now()-liveTouch>600000;liveTouch=Date.now();if(idle)livePing()},{passive:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePing()});
   addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/online',JSON.stringify({s:LIVE_SID,bye:1}))}catch(e){}});
@@ -1837,7 +1842,7 @@ let visitAsked=false;
 // 2026-12-07 사용자: 수비병 되기를 더 쉽게 → 침공 기간에는 지도에 들어오자마자(나라에 들어가지 않아도) 고르는 창을 띄우고, 수비대 막대를 눌러도 다시 열린다
 function visitedToday(){let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}return k===KDAY()}
 function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||DRESS||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
-function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
+function visitOnce(c){if(REC||EMPTY||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
   const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
   {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'⚔️ '+gs.g.foe+' 배 '+gs.g.ships+'척이 오고 있어요':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라 수비병이 될까요? 지금 수비대 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
   const on2=(()=>{const gs=guardNow();return gs&&!gs.over})();CITIES.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n.name+(on2?' 수비병 되기':' 발전시키기');b.style.background=n.color;b.addEventListener('click',()=>voteAsk(n,on2));row.appendChild(b)});
@@ -1895,7 +1900,7 @@ function lookCos(v){if(v.setJob){const s=costumeOf(v.setJob);if(s)return s.k==='
 function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):(!OUTFIT_CUT||i<(OUTFIT_CUT[c.id]||0))?costumeOf(job):null}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=!EMPTY&&e&&e.job&&!LEAD.test(e.job)?e.job:'';const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):(!OUTFIT_CUT||i<(OUTFIT_CUT[c.id]||0))?costumeOf(job):null}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
   c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;if(q.cos&&q.cos.cus){L.hair=q.cos.cus.hair;L.skin=q.cos.cus.skin}c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
@@ -2438,7 +2443,7 @@ const _fxv=new T3.Vector3();
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';say.classList.add('pc');
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
-  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요");/* 안내 글은 단추보다 먼저(단추 옆에 이어 붙어 줄이 끊기지 않게) */{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='[광고] 🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}}
+  say._act=ln('지금',actOf(q,c)).lastChild;if(!EMPTY){ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}/* 안내 글은 단추보다 먼저(단추 옆에 이어 붙어 줄이 끊기지 않게) */{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='[광고] 🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}}
 function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'팔로워 왕국',text:'팔로워 왕국에 사는 내 국민',url:u}).catch(()=>{});return}
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요. 친구에게 붙여 넣어 보내 보세요'),()=>toast(u))}
@@ -2446,8 +2451,8 @@ function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id)
    지금 화면(내 캐릭터를 비추는 3D 지도) 가운데를 잘라 넣고 아이디·나라·직업·지금 하는 일을 적는다. 등록 번호는 넣지 않는다 */
 /* 퀘스트 '내 주민증 만들기'(2026-12-12 사용자): 로그인해서 연결한 내 국민의 주민증을 만들면 코인. 남의 주민증은 해당 없음. 이미 받았으면 조용히 넘어간다 */
 /* 매일 퀘스트 '오늘 내 캐릭터로 돌아다니기'(2026-12-13): 로그인해서 연결한 내 캐릭터로 걷기 시작하면 받는다. 한 창에서 한 번만 보낸다 */
-let walkQ=0;function walkQuest(c,q){if(walkQ||MINE!==c.id+':'+q.id)return;walkQ=1;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'walk'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🚶 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),400)}).catch(()=>{})}
-function cardQuest(c,q){if(MINE!==c.id+':'+q.id)return;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'card'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🪪 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),2600)}).catch(()=>{})}
+let walkQ=0;function walkQuest(c,q){if(EMPTY||walkQ||MINE!==c.id+':'+q.id)return;walkQ=1;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'walk'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🚶 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),400)}).catch(()=>{})}
+function cardQuest(c,q){if(EMPTY||MINE!==c.id+':'+q.id)return;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'card'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🪪 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),2600)}).catch(()=>{})}
 async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만드는 중이에요');
   try{await Promise.all(['900 64px "Noto Sans KR"','700 40px "Noto Sans KR"','500 34px "Noto Sans KR"'].map(f=>document.fonts.load(f)))}catch(e){}
   // 증명사진: 내 캐릭터만 따로(레이어 7) 밝은 배경에 찍는다. 주변 사람·지붕에 가리지 않게. 찍고 나서 그대로 되돌린다
@@ -2472,7 +2477,7 @@ async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만�
   const job=jobOf(c,q)||'아직 없음',act=actOf(q,c);y+=70;
   const row=(k,v)=>{y+=78;x.textAlign='left';x.fillStyle='#9aa6c8';x.font='500 34px "Noto Sans KR"';x.fillText(k,150,y);x.fillStyle='#ffffff';x.font='700 40px "Noto Sans KR"';let t=v;while(x.measureText(t).width>640&&t.length>2)t=t.slice(0,-2)+'…';x.fillText(t,300,y)};
   x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;x.beginPath();x.moveTo(150,y-20);x.lineTo(930,y-20);x.stroke();
-  row('나라',c.name);row('직업',job);row('지금',act);x.textAlign='center';
+  row('나라',c.name);if(!EMPTY)row('직업',job);row('지금',act);x.textAlign='center';
   x.fillStyle='#f1c66b';rr(150,1700,780,120,30);x.fill();x.fillStyle='#0b1230';x.font='900 40px "Noto Sans KR"';x.fillText('나도 국민 되기 · followerkingdom.com',W/2,1752);
   x.font='500 30px "Noto Sans KR"';x.fillText("영상 댓글에 '국민 등록'이라고 쓰면 캐릭터가 생겨요",W/2,1798);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob){toast('이미지를 만들지 못했어요');return}
@@ -2524,11 +2529,11 @@ function dressPick(first){const c=CITIES.find(x=>x.id===DRESS.slice(0,2)),q=c&&(
   pick={c,q};if(first){CITIES.forEach(x=>{(x.parts||[]).concat(x.hats||[]).forEach(m=>m.visible=false)}); /* 둘레 사람들에 가리지 않게 군중은 숨긴다 */shotName='cit';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;setTimeout(()=>setShot('cit',0,true),120); /* 멀리서 날아오지 않고 바로 가까이 */try{parent.postMessage({t:'fk-dress-ready'},location.origin)}catch(e){}}}
 addEventListener('message',e=>{if(!DRESS||e.origin!==location.origin||!e.data||e.data.t!=='fk-look')return;
   if(e.data.look)LOOKS[DRESS]=e.data.look;else delete LOOKS[DRESS];if(CITDATA&&ready){applyCitizens(CITDATA);dressPick(!pick)}});
-function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').then(r=>r.ok?r.json():null).catch(()=>null);
+function loadCitizens(){const lk=REC||EMPTY?Promise.resolve(null):fetch('/api/looks').then(r=>r.ok?r.json():null).catch(()=>null);
   Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
   /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 지도를 열면 바로 내 캐릭터가 되어 걸어 다닌다(2026-12-12 사용자: "조종해서 다니는 기능"). 주소에 me·go 가 있으면 그쪽이 먼저다 */
-  if(!REC&&!EMB&&!DRESS)fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
+  if(!REC&&!EMB&&!DRESS&&!EMPTY)fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
     MINE=c.id+':'+id;if(!q0.a)applyCitizens(CITDATA);if(me||new URLSearchParams(location.search).get('go'))return;let n=0;const go=()=>{if(pick||walk)return;const q=(c.cit||[]).find(x=>x.id===id);if(!ready||!q||(!q.a&&q.slot<figTotal(c)&&n++<25)||(q.a&&!q.a.g.visible&&n++<25))return setTimeout(go,200);document.getElementById('who').value=id;findCit(id);if(pick&&pick.q===q&&q.a)playAs(c,q)};setTimeout(go,300)}).catch(()=>{})
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
@@ -2538,7 +2543,7 @@ function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').t
 /* 콜로세움 3D 모델(2026-12-13 사용자 "힉스필드로 3D로 뽑아서 더 퀄리티 있게"): arena_wall = 3층 바깥벽 한 칸(아치 3개), arena_gate = 박공 지붕 대문.
    벽 칸을 문 사이 둘레에 돌려 찍어서 문 위치가 바뀌어도 맞는다. 영상 뽑기에도 쓴다. ?glb=0 이면 예전 도형 */
 const AMDL={};if(!/[?&]glb=0/.test(location.search))['arena_wall','arena_gate'].forEach(n=>fetch('models/'+n+'.glb').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{AMDL[n]=glbParse(b);AMDL[n].mat.color.setScalar(1.32);ARENA.key=''}).catch(()=>{}));
-const ARENA={on:!REC||/arena/.test(location.hash),g:new T3.Group(),key:'',x:0,z:0,R:6,Ro:4,Ri:2.2,br:[],gates:[]};scene.add(ARENA.g);ARENA.g.visible=ARENA.on;ARENA.rise=1;ARENA.name=!REC;if(ARENA.on){ISPUSH=1;CITIES.forEach(c=>{if(c.g)placeCity(c)})}
+const ARENA={on:!EMPTY&&(!REC||/arena/.test(location.hash)),g:new T3.Group(),key:'',x:0,z:0,R:6,Ro:4,Ri:2.2,br:[],gates:[]};scene.add(ARENA.g);ARENA.g.visible=ARENA.on;ARENA.rise=1;ARENA.name=!REC;if(ARENA.on){ISPUSH=1;CITIES.forEach(c=>{if(c.g)placeCity(c)})}
 /* 영상 첫 장면(2026-12-12 사용자: "섬 한가운데에 건물이 생겼습니다 하고 세 섬이 바깥으로 이동하는 걸 찍자"): u 0→1 동안 먼저 세 섬이 밖으로 밀려나고(앞 55%), 이어서 가운데 섬과 건물이 바다에서 솟는다(뒤 55%) */
 function arenaIn(u){const e=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};ARENA.on=u>0;ISPUSH=e(u/0.55);ARENA.rise=e((u-0.45)/0.55);CITIES.forEach(placeCity)}
 function arenaSpot(){let x=0,z=0;CITIES.forEach(c=>{x+=c.x/3;z+=c.z/3});const rEdge=(c,X,Z)=>{const dx=X-c.x,dz=Z-c.z,e=edge(c,Math.atan2(dz/RZ,dx/RX),1.06);return Math.hypot(e[0],e[1])};
@@ -2728,7 +2733,7 @@ const t=warNow(),cty=id=>{const c=CITIES.find(c=>c.id===id)||{name:id,color:'#ff
     for(const o of [-1,0,1]){const it=L[((idx+o)%L.length+L.length)%L.length];if(L.length<2&&o)continue;ctx.fillStyle=o?'rgba(255,255,255,.45)':u>=1?'#1a2230':'#fff';ctx.font=(o?'700 '+26*k:'400 '+40*k)+'px '+(o?'"Noto Sans KR"':'Jua, "Noto Sans KR"')+', sans-serif';ctx.fillText(it,cx,cy+o*rh+(o?9:14)*k)}}
   if(WAR.box&&WAR.box.visible){const q=proj(WAR.bx,GY+2.6,WAR.bz,W,H);if(q){ctx.globalAlpha=1;ctx.font='700 '+28*k+'px "Noto Sans KR", sans-serif';const bw=ctx.measureText(C.pick).width+36*k;ctx.fillStyle='rgba(10,24,38,.88)';rr(ctx,q[0]-bw/2,q[1]-50*k,bw,50*k,14*k);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(C.pick,q[0],q[1]-16*k)}}
   ctx.restore()}
-if(!REC&&new URLSearchParams(location.search).get('war')==='demo'){const go=()=>ready&&ARENA.key&&CITIES.every(c=>c.cit)?warStart('demo'):setTimeout(go,300);setTimeout(go,1500)}
+if(!REC&&!EMPTY&&new URLSearchParams(location.search).get('war')==='demo'){const go=()=>ready&&ARENA.key&&CITIES.every(c=>c.cit)?warStart('demo'):setTimeout(go,300);setTimeout(go,1500)}
 
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
    왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
