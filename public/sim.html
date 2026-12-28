@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>팔로워 왕국 시뮬레이션</title>
+<title>팔로워 왕국 시즌 1 시뮬레이션</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{--bg:#0c1c2c;--panel:#142a40;--panel2:#1b3550;--line:#2a4a6b;--fg:#eaf2f8;--muted:#92a9bf;--gold:#ffd166;
@@ -52,7 +52,8 @@ input[type=range]{width:100%;padding:0;accent-color:var(--gold)}
 <body>
 <div class="app">
 <div class="side">
-  <h1>시뮬레이션<small>실제 나라에는 아무 영향이 없습니다</small></h1>
+  <h1>시즌 1 시뮬레이션<small>실제 나라에는 아무 영향이 없습니다</small></h1>
+  <p class="hint" style="margin:0">시즌 1의 발전 규칙으로 셈하는 계산기입니다. 시즌 2에는 발전도와 기술 순서가 없습니다.</p>
 
   <div class="card">
     <div class="row" style="justify-content:space-between"><span class="when" id="when">1일차 오전 12시</span>
@@ -68,7 +69,7 @@ input[type=range]{width:100%;padding:0;accent-color:var(--gold)}
     <h2>국민 수</h2>
     <table><thead><tr><th>나라</th><th>첫날</th><th>하루 +명</th><th>하루 +%</th></tr></thead><tbody id="pops"></tbody></table>
     <div class="row" style="margin-top:8px"><label>기간 <input type="number" id="days" min="1" max="365" value="30" style="width:80px"> 일</label>
-      <button id="real">실제 숫자로 채우기</button></div>
+      <button id="real">시즌 1 마지막 숫자로 채우기</button></div>
     <p class="hint">매일 자정(한국 시간)에 그날 인원이 한꺼번에 들어옵니다. 국민 1명은 1시간에 발전도 1을 만듭니다.</p>
   </div>
 
@@ -80,7 +81,7 @@ input[type=range]{width:100%;padding:0;accent-color:var(--gold)}
       <select id="evTo" aria-label="나라"><option value="yt">유튜브국</option><option value="tt">틱톡국</option><option value="ig">인스타국</option></select>
       <select id="evType" aria-label="종류"></select>
       <button id="evAdd">넣기</button></div>
-    <p class="hint">그날 정오에 일어납니다. 공격은 규칙대로 맞는 나라의 3일치 발전도까지만 깎습니다.</p>
+    <p class="hint">그날 정오에 일어납니다. 공격은 시즌 1 규칙대로 맞는 나라의 3일치 발전도까지만 깎습니다.</p>
   </div>
 
   <div class="card">
@@ -152,7 +153,7 @@ function evList(){S.ev.sort((a,b)=>a.day-b.day);
     :'<tr><td class="hint">아직 넣은 일이 없습니다</td></tr>'}
 $('evAdd').addEventListener('click',()=>{S.ev.push({day:Math.max(1,Math.round(+$('evDay').value||1)),to:$('evTo').value,kind:$('evType').value});evList();apply()});
 $('evs').addEventListener('click',e=>{const i=e.target.dataset.i;if(i==null)return;S.ev.splice(+i,1);evList();apply()});
-$('real').addEventListener('click',()=>fetch('world.json',{cache:'no-store'}).then(r=>r.json()).then(w=>{const h=(w.history||[]).slice(-1)[0];
+$('real').addEventListener('click',()=>fetch('world-s1.json',{cache:'no-store'}).then(r=>r.json()).then(w=>{const h=(w.history||[]).slice(-1)[0];
   IDS.forEach(id=>{S.pop[id].a=h?+h[id]||0:0});fill();apply()}).catch(()=>{}));
 
 /* ----- 시간 ----- */
@@ -170,7 +171,7 @@ setInterval(()=>{const t=performance.now(),dt=Math.min(0.5,(t-lastTick)/1000);la
 /* ----- 시작 ----- */
 function boot(){const w=$('map').contentWindow;if(!w||!w.kingdom){setTimeout(boot,150);return}
   W=w;K=w.kingdom;fill();apply()}
-fetch('world.json',{cache:'no-store'}).then(r=>r.json()).then(w=>{const st=Date.parse(w.start);if(isFinite(st))START=Math.floor((st+KST)/DAY)*DAY-KST}).catch(()=>{}).then(boot);
+fetch('world-s1.json',{cache:'no-store'}).then(r=>r.json()).then(w=>{const st=Date.parse(w.start);if(isFinite(st))START=Math.floor((st+KST)/DAY)*DAY-KST}).catch(()=>{}).then(boot);
 })();
 </script>
 </body>

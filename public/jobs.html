@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>팔로워 왕국 직업 목록 · 나라별로 어떤 직업이 몇 명인가</title>
-<meta name="description" content="팔로워 왕국 세 나라에 지금 어떤 직업이 몇 명 있는지 보여 줍니다. 국민 등록 댓글이 반영될 때마다 바뀝니다.">
+<title>팔로워 왕국 직업 목록 · 시즌 1 직업과 새 직업</title>
+<meta name="description" content="팔로워 왕국 시즌 1에서 세 나라에 어떤 직업이 몇 명 있었는지 보여 줍니다. 시즌 2에서는 직업을 다시 정합니다.">
 <link rel="canonical" href="https://followerkingdom.com/jobs">
 <meta property="og:title" content="팔로워 왕국 직업 목록">
-<meta property="og:description" content="나라별로 어떤 직업이 몇 명 있는지.">
+<meta property="og:description" content="시즌 1에서 나라별로 어떤 직업이 몇 명 있었는지. 시즌 2에서는 직업을 다시 정합니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="pages.css">
 <style>
@@ -19,6 +19,7 @@
 .jobs li b{color:var(--gold);font-weight:700;margin-left:6px;font-variant-numeric:tabular-nums}
 .jobs li.top{border-color:var(--gold)}
 .none{color:var(--muted)}
+#list h3{font-size:19px}
 </style>
 </head>
 <body>
@@ -29,7 +30,7 @@
   </div>
 
   <h1>팔로워 왕국 직업 목록</h1>
-  <p class="lead">세 나라에 지금 어떤 직업이 몇 명 있는지 보여 줍니다. 국민 등록 댓글이 반영될 때마다 바뀝니다.</p>
+  <p class="lead">시즌 1에서 세 나라에 어떤 직업이 몇 명 있었는지 보여 줍니다. 시즌 2에서는 국민은 그대로이고 직업을 다시 정합니다. 새 직업이 정해지면 이 쪽 맨 위에 따로 보입니다.</p>
 
   <input class="find" id="find" type="search" placeholder="직업 찾기 (예: 의사)" aria-label="직업 찾기" autocomplete="off">
 
@@ -37,7 +38,7 @@
 
   <div class="card">
     <h3>직업은 어떻게 얻나요</h3>
-    <p>팔로우한 뒤 영상에 "국민 등록 (직업)"이라고 댓글을 달면 됩니다. 정해진 목록은 없어서 원하는 직업을 적으면 되고, 넣기 어려운 직업은 비슷한 것으로 바꿔 드립니다. 왕 같은 우두머리 자리는 시즌 1에서 좋아요 1등 댓글로만 정했습니다.</p>
+    <p>팔로우한 뒤 영상에 "국민 등록 (직업)"이라고 댓글을 달면 됩니다. 정해진 목록은 없어서 원하는 직업을 적으면 되고, 넣기 어려운 직업은 비슷한 것으로 바꿔 드립니다. 왕 같은 우두머리 자리는 시즌 1에서 좋아요 1등 댓글로만 정했습니다. 시즌 2에서 어떻게 정할지는 정해지면 알립니다.</p>
   </div>
 
   <a class="go" href="map3d.html">내 국민 찾으러 가기 ▶</a>
@@ -54,30 +55,39 @@ const NATIONS=[['yt','유튜브국'],['tt','틱톡국'],['ig','인스타국']];
 const list=document.getElementById('list'),find=document.getElementById('find');
 let DATA=null;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-function count(rows,chosen){
+// key: 시즌 1 직업은 citizens.json 의 job, 시즌 2에서 다시 정한 직업은 job2
+function count(rows,chosen,key){
   const m=new Map();
-  rows.forEach(r=>{const j=r&&r.job&&!LEAD.test(r.job)?String(r.job).trim():'';if(j)m.set(j,(m.get(j)||0)+1)});
+  rows.forEach(r=>{const v=r&&r[key],j=v&&!LEAD.test(v)?String(v).trim():'';if(j)m.set(j,(m.get(j)||0)+1)});
   chosen.forEach(j=>m.set(j.job,(m.get(j.job)||0)+1));
   return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'));
 }
-function draw(){
-  if(!DATA)return;
-  const q=find.value.trim();
-  list.textContent='';
+function section(title,key,jobs,q){
+  list.appendChild(el('h2','',title));
   NATIONS.forEach(([id,name])=>{
-    const rows=DATA.cit[id]||[],chosen=DATA.jobs.filter(j=>j.to===id&&j.job);
-    const all=count(rows,chosen),people=all.reduce((s,x)=>s+x[1],0);
+    const rows=DATA.cit[id]||[],chosen=jobs.filter(j=>j.to===id&&j.job);
+    const all=count(rows,chosen,key),people=all.reduce((s,x)=>s+x[1],0);
     const shown=q?all.filter(x=>x[0].includes(q)):all;
-    list.appendChild(el('h2','',name));
+    list.appendChild(el('h3','',name));
     list.appendChild(el('p','sum','직업 '+all.length+'가지 · 직업 있는 국민 '+people+'명 · 등록한 국민 '+rows.length+'명'));
-    if(!shown.length){list.appendChild(el('p','none',q?'"'+q+'" 직업은 아직 없습니다.':'아직 직업을 가진 국민이 없습니다.'));return}
+    if(!shown.length){list.appendChild(el('p','none',q?'"'+q+'" 직업은 없습니다.':'아직 직업을 가진 국민이 없습니다.'));return}
     const ul=el('ul','jobs');
     shown.forEach(([job,n])=>{const li=el('li',chosen.some(j=>j.job===job)?'top':'',job);li.appendChild(el('b','',n+'명'));ul.appendChild(li)});
     list.appendChild(ul);
   });
 }
-Promise.all([fetch('citizens.json').then(r=>r.json()),fetch('world.json').then(r=>r.json())])
-  .then(([cit,w])=>{DATA={cit,jobs:(w.jobs||[]).filter(j=>Date.parse(j.t)<=Date.now())};draw()})
+function draw(){
+  if(!DATA)return;
+  const q=find.value.trim();
+  list.textContent='';
+  // 시즌 2 직업이 하나도 없으면 시즌 1 목록만 보인다
+  if(DATA.jobs2.length||NATIONS.some(([id])=>(DATA.cit[id]||[]).some(r=>r&&r.job2)))section('시즌 2 직업','job2',DATA.jobs2,q);
+  section('시즌 1 직업','job',DATA.jobs1,q);
+}
+const past=w=>((w&&w.jobs)||[]).filter(j=>Date.parse(j.t)<=Date.now());
+const load=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+Promise.all([load('citizens.json'),load('world-s1.json').catch(()=>null),load('world.json').catch(()=>null)])
+  .then(([cit,w1,w2])=>{DATA={cit,jobs1:past(w1),jobs2:w2&&+w2.season===2?past(w2):[]};draw()})
   .catch(()=>{list.textContent='';list.appendChild(el('p','none','목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'))});
 find.addEventListener('input',draw);
 </script>
