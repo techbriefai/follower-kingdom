@@ -4,6 +4,9 @@
 
 - `public/index.html` 화면
 - `public/world.json` 숫자 기록과 이벤트. 이 파일만 고쳐서 올리면 나라가 바뀝니다.
+- `public/world-s1.json` 시즌 1 기록. `/map3d.html?season=1` 이 읽습니다. 고치지 않습니다.
+- 시즌 2 지도에는 `events` 에 적은 것만 생깁니다. 자리를 직접 정하려면 사건에 `x`, `z`(섬 가운데가 0, 대략 ±15 안)를 적습니다.
+- `public/citizens.json` 의 `job` 은 시즌 1 직업, `job2` 는 시즌 2 직업입니다.
 
 ## world.json
 

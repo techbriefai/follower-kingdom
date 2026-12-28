@@ -86,6 +86,8 @@ body.emb #find,body.emb #nav,body.emb #zoom,body.emb #tip,body.emb #say,body.emb
   body:has(#say.pc[style*="block"]) #guard{display:none!important}
 }
 body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toast,body.dress #vote,body.dress #chips,body.dress #zoom,body.dress #guard,body.dress #live,body.dress #tip,body.dress #quit,body.dress #warp{display:none!important}
+/* 작은 표시: 미리보기 주소에서는 "미리보기", 지난 시즌 지도(?season=1)에서는 "시즌 1" */
+body.prev #chips:before{content:'미리보기'}body.s1 #chips:before{content:'시즌 1'}body.prev #chips:before,body.s1 #chips:before{position:absolute;left:0;top:40px;font:700 13px "Noto Sans KR",sans-serif;border-radius:999px;background:rgba(14,26,58,.85);color:#fff;padding:0 14px;min-height:34px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -94,7 +96,7 @@ body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toas
 <div id="nav"><button type="button" data-n="all" class="on">전체</button><button type="button" data-n="yt">유튜브국</button><button type="button" data-n="tt">틱톡국</button><button type="button" data-n="ig">인스타국</button></div>
 <div id="say" role="status"></div><div id="toast" role="status"></div><div id="vote" role="dialog" aria-label="오늘의 방문 기여"></div>
 <div id="warp"></div>
-<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn">📜 오늘의 사건</button><button type="button" id="helpbtn">? 처음이라면</button><a id="acct" href="account.html">👤 로그인</a></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
+<button type="button" id="quit">✕ 그만 걷기</button><div id="chips"><button type="button" id="evbtn" hidden>📜 오늘의 사건</button><button type="button" id="helpbtn">? 처음이라면</button><a id="acct" href="account.html">👤 로그인</a></div><div id="stick" aria-label="걷기 조이스틱"><i></i></div><div id="hint">동그라미로 걷고, 화면을 끌어서 둘러보세요</div>
 <div id="zoom"><button type="button" data-z="0.75" aria-label="확대">＋</button><button type="button" data-z="1.33" aria-label="축소">－</button><a href="./">지도</a></div>
 <button type="button" id="guard" aria-label="수비대 현황 보기"></button>
 <div id="live" role="status" aria-live="polite"></div>
@@ -103,12 +105,17 @@ body.dress #ui,body.dress #find,body.dress #nav,body.dress #say,body.dress #toas
 <script>
 (function(){
 const KST=9*3600000,DAY=86400000,REC=location.hash.indexOf('#rec')===0,EMB=!REC&&new URLSearchParams(location.search).has('embed');if(EMB)document.body.classList.add('emb');
+// 시즌: 기본은 빈 섬(EMPTY). 저절로 자라는 것(발전, 가게, 콜로세움)은 없고 world.json 사건으로 정한 것만 선다. ?season=1 은 시즌 1 마지막 날에 멈춘 예전 지도(world-s1.json)
+const EMPTY=new URLSearchParams(location.search).get('season')!=='1',S1END=Date.parse('2026-12-21T23:59:00+09:00');if(!EMPTY)document.body.classList.add('s1');
+const NOW=()=>EMPTY?Date.now():Math.min(Date.now(),S1END); // 지도 속 시각. 시즌 1은 더 흐르지 않는다
+// 브랜치 미리보기 주소(*.pages.dev)는 실제 데이터베이스에 쓸 수 있어서, 서버에 쓰는 호출(접속 신호, 클릭 수, 퀘스트, 내 계정)을 하지 않는다
+const PREV=/\.pages\.dev$/.test(location.hostname)&&location.hostname!=='follower-kingdom.pages.dev';if(PREV)document.body.classList.add('prev');
 // 꾸미기 미리 보기(2026-12-12): dress.html 이 ?dress=ig:아이디 로 이 지도를 작은 창에 띄운다. 단추·카드를 숨기고 그 국민만 가까이 비춘다
 const DRESS=REC?'':(new URLSearchParams(location.search).get('dress')||'').toLowerCase();if(DRESS)document.body.classList.add('dress');
 /* 쿠팡 상점: 12-10 애드센스 심사 때문에 숨겼다가 2026-12-16 사용자가 다시 열기로 함. 숨기려면 false */
-const SHOP_ON=true;
+const SHOP_ON=!EMPTY;
 /* 상점 클릭 세기(2026-12-10): 가게 카드를 연 것(open)과 쿠팡으로 넘어간 것(go)을 /api/click 에 숫자로만 보낸다. 영상 뽑기에서는 안 센다 */
-const clk=(a,k)=>{if(REC||EMB)return;try{navigator.sendBeacon('/api/click',JSON.stringify({p:'map',a,k}))}catch(e){}};
+const clk=(a,k)=>{if(REC||EMB||PREV)return;try{navigator.sendBeacon('/api/click',JSON.stringify({p:'map',a,k}))}catch(e){}};
 if(REC)document.body.classList.add('rec');
 /* 영상 그림체 시험(2026-12-07 사용자: 더 퀄리티 있는 3D 예시). 주소에 ?look=gouache(각진 과슈) 또는 ?look=ceramic(채색 도자기)을 붙였을 때만 바뀐다. 없으면 예전 그대로 */
 const LOOK=(new URLSearchParams(location.search).get('look')??'toy'), /* 2026-12-09 사용자: "다 본서버에 적용" → 장난감 모습(바다 포함)이 기본. 예전 모습은 ?look=old */LG=LOOK==='gouache',LC=LOOK==='ceramic',LT=LOOK==='toy'; // toy: 장난감 플라스틱 느낌(2026-12-08 사용자: 더 장난감스러운 3D)
@@ -133,19 +140,20 @@ function fmt(n){n=Math.floor(n);if(n>=100000000)return (n/100000000).toFixed(2).
 function rnd(seed){let s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function h01(a,b,c){let x=Math.imul(a+1,374761393)^Math.imul(b+7,668265263)^Math.imul(c+13,2246822519);
   x=Math.imul(x^(x>>>13),1274126177);return ((x^(x>>>16))>>>0)/4294967296}
-function slotsFor(p){return p<=0?0:Math.min(110,p,Math.round(Math.log2(p+1)*5.5))}
+function slotsFor(p){return p<=0||EMPTY?0:Math.min(110,p,Math.round(Math.log2(p+1)*5.5))}
 let HIST=[],DAY0=0,EVENTS=[];
 function evFor(c){return EVENTS.filter(e=>e.to==='all'||e.to===c.id)}
 function evActive(c,T){return evFor(c).filter(e=>e.type!=='build'&&e.t<=T&&T<e.t+e.hours*3600000)}
 function popAt(c,T){let p=0;for(const h of HIST){if(h.t<=T)p=h[c.id];else break}return p}
-function devAt(c,T){let d=0;for(const s of c.segs){if(s.a>T)break;d=Math.max(0,d+s.jump);d+=s.rate*(Math.min(T,s.b)-s.a)}return d}
+function devAt(c,T){if(EMPTY)return 0;let d=0;for(const s of c.segs){if(s.a>T)break;d=Math.max(0,d+s.jump);d+=s.rate*(Math.min(T,s.b)-s.a)}return d}
 let JOBLIST=[];
 function setWorld(w){
+  if(EMPTY)w=Object.assign({},w,{guard:null}); // 수비대는 방문 기여로 세므로 함께 끈다
   {const g=w.guard,G0=GUARD,e=g?Date.parse(g.end):NaN;GUARD=g&&isFinite(e)?{foe:g.foe||'바다 건너 제국',start:Date.parse(g.start)||0,end:e,raid:Date.parse(g.raid)||e+DAY,goal:Math.max(1,+g.goal||1000),ships:Math.max(1,Math.min(20,+g.ships||10)),per:Math.max(1,+g.per||4),base:g.base||{}}:null;
     if(GUARD&&!REC&&(!G0||G0.end!==GUARD.end))loadVisits()} // 주간 사건 수비대: 마감 시각을 알아야 마감 뒤 방문을 뺄 수 있다
   JOBLIST=(w.jobs||[]).map(j=>({t:Date.parse(j.t),to:j.to,job:j.job||'',user:j.user||'',out:!!j.out})).filter(j=>isFinite(j.t)&&j.job).sort((a,b)=>a.t-b.t); // out:true 는 탄핵(그 자리를 비운다)
   EVENTS=(w.events||[]).map(e=>({t:Date.parse(e.t),to:e.to||'all',type:e.type||'news',text:e.text||'',name:e.name||'기념 건물',mark:e.mark||'',label:e.label||'',
-    boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
+    x:e.x==null?NaN:+e.x,z:e.z==null?NaN:+e.z,boost:Math.max(0,+e.boost||0),hours:Math.max(0.1,+e.hours||3),dev:+e.dev||0})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
   HIST=(w.history||[]).map(h=>({t:Date.parse(h.t),yt:+h.yt||0,tt:+h.tt||0,ig:+h.ig||0})).filter(h=>isFinite(h.t)).sort((a,b)=>a.t-b.t);
   const st=Date.parse(w.start)||(HIST[0]?HIST[0].t:Date.now());
   if(!HIST.length)HIST=[{t:st,yt:0,tt:0,ig:0}];
@@ -179,7 +187,7 @@ const std=(color,o)=>new T3.MeshStandardMaterial(Object.assign({color,roughness:
 const sea=new T3.Mesh(new T3.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),std(0x2b93d1,{flatShading:false}));sea.position.y=-0.4;scene.add(sea);
 // 바다다운 바다(2026-12-08 사용자: "바다가 좀더 바다다웠으면"): 잔물결, 섬 둘레 얕은 물빛, 해안 거품. 장난감 모습이거나 ?sea=1 일 때만.
 const SEAON=LT||/[?&]sea=1/.test(location.search);let seaTick=null;
-if(SEAON){const U={uT:{value:0},uIsl:{value:CITIES.map(()=>new T3.Vector4())}};sea.material.roughness=0.28;
+if(SEAON&&!(EMPTY&&LT)){const U={uT:{value:0},uIsl:{value:CITIES.map(()=>new T3.Vector4())}};sea.material.roughness=0.28;
   const HEAD=`varying vec3 vWp;uniform float uT;uniform vec4 uIsl[3];
 float seaF(vec2 p,out float th){float f=99.;th=0.;for(int i=0;i<3;i++){vec2 q=(p-uIsl[i].xy)/vec2(${RX}.,${RZ}.);float a=atan(q.y,q.x),ph=uIsl[i].w;
   float m=length(q)/(uIsl[i].z*(1.+.07*sin(3.*a+ph)+.045*sin(5.*a+ph*2.3)+.03*sin(8.*a+ph*1.7)));if(m<f){f=m;th=a;}}return f;}
@@ -241,9 +249,70 @@ if(LG||LC||LT){const done=new WeakSet(),FLAT=/^(Plane|Circle|Shape|Ring)Geometry
       bx.globalCompositeOperation='source-over';bx.filter='blur(5px)';bx.drawImage(gl,0,0,1080,1920);bx.filter='none';bx.globalCompositeOperation='destination-in';bx.fillStyle=mk;bx.fillRect(0,0,1080,1920);
       ctx.drawImage(bc,0,0);ctx.drawImage(pc,0,0)}}}
 
+/* ---------- 시즌 2 빈 섬 그림 ----------
+   2026-12-28 사용자: 섬은 더 퀄리티 있게, 사람은 네모 그대로. 땅·물·나무·바위·부두·하늘·빛만 새로 그리고 사람은 그대로 둔다. 시즌 1(?season=1)과 ?look= 은 예전 그대로.
+   무늬는 켤 때 한 번 만드는 작은 그림 넷: TN 잡음(R 큰 얼룩, G 잔 얼룩, B·A 물결 기울기), TD 결(R 풀잎, G 모래알, B 나뭇결), TL 잎, TS 섬에서 떨어진 거리(R 물가 가까이, G 멀리, B 부두 그늘) */
+const ART=EMPTY&&LT,ARTX={};
+if(ART){const N=256,U={uT:{value:0},uN:{value:null},uD:{value:null},uS:{value:null},uL:{value:null},uC:{value:camera.position}},AN=PHONE?1:8;ARTX.U=U;
+  const tex=(d,w,h,rep)=>{const t=new T3.DataTexture(d,w,h);t.magFilter=T3.LinearFilter;t.minFilter=T3.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=rep?T3.RepeatWrapping:T3.ClampToEdgeWrapping;t.anisotropy=AN;t.needsUpdate=true;return t};
+  {const oct=(px,py,sd,A,k)=>{const r=rnd(sd),L=new Float32Array(px*py);for(let i=0;i<L.length;i++)L[i]=r()-0.5;const sm=u=>u*u*(3-2*u); // 이어 붙여도 이음매가 없는 잡음 한 겹
+      for(let y=0;y<N;y++){const v=y/N*py,y0=v|0,fy=sm(v-y0),y1=(y0+1)%py;for(let x=0;x<N;x++){const u=x/N*px,x0=u|0,fx=sm(u-x0),x1=(x0+1)%px,a=L[y0*px+x0],b=L[y0*px+x1],c=L[y1*px+x0],d=L[y1*px+x1];A[y*N+x]+=k*(a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy)}}},
+      R=new Float32Array(N*N),G2=new Float32Array(N*N),H=new Float32Array(N*N),d=new Uint8Array(N*N*4);
+    [[4,1],[8,0.55],[16,0.3],[32,0.16],[64,0.08]].forEach(([p,k],i)=>oct(p,p,11+i,R,k));[[24,0.8],[48,0.6],[96,0.45],[128,0.4]].forEach(([p,k],i)=>oct(p,p,41+i,G2,k));[[5,13,1],[9,23,0.6],[17,41,0.34],[31,79,0.17]].forEach(([a,b,k],i)=>oct(a,b,71+i,H,k));
+    const b8=v=>Math.max(0,Math.min(255,Math.round(v*255)));
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,j=i*4;d[j]=b8(0.5+R[i]*0.62);d[j+1]=b8(0.5+G2[i]*0.7);d[j+2]=b8(0.5+(H[y*N+(x+1)%N]-H[i])*7);d[j+3]=b8(0.5+(H[((y+1)%N)*N+x]-H[i])*4.2)}
+    U.uN.value=tex(d,N,N,1)}
+  const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true})};
+  {const x=cv(N,N),r=rnd(5),d=new Uint8Array(N*N*4);x.fillStyle='#6c6c6c';x.fillRect(0,0,N,N);x.lineCap='round'; // 풀잎
+    for(let i=0;i<1700;i++){const X=r()*N,Y=r()*N,a=r()*6.283,l=7+r()*13,g=Math.round(i<700?40+r()*50:90+r()*165);x.strokeStyle='rgb('+g+','+g+','+g+')';x.lineWidth=0.8+r()*1.5;for(const ox of [0,-N,N])for(const oy of [0,-N,N]){if(X+ox<-30||X+ox>N+30||Y+oy<-30||Y+oy>N+30)continue;x.beginPath();x.moveTo(X+ox,Y+oy);x.quadraticCurveTo(X+ox+Math.cos(a)*l*0.5+3,Y+oy+Math.sin(a)*l*0.5-3,X+ox+Math.cos(a+0.5)*l,Y+oy+Math.sin(a+0.5)*l);x.stroke()}}
+    const g=x.getImageData(0,0,N,N).data,q=rnd(9),row=[];for(let y=0;y<N;y++)row.push(q());
+    for(let i=0;i<N*N;i++){const j=i*4,X=i%N,Y=(i/N)|0;d[j]=g[j];d[j+1]=100+q()*q()*155+(q()<0.012?-70:0);d[j+2]=80+110*row[(Y+Math.round(2*Math.sin(X/N*6.283)))&255]+q()*45;d[j+3]=255}
+    U.uD.value=tex(d,N,N,1)}
+  {const x=cv(512,256),r=rnd(21),leaf=(X,Y,a,l,w,g)=>{const c=Math.cos(a),s=Math.sin(a),P=(u,v)=>[X+c*u*l-s*v*w,Y+s*u*l+c*v*w];[[0.5,g],[-0.5,g*0.72]].forEach(([v,k])=>{x.fillStyle='rgb('+[k,k,k].map(q=>Math.round(Math.min(1,q)*255)).join()+')';x.beginPath();x.moveTo(...P(0,0));x.lineTo(...P(0.5,v));x.lineTo(...P(1,0));x.closePath();x.fill()})}; // 마름모 잎: 접힌 반쪽은 조금 어둡다
+    for(let i=0;i<150;i++){const a=r()*6.283,q=Math.sqrt(r())*(i<70?96:88),l=30+r()*17,b=r()*6.283;leaf(128+Math.cos(a)*q-Math.cos(b)*l*0.5,128+Math.sin(a)*q-Math.sin(b)*l*0.5,b,l,l*0.56,i<70?0.22+r()*0.3:0.5+r()*0.6)}
+    for(let i=0;i<46;i++){const u=1-i/46,sd=i%2?1:-1,l=(30+46*u)*(0.8+r()*0.4);leaf(276+(1-u)*190,128+(r()-0.5)*14,sd*(0.95-0.55*(1-u))+(r()-0.5)*0.3,l,l*0.36,0.55+r()*0.45)}leaf(440,128,0,60,20,0.95); // 바늘잎 가지: 왼쪽이 줄기 쪽
+    const d=new Uint8Array(x.getImageData(0,0,512,256).data.buffer);for(let j=0;j<d.length;j+=4)if(d[j+3]<8)d[j]=d[j+1]=d[j+2]=120;U.uL.value=tex(d,512,256)}
+  /* 하늘과 빛: 왼쪽의 낮고 따뜻한 해(사람 얼굴이 그늘지지 않게 조금 앞쪽), 푸른 그늘, 흐릿한 수평선 */
+  const HZ=0xc3d9e6;scene.background.set(HZ);scene.fog.color.set(HZ);scene.fog.near=470;scene.fog.far=1300;hemi.color.set(0xc9def5);hemi.groundColor.set(0x6f7a4a);hemi.intensity=0.5;sun.color.set(0xffd9a0);sun.intensity=1.6;renderer.toneMappingExposure=0.8;sun.position.set(-103,88,32);
+  sun.shadow.bias=-0.0009;sun.shadow.normalBias=0.06;while(clouds.children.length)clouds.remove(clouds.children[0]);
+  {const m=new T3.ShaderMaterial({side:T3.BackSide,depthWrite:false,toneMapped:false,fog:false,uniforms:U,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`varying vec3 vD;uniform sampler2D uN;uniform float uT;void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(vec3(.765,.851,.902),vec3(.60,.775,.90),smoothstep(0.,.16,h));c=mix(c,vec3(.27,.53,.79),smoothstep(.10,.75,h));
+vec2 p=d.xz/(h+.22);float a=texture2D(uN,p*.11+vec2(uT*.0009,0.)).r,b=texture2D(uN,p*vec2(.31,.42)+vec2(uT*.0013,.3)).r,k=smoothstep(.44,.70,a*.72+b*.36)*smoothstep(.02,.16,h);
+c=mix(c,mix(vec3(.83,.88,.93),vec3(1.,.985,.96),smoothstep(.45,.7,b)),k*.88);gl_FragColor=vec4(c,1.);}`});
+    const o=ARTX.sky=new T3.Mesh(new T3.SphereGeometry(1800,24,16),m);o.frustumCulled=false;o.renderOrder=-1;scene.add(o)}
+  /* 물: 해안에서 에메랄드 → 청록 → 짙은 파랑. 거리는 TS 에서 읽는다. 화면을 거의 덮으므로 그림 읽기 네 번으로 끝낸다 */
+  const SD=ARTX.SD={x:-82,z:-74,s:164,n:PHONE?192:256};
+  sea.material=new T3.MeshBasicMaterial({toneMapped:false});sea.material.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+    s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader='varying vec3 vWp;uniform float uT;uniform vec3 uC;uniform sampler2D uN,uS;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+vec2 p=vWp.xz;vec3 vv=uC-vWp;float sl=length(vv),ndv=vv.y/sl;
+vec4 a=texture2D(uN,p*vec2(.021,.026)+vec2(uT*.0021,uT*.0046)),b=texture2D(uN,vec2(p.x*.96+p.y*.28,p.y*.96-p.x*.28)*vec2(.067,.083)+vec2(-uT*.0052,uT*.0078));
+float big=texture2D(uN,p*.0037+.31).r;vec4 s=texture2D(uS,(p-vec2(${SD.x}.,${SD.z}.))/${SD.s}.);
+vec2 g=(a.ba-.5)*1.15+(b.ba-.5)*.95;float d=s.r*9.-3.,f=s.g+(big-.5)*.10+(a.r-.5)*.035;
+vec3 c=mix(vec3(.14,.52,.45),vec3(.022,.42,.45),smoothstep(.0,.17,f));c=mix(c,vec3(.005,.175,.335),smoothstep(.15,.58,f));c=mix(c,vec3(.004,.075,.205),smoothstep(.42,1.,f));
+c=mix(c,vec3(.45,.60,.42),.62*smoothstep(1.5,-.1,d+(b.r-.5)*.8));
+float w=(g.y*.9+g.x*.5)*(1.-.45*smoothstep(120.,330.,sl));c*=clamp(1.+w*(.34+.30*smoothstep(.1,.6,f))+(big-.5)*.5*smoothstep(.3,.9,f),.6,1.5);
+float fr=1.-clamp(ndv+w*.22,0.,1.);fr*=fr;c=mix(c,vec3(.36,.52,.66),clamp(.04+.62*fr*sqrt(fr),0.,.78));
+c+=vec3(.50,.58,.60)*smoothstep(.24,.55,w)*(.035+.35*fr);c*=1.-.45*s.b;
+float wo=(b.r-.5)*1.1+(a.g-.5)*.35,k1=1.-smoothstep(.13,.34,abs(d-.14+wo*.38)),ph=fract(uT*.055+a.r*.6),k2=(1.-smoothstep(.03,.13,abs(d-1.7+1.35*ph+wo*.6)))*sin(3.1416*ph)*smoothstep(.44,.60,b.g*.5+a.r*.5);
+c=mix(c,vec3(.90,.93,.92),clamp(k1*(.72+.5*(b.g-.3))+k2*.6,0.,.96));
+diffuseColor.rgb*=c;`)};
+  /* 땅: 풀밭(노란기 있는 밝은 곳과 어두운 곳) → 흙 둔덕 → 모래 → 젖은 모래. aF 는 섬 가장자리의 몇 배 거리인지 */
+  ARTX.land=new T3.MeshLambertMaterial();ARTX.land.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+    s.vertexShader='attribute float aF;varying float vF;varying vec2 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvF=aF;vP=(modelMatrix*vec4(transformed,1.)).xz;');
+    s.fragmentShader='varying float vF;varying vec2 vP;uniform sampler2D uN,uD;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+vec4 a=texture2D(uN,vP*.037),b=texture2D(uN,vP.yx*.17+.4);vec3 e=texture2D(uD,vP*.31).rgb;float m=a.r*.65+b.r*.35,f=vF+(a.g-.5)*.012+(b.r-.5)*.045;
+vec3 G=mix(vec3(.044,.112,.028),vec3(.138,.215,.050),smoothstep(.30,.68,m));G*=.50+.30*e.r+.85*texture2D(uD,vP*.93).r;G=mix(G,vec3(.17,.20,.055),.3*smoothstep(.60,.85,b.g));
+vec3 B=mix(vec3(.175,.118,.066),vec3(.36,.265,.165),smoothstep(.30,.72,b.g*.6+a.g*.4))*(.7+.5*e.g);
+vec3 S=mix(vec3(.60,.465,.295),vec3(.80,.665,.455),smoothstep(.25,.75,m))*(.80+.36*e.g);S*=1.+.35*(b.b-.5);S=mix(S,vec3(.36,.27,.165),.85*smoothstep(1.072,1.105,vF+(b.r-.5)*.03));
+diffuseColor.rgb=mix(mix(G,B,smoothstep(.838,.866,f)),S,smoothstep(.900,.945,f+(b.g-.5)*.03));`)};
+  ARTX.F=[0.001,0.18,0.36,0.52,0.65,0.75,0.81,0.845,0.87,0.888,0.905,0.93,0.965,1.01,1.06,1.11,1.17];
+}
+
 function edge(c,th,f){const m=f*(c.isc||1)*(1+0.07*Math.sin(3*th+c.ph)+0.045*Math.sin(5*th+c.ph*2.3)+0.03*Math.sin(8*th+c.ph*1.7));
   return [Math.cos(th)*RX*m,Math.sin(th)*RZ*m]}
 const IFR=[0.001,0.3,0.55,0.75,0.88,0.96,1.06,1.17],IHH=[GY,GY,GY,GY,GY-0.07,0.42,0.06,-0.7];
+if(ART){IFR.splice(4,2,0.868,0.905,0.965);IHH.splice(4,2,GY-0.04,0.50,0.34)} // 빈 섬: 풀밭 끝이 낮은 흙 둔덕으로 뚝 떨어지고 모래밭이 넓다
 /* 섬 위 한 점(섬 기준 x,z)이 섬 가장자리의 몇 배 거리인지(edge 의 f). 바닷가 쪽 경사를 따라 사람 높이를 맞출 때 쓴다 */
 function edgeF(c,x,z){const th=Math.atan2(z/RZ,x/RX),n=1+0.07*Math.sin(3*th+c.ph)+0.045*Math.sin(5*th+c.ph*2.3)+0.03*Math.sin(8*th+c.ph*1.7);return Math.hypot(x/RX,z/RZ)/n/(c.isc||1)}
 // 땅 높이: 광장은 GY, 풀밭 끝에서 모래밭·물가로 내려간다(islandGeo 와 같은 값). 2026-12-05 사용자: "지형에 따라 떠 있기도 하고 땅속으로 들어가기도 해"
@@ -254,7 +323,7 @@ function groundY(c,x,z){const f=edgeF(c,x,z);if(f<=IFR[3])return GY;let y=IHH[IH
 /* 뚫고 지나가면 안 되는 것들(섬 기준 원): 기념 건물, 도시 건물, 사건으로 지은 집, 가게. 걸어서 보는 나와 등록 국민이 함께 쓴다 */
 function solids(c){const k=[c.mk,c.cityB,c.bpos&&c.bpos.length,c.shopP,c.era>=5];if(c._solK&&k.every((v,i)=>v===c._solK[i]))return c._sol;c._solK=k;const L=c._sol=[];
   (c.mk||[]).forEach(b=>{if(b.r>0)L.push({x:b.x,z:b.z,r:b.r*0.85});else if(b.fire)L.push({x:b.x,z:b.z,r:1.2,fire:1})}); // 광장 모닥불도 막는다(c.cityB||[]).forEach(b=>L.push({x:b.x,z:b.z,r:b.rad+0.1}));
-  (c.bpos||[]).forEach(b=>L.push({x:b.x,z:b.z,r:2.5,hx:1.95,hz:1.65,cs:Math.cos(b.ry||0),sn:Math.sin(b.ry||0)}));(c.shopP||[]).forEach(s=>L.push({x:s.p[0],z:s.p[2],r:0.85}));if(c.era>=5&&cityOn(c))L.push({x:0.75,z:0.6,r:1.2,fire:1});return L} /* 광장 분수: 서 있을 때도 걸을 때도 그 안으로 못 들어간다(2026-12-13) */ // 기념 건물은 네모(3.7×3.0)라 원 대신 네모(hx,hz)로 막는다
+  (c.bpos||[]).forEach(b=>L.push({x:b.x,z:b.z,r:2.5,hx:1.95*(b.k||1),hz:1.65*(b.k||1),cs:Math.cos(b.ry||0),sn:Math.sin(b.ry||0)}));(c.shopP||[]).forEach(s=>L.push({x:s.p[0],z:s.p[2],r:0.85}));if(c.era>=5&&cityOn(c))L.push({x:0.75,z:0.6,r:1.2,fire:1});return L} /* 광장 분수: 서 있을 때도 걸을 때도 그 안으로 못 들어간다(2026-12-13) */ // 기념 건물은 네모(3.7×3.0)라 원 대신 네모(hx,hz)로 막는다
 // 원 안에 들어간 점을 원 밖 가장 가까운 곳으로 밀어낸다(벽을 따라 미끄러지며 돌아간다). skip 원은 건너뛴다(그 안이 목적지인 일터)
 function inB(b,x,z,pad){const dx=x-b.x,dz=z-b.z;if(b.hx==null)return Math.hypot(dx,dz)<b.r+pad;const lx=dx*b.cs-dz*b.sn,lz=dx*b.sn+dz*b.cs;return Math.abs(lx)<b.hx+pad&&Math.abs(lz)<b.hz+pad}
 function pushOut(c,P,pad,skip){const L=solids(c);for(let n=0;n<3;n++)for(const b of L){if(skip&&skip(b))continue;const dx=P[0]-b.x,dz=P[1]-b.z;
@@ -266,8 +335,21 @@ function inSolid(c,x,z,pad){return solids(c).some(b=>inB(b,x,z,pad))}
 function iscFor(p){return Math.round(Math.min(2.2,1+0.33*Math.log10(Math.max(1,p/200)))*50)/50}
 // 2026-12-12 사용자: 국민 수로 땅이 넓어지는 것을 없애고 지금 크기로 멈춤(인스타 1.40, 유튜브 1.02, 틱톡 1.10). 앞으로 땅은 '영토 넓히기' 사건(mark land, grow)으로만 넓어진다
 const ISCMAX={ig:1.4,yt:1.02,tt:1.1},LANDG=0.2;
+/* 빈 섬에서 사건으로 생긴 것이 서는 자리: 섬마다 반지름 SPR 짜리를 서로 겹치지 않게 40곳 넘게 정해 둔다(L.i 안쪽 풀밭, L.o 바닷가, L.s 바닷가에서 부두 옆을 맨 뒤로 미룬 것: 배가 부두 앞바다를 막지 않게). 깃발, 부두, 걸어서 들어오는 앞자리는 비우고,
+   위에서 볼 때 이름표에 가리는 뒤쪽은 나중에 쓴다. 사건을 시간 순서로 보며 앞에서부터 빈 자리를 주므로 사건이 늘어도 먼저 놓인 것은 그대로다.
+   사건에 x, z(섬 가운데 기준, 오른쪽 +x, 앞 +z)를 적으면 그 자리에 선다. '…gone' 과 답이 온 제안(allied, envoyno)은 앞의 것이 있던 자리를 잇는다 */
+const SPR=1.9;
+function spotList(c){if(c.spL)return c.spL;const D=c.dock.D,G=2*SPR+0.1,dd=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),no=[[-0.55,-0.35,SPR+1.7],[0,4.2,SPR+0.6],[D[0],D[1],SPR+1.6]],ok=p=>no.every(q=>dd(p,q)>=q[2]);
+  const pick=C=>{const L=[];for(;;){let b=null,bd=G;for(const p of C){let m=L.length?1e9:40-dd(p,[4,8]);for(const q of L)m=Math.min(m,dd(p,q));if(m>=bd){bd=m+1e-9;b=p}}if(!b)return L.filter(p=>p[1]>-8).concat(L.filter(p=>p[1]<=-8));L.push(b)}}; // 이미 고른 것에서 가장 먼 곳부터
+  const S=[],C=[],a0=Math.atan2(D[1]/RZ,D[0]/RX);for(let i=0;i<720;i++){const p=edge(c,a0+i/720*6.2832,0.77);if(ok(p)&&S.every(q=>dd(p,q)>=G))S.push(p)}
+  for(let x=-20;x<=20;x+=0.5)for(let z=-19;z<=19;z+=0.5)if(edgeF(c,x,z)<0.77&&ok([x,z])&&S.every(q=>dd([x,z],q)>=G))C.push([x,z]);
+  const o=pick(S),nr=p=>dd(p,D)<9;return c.spL={i:pick(C),o,s:o.filter(p=>!nr(p)).concat(o.filter(nr))}}
+function spotOf(c,e,b){if(c.spE!==EVENTS){c.spE=EVENTS;c.spM=new Map();c.spB=new Map();const L=spotList(c),used=[],was={};
+    const give=(e,W)=>{let p=null;if(isFinite(e.x)&&isFinite(e.z)){const f=Math.max(1,edgeF(c,e.x,e.z)/0.86);p=[e.x/f,e.z/f]}else p=(W.sea?L.s.concat(L.i):W.out?L.o.concat(L.i):L.i.concat(L.o)).find(p=>used.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>=2*SPR));if(p)used.push(p);return p};
+    evFor(c).forEach(e=>{const k=e.mark;if(k&&k!=='aura'){const o=k==='allied'?'ally':k==='envoyno'?'envoy':k.replace(/gone$/,''),p=o!==k&&!isFinite(e.x)&&was[o]||give(e,MARK[k]||MARK.sign);was[k]=p;c.spM.set(e,p)}if(e.type==='build')c.spB.set(e,give(k?{}:e,{}))})}
+  return (b?c.spB:c.spM).get(e)}
 function landEv(c,T){return evFor(c).filter(e=>e.mark==='land'&&e.t<=T)}
-function iscOf(c,T){return Math.round((Math.min(iscFor(c.pop),ISCMAX[c.id]||2.2)+landEv(c,T).reduce((a,e)=>a+(e.grow||LANDG),0))*100)/100}
+function iscOf(c,T){if(EMPTY)return 1;return Math.round((Math.min(iscFor(c.pop),ISCMAX[c.id]||2.2)+landEv(c,T).reduce((a,e)=>a+(e.grow||LANDG),0))*100)/100}
 function landSet(c,v){v=Math.round(v*100)/100;if(v===c.isc)return;c.isc=v;placeCity(c);islandBuild(c);c.plan=null;c.cityKey='';c.mkKey='';c.slots=null;if(c.fig>0){c.Rc=0;layout(c,c.fig)}else treesRefresh(c)}
 // 섬이 커진 만큼 세 섬 사이를 벌린다(세 섬 한가운데에서 바깥쪽으로)
 let ISPUSH=0;const APUSH=7; // 가운데 경기장 섬 자리를 내려고 세 섬을 바깥으로 민 정도(0~1)와 거리
@@ -277,9 +359,9 @@ function dockBuild(c){const th=[1.95,1.2,1.05][c.k],D=edge(c,th,0.92),M=edge(c,t
   const B=[[2.3,0.4],[-2.3,0.4],[0,-3.9]].map(o=>[M[0]+az*o[0]+ax*o[1],M[1]-ax*o[0]+az*o[1]]);c.dock={D,M,B,fx:F[0]-M[0],fz:F[1]-M[1],ry};
   const p=c.pier;p.position.set((D[0]+M[0])/2,0.5,(D[1]+M[1])/2);p.rotation.y=ry;p.scale.z=Math.hypot(M[0]-D[0],M[1]-D[1])+2.4}
 // 섬 땅, 얕은 물, 나무, 바위, 부두를 지금 섬 크기에 맞춰 다시 놓는다
-function islandBuild(c){c.isl.geometry.dispose();c.isl.geometry=islandGeo(c);c.sh.geometry.dispose();c.sh.geometry=shallowGeo(c);
+function islandBuild(c){c.isl.geometry.dispose();c.isl.geometry=ART?artIsland(c):islandGeo(c);c.sh.geometry.dispose();c.sh.geometry=shallowGeo(c);
   c.trees.forEach(t=>{const e=edge(c,t.th,t.f);t.x=e[0];t.z=e[1];t.d=Math.hypot(e[0],e[1])});
-  c.rk.forEach((o,i)=>{const e=edge(c,o.th,o.f);put(c.rocks,i,e[0],0.3,e[1],o.ry,o.sx,o.sy)});c.rocks.instanceMatrix.needsUpdate=true;dockBuild(c)}
+  if(ART){artRocksPut(c);ARTX.dirty=1}else c.rk.forEach((o,i)=>{const e=edge(c,o.th,o.f);put(c.rocks,i,e[0],0.3,e[1],o.ry,o.sx,o.sy)});c.rocks.instanceMatrix.needsUpdate=true;dockBuild(c)}
 function islandGeo(c){const FR=IFR,HH=IHH,SEG=56,pos=[],col=[];
   const rg=rnd(c.k*977+5),col3=new T3.Color();
   const P=(i,j)=>{const e=edge(c,j/SEG*Math.PI*2,FR[i]);return [e[0],HH[i],e[1]]};
@@ -337,6 +419,107 @@ if(LC||LT){G.trunk=new T3.CylinderGeometry(0.13,0.18,0.7,12).translate(0,0.35,0)
 const M4=new T3.Matrix4(),Q=new T3.Quaternion(),V=new T3.Vector3(),S=new T3.Vector3(),YAX=new T3.Vector3(0,1,0),C3=new T3.Color();
 function put(mesh,i,x,y,z,ry,sx,sy){Q.setFromAxisAngle(YAX,ry);M4.compose(V.set(x,y,z),Q,S.set(sx,sy==null?sx:sy,sx));mesh.setMatrixAt(i,M4)}
 function inst(geo,mat,n,shadow){const m=new T3.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.castShadow=shadow!==false&&!PHONE;m.receiveShadow=true;return m}
+/* 빈 섬의 땅 모양: 높이는 groundY 와 같은 표(IFR, IHH)를 쓴다. 풀밭은 평평하지만 볼록한 언덕처럼 빛을 받게 면 방향만 살짝 눕힌다 */
+function artIsland(c){const F=ARTX.F,SEG=96,P=[],Af=[],I=[],hy=f=>{for(let i=1;i<IFR.length;i++)if(f<=IFR[i])return IHH[i-1]+(IHH[i]-IHH[i-1])*Math.max(0,f-IFR[i-1])/(IFR[i]-IFR[i-1]);return IHH[IHH.length-1]};
+  for(let i=0;i<F.length;i++)for(let j=0;j<=SEG;j++){const e=edge(c,j/SEG*Math.PI*2,F[i]);P.push(e[0],hy(F[i]),e[1]);Af.push(F[i]);if(i&&j){const a=(i-1)*(SEG+1)+j-1,b=a+1,d=a+SEG+1,g=d+1;I.push(a,g,d,a,b,g)}}
+  const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('aF',new T3.Float32BufferAttribute(Af,1));g.setIndex(I);g.computeVertexNormals();
+  const n=g.attributes.normal;for(let i=0;i<Af.length;i++){const x=P[i*3],z=P[i*3+2],k=1-Math.max(0,Math.min(1,(Af[i]-0.80)/0.07));n.setXYZ(i,n.getX(i)+k*(x*0.017+0.10*Math.sin(x*0.55+c.k)*Math.cos(z*0.4)),n.getY(i),n.getZ(i)+k*(z*0.017+0.10*Math.sin(z*0.6+c.k*2)*Math.cos(x*0.45)))}
+  g.normalizeNormals();return g}
+/* 섬에서 떨어진 거리 그림. 섬이나 부두가 바뀌면 다음 장에 한 번 다시 그린다 */
+function artShore(){ARTX.dirty=0;const {x:X0,z:Z0,s:SZ,n:N}=ARTX.SD,d=ARTX.sd||(ARTX.sd=new Uint8Array(N*N*4)),W=1.127;
+  const C=CITIES.map(c=>{const D=c.dock.D,M=c.dock.M,l=Math.hypot(M[0]-D[0],M[1]-D[1]),ux=(M[0]-D[0])/l,uz=(M[1]-D[1])/l;return {c,ph:c.ph,mx:(D[0]+M[0])/2+0.75,mz:(D[1]+M[1])/2+0.25,ux,uz,l:l/2+1.2}});
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=X0+(i+0.5)/N*SZ,z=Z0+(j+0.5)/N*SZ;let m=1e9,g=0,sh=0;for(const q of C){const dx=x-q.c.x,dz=z-q.c.z,r=Math.hypot(dx,dz);if(r>62){continue}
+      const f=Math.max(0.05,edgeF(q.c,dx,dz)),v=(f-W)*r/f;if(v<m)m=v;g+=Math.exp(-Math.max(0,v)/7);const px=dx-q.mx,pz=dz-q.mz,u=Math.abs(px*q.ux+pz*q.uz)-q.l,w=Math.abs(px*q.uz-pz*q.ux)-0.62;sh=Math.max(sh,Math.min(1,Math.max(0,0.75-Math.max(u,w)*0.9)))}
+    const k=(j*N+i)*4,s=g>0?-7*Math.log(g):99;d[k]=Math.max(0,Math.min(255,(m+3)/9*255));d[k+1]=Math.max(0,Math.min(255,s/30*255));d[k+2]=sh*255;d[k+3]=255}
+  if(!ARTX.U.uS.value){const t=ARTX.U.uS.value=new T3.DataTexture(d,N,N);t.magFilter=t.minFilter=T3.LinearFilter}ARTX.U.uS.value.needsUpdate=true}
+/* 나무·바위·풀·부두 모양. 잎은 '속(어두운 덩어리) + 겉(잎 그림 카드)'. aS: 0 잎 카드, 1 속 덩어리, 2 줄기 */
+if(ART){const U=ARTX.U,V3=(x,y,z)=>new T3.Vector3(x,y,z),mk=()=>({p:[],n:[],u:[],c:[],s:[]}),tri=(o,P,N,UV,C,s)=>{for(let i=0;i<3;i++){o.p.push(P[i].x,P[i].y,P[i].z);o.n.push(N[i].x,N[i].y,N[i].z);o.u.push(UV[i][0],UV[i][1]);const k=C[i];o.c.push(k[0],k[1],k[2]);o.s.push(s)}},
+    geo=o=>{const g=new T3.BufferGeometry();[['position',o.p,3],['normal',o.n,3],['uv',o.u,2],['color',o.c,3],['aS',o.s,1]].forEach(([k,a,n])=>g.setAttribute(k,new T3.Float32BufferAttribute(a,n)));g.boundingSphere=new T3.Sphere(V3(0,2,0),27);return g}, // 묶음 하나가 섬 하나를 덮는다
+    tube=(o,pts,rs,seg,col)=>{for(let i=1;i<pts.length;i++)for(let j=0;j<seg;j++){const a=j/seg*6.283,b=(j+1)/seg*6.283,q=(k,t)=>V3(pts[k][0]+Math.cos(t)*rs[k],pts[k][1],pts[k][2]+Math.sin(t)*rs[k]),n=t=>V3(Math.cos(t),0.1,Math.sin(t)),A=q(i-1,a),B=q(i-1,b),C=q(i,a),D=q(i,b),c0=col(i-1),c1=col(i);
+      tri(o,[A,C,B],[n(a),n(a),n(b)],[[j,i],[j,i+1],[j+1,i]],[c0,c1,c0],2);tri(o,[B,C,D],[n(b),n(a),n(b)],[[j+1,i],[j,i+1],[j+1,i+1]],[c0,c1,c1],2)}};
+  const card=(o,P,U1,V1,N,col,uv)=>{const A=P.clone().sub(U1).sub(V1),B=P.clone().add(U1).sub(V1),C=P.clone().add(U1).add(V1),D=P.clone().sub(U1).add(V1),[a,b,c,d]=uv,k=[A,B,C,D].map(col),m=[A,B,C,D].map(N);tri(o,[A,B,C],[m[0],m[1],m[2]],[a,b,c],[k[0],k[1],k[2]],0);tri(o,[A,C,D],[m[0],m[2],m[3]],[a,c,d],[k[0],k[2],k[3]],0)};
+  const bark=[0.20,0.125,0.07],bk=k=>[bark[0]*k,bark[1]*k,bark[2]*k],CR=PHONE?13:15;
+  // 둥근 나무: 잎 뭉치 일곱. 위는 밝고 아래와 안쪽은 어둡다
+  ARTX.leafy=[0,1].map(v=>{const o=mk(),r=rnd(v*71+13),K=[[0,2.12,0,0.60]];for(let i=0;i<5;i++){const a=i*1.2566+v*0.7+r()*0.3;K.push([Math.cos(a)*(0.50+r()*0.1),1.46+r()*0.30,Math.sin(a)*(0.50+r()*0.1),0.47+r()*0.09])}K.push([0.1-v*0.25,1.42,0.05,0.42]);
+    tube(o,[[0,0,0],[0.03,0.7,0.02],[0.02-v*0.05,1.5,0]],[0.17,0.105,0.07],5,i=>bk(i?0.62:0.95));
+    const O=V3(0,1.62,0),lum=p=>{const y=(p.y-1.0)/1.6,q=Math.hypot(p.x,p.z);return Math.max(0.19,Math.min(1.12,0.17+0.74*y+0.22*q))},ic=new T3.IcosahedronGeometry(1,0).attributes.position;
+    K.forEach((k,ki)=>{const c=V3(k[0],k[1],k[2]),nn=p=>p.clone().sub(c).normalize().multiplyScalar(0.75).add(p.clone().sub(O).normalize().multiplyScalar(0.55)).normalize();
+      for(let t=0;t<20;t++){const P=[0,1,2].map(i=>V3().fromBufferAttribute(ic,t*3+i).multiplyScalar(k[3]*0.93).applyAxisAngle(V3(0,1,0),ki).add(c)),x=0.13+r()*0.12,y=0.28+r()*0.22;tri(o,P,P.map(nn),[[x,y],[x+0.13,y],[x+0.06,y+0.26]],P.map(p=>{const l=lum(p)*0.78;return [l,l,l]}),1)}
+      for(let i=0;i<CR;i++){const y=1-(i+0.5)/CR*(ki?1.55:1.35),a=i*2.4+ki,q=Math.sqrt(Math.max(0,1-y*y)),d=V3(Math.cos(a)*q,y,Math.sin(a)*q),P=c.clone().addScaledVector(d,k[3]*0.97),nr=d.clone().add(V3(r()-0.5,r()-0.5,r()-0.5).multiplyScalar(1.0)).normalize(),U1=V3().crossVectors(nr,V3(0.3,1,0.2)).normalize(),V1=V3().crossVectors(nr,U1),s=k[3]*0.50*(0.85+r()*0.3),t=r()*6.283,A=U1.clone().multiplyScalar(Math.cos(t)*s).addScaledVector(V1,Math.sin(t)*s),B=U1.clone().multiplyScalar(-Math.sin(t)*s).addScaledVector(V1,Math.cos(t)*s);
+        card(o,P,A,B,nn,p=>{const l=lum(p)*(0.9+0.2*r());return [l,l,l]},[[0,0],[0.5,0],[0.5,1],[0,1]])}});return geo(o)});
+  // 뾰족나무: 아래로 처진 가지가 층층이
+  ARTX.pine=(()=>{const o=mk(),r=rnd(97),H=3.35,T=8;tube(o,[[0,0,0],[0,H*0.55,0],[0,H,0]],[0.13,0.07,0.012],5,i=>bk(i?0.55:0.9));
+    for(let j=0;j<T;j++){const u=j/(T-0.4),y=0.62+(H-0.72)*u,L=0.95*(1-u)+0.10,nb=Math.round(10-5*u);
+      for(let i=0;i<6;i++){const a=i/6*6.283+j,b=a+1.0472,p=t=>V3(Math.cos(t)*L*0.62,y-L*0.16,Math.sin(t)*L*0.62),A=p(a),B=p(b),C=V3(0,y+0.36*(1-u*0.6),0),n=q=>V3(q.x,0.45*L,q.z).normalize();tri(o,[A,C,B],[n(A),V3(0,1,0),n(B)],[[0.62,0.36],[0.72,0.6],[0.8,0.36]],[[0.42,0.42,0.42],[0.30,0.30,0.30],[0.42,0.42,0.42]],1)}
+      for(let i=0;i<nb;i++){const a=i/nb*6.283+j*0.7+r()*0.25,l=L*(0.88+r()*0.24),d=V3(Math.cos(a),-0.34-r()*0.12,Math.sin(a)),W=V3(-Math.sin(a),(r()-0.5)*0.5,Math.cos(a)).multiplyScalar(l*0.40),A=d.clone().multiplyScalar(l*0.5),P=V3(0,y+0.10,0).add(A),n=p=>V3(p.x*0.9,0.55*L+0.12,p.z*0.9).normalize();
+        card(o,P,A,W,n,p=>{const q=Math.hypot(p.x,p.z)/L,l=(0.24+0.72*Math.min(1,q))*(0.72+0.42*u);return [l,l,l]},[[0.52,0.18],[0.99,0.18],[0.99,0.82],[0.52,0.82]])}}
+    return geo(o)})();
+  ARTX.flip=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')}; // 얇은 판은 뒷면도 앞면과 같은 빛을 받는다
+  const lm=ARTX.leafM=new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide});lm.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+    s.vertexShader='attribute float aS;varying float vS;varying vec2 vU2;varying vec3 vB;\n'+s.vertexShader.replace('#include <uv_vertex>','').replace('#include <color_vertex>','vS=aS;vU2=uv;vColor=color;vB=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\nvB=instanceColor;\n#endif');
+    s.fragmentShader='varying float vS;varying vec2 vU2;varying vec3 vB;uniform sampler2D uL;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+vec4 t=texture2D(uL,vU2);vec2 q=fwidth(vU2)*256.;
+vec3 fn=cross(dFdx(vViewPosition),dFdy(vViewPosition));if(vS<.5&&(abs(dot(normalize(fn),normalize(vViewPosition)))<.22||t.a*(1.+.9*log2(max(1.,max(q.x,q.y))))<.42))discard;
+float g=vS>.5?mix(.42,t.r,t.a):t.r;diffuseColor.rgb=vS>1.5?vColor*(.75+.5*fract(vU2.x*2.5+.3)):vB*vColor*(.12+1.35*g)+vec3(.035,.04,0.)*vColor*vColor*g;`);ARTX.flip(s)};
+  // 그림자는 속 덩어리와 줄기만 드리운다(카드는 뺀다)
+  const dm=ARTX.leafD=new T3.MeshDepthMaterial({depthPacking:T3.RGBADepthPacking});dm.onBeforeCompile=s=>{s.vertexShader='attribute float aS;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=aS<.5?vec3(0.):position*vec3(1.06,1.,1.06);')};
+  // 바위: 둥글게 닳은 회색 돌
+  ARTX.rock=(()=>{const g=new T3.IcosahedronGeometry(0.62,PHONE?1:2),p=g.attributes.position,nr=[],cl=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+0.13*Math.sin(x*5+1)*Math.cos(z*4.3)+0.10*Math.sin(y*6+x*3);p.setXYZ(i,x*k*1.08,Math.max(-0.4,y*k*0.86),z*k);const l=Math.max(0.35,Math.min(1.15,0.72+y*0.75));cl.push(l,l,l*0.98)}
+    const e=new T3.Vector3();for(let i=0;i<p.count;i++){e.fromBufferAttribute(p,i).normalize();nr.push(e.x,e.y,e.z)}g.setAttribute('normal',new T3.Float32BufferAttribute(nr,3));g.setAttribute('color',new T3.Float32BufferAttribute(cl,3));g.boundingSphere=new T3.Sphere(V3(0,0,0),30);return g})();
+  const grain=(col,scale,ch)=>{const m=new T3.MeshLambertMaterial({vertexColors:true,color:col});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying vec3 vQ;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=position;\n#ifdef USE_INSTANCING\nvQ+=instanceMatrix[3].xyz;\n#endif');
+    s.fragmentShader='varying vec3 vQ;uniform sampler2D uN,uD;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*='+(ch?`.62+.75*texture2D(uD,vec2(vQ.x*.35,vQ.z*4.+vQ.y*.9)).b;`:`.55+.9*texture2D(uN,(vQ.xz+vQ.y*.7)*${scale}).g;`))};return m};
+  ARTX.rockM=grain(0x57524a,'.23');ARTX.woodM=grain(0xffffff,'',1);
+  // 부두: 판자, 양옆 들보, 말뚝. 길이 1 로 만들고 dockBuild 가 늘인다(약 8.4)
+  ARTX.pier=(()=>{const L=8.4,o={p:[],n:[],c:[]},r=rnd(3),box=(w,h,l,x,y,z,ry,c)=>{const g=new T3.BoxGeometry(w,h,l).rotateY(ry).translate(x,y,z).toNonIndexed(),p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i+=3){o.p.push(p[i],p[i+1],p[i+2]/L);o.n.push(n[i],n[i+1],n[i+2]);o.c.push(c[0],c[1],c[2])}},wd=k=>[0.42*k,0.265*k,0.145*k];
+    for(let i=0;i<20;i++)box(1.42+(r()-0.5)*0.12,0.09,0.34,(r()-0.5)*0.05,0.045+(r()-0.5)*0.02,-L/2+0.21+i*0.42,(r()-0.5)*0.05,wd(0.72+r()*0.5));
+    [-0.5,0.5].forEach(x=>box(0.12,0.12,L-0.1,x,-0.06,0,0,wd(0.5)));[-3.95,-1.3,1.35,3.95].forEach((z,i)=>[-0.70,0.70].forEach(x=>box(0.19,1.95+r()*0.12,0.19,x,-0.55+r()*0.1,z,0.1*r(),wd(0.62+r()*0.15))));
+    const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new T3.Float32BufferAttribute(o.n,3));g.setAttribute('color',new T3.Float32BufferAttribute(o.c,3));return g})();
+  // 풀포기와 작은 꽃: 가까이 볼 때만 그린다
+  ARTX.tuft=(()=>{const o=mk(),r=rnd(8);for(let i=0;i<7;i++){const a=i*0.9+r(),q=0.05+r()*0.09,h=0.13+r()*0.13,x=Math.cos(a)*q,z=Math.sin(a)*q,b=a+1.57,w=0.018,l=0.05+r()*0.07,N=V3(0,1,0);tri(o,[V3(x-Math.cos(b)*w,0,z-Math.sin(b)*w),V3(x+Math.cos(b)*w,0,z+Math.sin(b)*w),V3(x+Math.cos(a)*l,h,z+Math.sin(a)*l)],[N,N,N],[[0,0],[0,0],[0,0]],[[0.45,0.45,0.45],[0.45,0.45,0.45],[1.3,1.3,1.1]],2)}return geo(o)})();
+  ARTX.petal=(()=>{const g=new T3.IcosahedronGeometry(0.07,0).scale(1,0.55,1).translate(0,0.08,0);g.boundingSphere=new T3.Sphere(V3(0,0,0),27);return g})();
+}
+// 나무 자리: 뒤쪽과 옆쪽 둘레에 숲으로 모으고 가운데와 앞쪽은 비운다. 사건과 상관없이 늘 같은 자리라, 사건이 놓이면 그 둘레만 비운다(treesRefresh)
+function artTrees(c){const r=rnd(c.k*613+77),L=[],D=c.dock?c.dock.D:edge(c,[1.95,1.2,1.05][c.k],0.92),NT=[72,72,84][c.k];
+  for(let n=0;n<16000&&L.length<NT;n++){const th=r()*6.2832,f=Math.sqrt(r())*0.845,e=edge(c,th,f),ph=Math.abs(Math.atan2(e[0],e[1])),wv=0.05*Math.sin(e[0]*0.6+c.k)+0.05*Math.sin(e[1]*0.7+c.k*2),s0=r(),pn=r();
+    const lo=(ph<0.95?9:ph<1.3?0.76:ph<1.8?0.67-(ph-1.3)*0.1:0.62-(ph-1.8)*0.14)+wv;if(f<lo||Math.hypot(e[0]-D[0],e[1]-D[1])<4.6)continue;
+    const s=(ph<1.5?1.25:1.45)+s0*0.5,pine=pn<(Math.sin(th*4+c.k*1.3)>0.35?0.72:0.14);if(L.some(t=>Math.hypot(t.x-e[0],t.z-e[1])<(pine&&t.pine?0.62:0.74)*(t.s+s)*(ph<1.5?0.76:0.8)))continue;
+    L.push({th,f,x:e[0],z:e[1],d:Math.hypot(e[0],e[1]),pine,s,r:r()*6,k:pine?2:n&1,c:r(),deep:f>lo+0.13})}
+  return L}
+function inWood(c,x,z,p){for(const t of c.trees){const dx=x-t.x,dz=z-t.z,m=0.92*t.s+(p||0);if(dx*dx+dz*dz<m*m)return true}return false}
+const LEAFC=[[0.066,0.168,0.030],[0.090,0.198,0.032],[0.050,0.142,0.032],[0.122,0.205,0.034]];
+function artTreesPut(c){const n=[0,0,0],M=c.tArt;c.trees.forEach(t=>{if(!t.vis)return;const k=t.k,m=M[k],i=n[k]++;put(m,i,t.x,GY-0.05,t.z,t.r,t.s,t.s*(0.9+0.2*t.c));
+    if(t.pine){const v=0.85+0.45*t.c;m.setColorAt(i,C3.setRGB(0.026*v,0.105*v,0.036*v))}else{const q=LEAFC[Math.floor(t.c*4)%4],v=0.88+0.3*((t.c*7)%1);m.setColorAt(i,C3.setRGB(q[0]*v,q[1]*v,q[2]*v))}});
+  M.forEach((m,k)=>{m.count=n[k];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true})}
+// 바위 무더기: 물가에 몇 군데. 부두와 앞 한가운데는 비운다
+function artRocks(c){const r=rnd(c.k*919+5),da=Math.atan2(c.dock.D[1]/RZ,c.dock.D[0]/RX),L=[];for(let g=0;g<40&&L.length<16;g++){const th=r()*6.2832;if(Math.abs(Math.atan2(Math.sin(th-da),Math.cos(th-da)))<0.42||L.some(o=>o.g!==g&&Math.abs(Math.atan2(Math.sin(th-o.th),Math.cos(th-o.th)))<0.5))continue;
+    const n=2+Math.floor(r()*4);for(let i=0;i<n;i++){const f=1.045+r()*0.11,sx=(i?0.7:1.5)+r()*0.8;L.push({g,th:th+(r()-0.5)*0.17,f,ry:r()*6,sx,sy:sx*(0.65+r()*0.35),y:f>1.11?-0.42:-0.05})}}return L}
+function artRocksPut(c){let n=0;c.rk.forEach(o=>{const e=edge(c,o.th,o.f);o.x=e[0];o.z=e[1];o.r=0.6*o.sx;if((c.keep||[]).some(k=>k.sea&&artSea(k,o.x,o.z,1.2+o.r)||Math.hypot(k.x-o.x,k.z-o.z)<k.r+o.r))return;put(c.rocks,n++,o.x,o.y,o.z,o.ry,o.sx,o.sy)});c.rocks.count=n;c.rocks.instanceMatrix.needsUpdate=true}
+// 바닷가 사건(배 따위)은 자리에서 바다 쪽으로 길게 뻗는다: 그 길에 걸리는지
+function artSea(k,x,z,w){const l=Math.hypot(k.x,k.z)||1,u=(x*k.x+z*k.z)/l;return u>l-1&&Math.abs(x*k.z-z*k.x)/l<k.r*0.6+w}
+function artInit(c){const g=c.g,I=(geo,mat,n)=>{const m=inst(geo,mat,n);m.frustumCulled=true;m.count=0;g.add(m);return m},n=c.trees.length;
+  c.tArt=[ARTX.leafy[0],ARTX.leafy[1],ARTX.pine].map(q=>{const m=I(q,ARTX.leafM,n);m.castShadow=true;m.customDepthMaterial=ARTX.leafD;return m});
+  const r=rnd(c.k*31+3),T=PHONE?420:900,FL=PHONE?70:120;c.tuft=I(ARTX.tuft,ARTX.tuftM||(ARTX.tuftM=(()=>{const m=new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide});m.onBeforeCompile=ARTX.flip;return m})()),T);c.petal=I(ARTX.petal,ARTX.petalM||(ARTX.petalM=new T3.MeshLambertMaterial()),FL);c.tuft.castShadow=c.petal.castShadow=false;
+  for(let i=0;i<T;i++){const e=edge(c,r()*6.2832,Math.sqrt(r())*0.85),v=0.7+r()*0.7;put(c.tuft,i,e[0],GY-0.01,e[1],r()*6,0.55+r()*0.55);c.tuft.setColorAt(i,C3.setRGB(0.13*v,0.24*v,0.035*v))}
+  for(let i=0;i<FL;i++){const e=edge(c,r()*6.2832,Math.sqrt(r())*0.82);put(c.petal,i,e[0],GY,e[1],r()*6,0.55+r()*0.45);c.petal.setColorAt(i,C3.set(['#ffffff','#ffd75e','#ff9ec4'][i%3]))}c.tuft.count=T;c.petal.count=FL;
+  // 휴대폰은 사람 그림자를 한 사람당 상자 하나로 드리운다(가까이 볼 때만)
+  if(PHONE)c.body.customDepthMaterial=ARTX.bodyD||(ARTX.bodyD=(()=>{const m=new T3.MeshDepthMaterial({depthPacking:T3.RGBADepthPacking});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=vec3(position.x*1.1,(position.y-.26)*3.,position.z*1.4);')};return m})())}
+/* 매 장: 물결 시계, 하늘은 카메라를 따라가고, 그림자 그림은 보는 곳만큼만 덮어서 가까이서 또렷하다 */
+function artTick(){const x=ARTX;if(x.sn==null)x.sn=0;x.U.uT.value=now;if(x.dirty!==0||!x.U.uS.value)artShore();x.sky.position.copy(camera.position);x.sky.visible=!FLM.on;
+  const d=cam.d*userZoom,wk=walk||outT;if(!FLM.on){const n=Math.max(400,d*1.05),k=Math.max(0,Math.min(1,(camera.position.y-12)/80));scene.fog.near=60+(n-60)*k;scene.fog.far=340+(n*1.5-340)*k} // 낮은 데서 보면 수평선이 하늘빛에 녹는다
+
+  let h=wk?24:Math.min(74,Math.max(13,d*Math.tan(cam.fov*Math.PI/360)*(camera.aspect<1?0.92:1.25)));h=13*Math.pow(1.32,Math.ceil(Math.log(h/13)/Math.log(1.32)-1e-6));
+  let tx=h>60?0:cam.tx+userPX,tz=h>60?5:cam.tz+userPZ;if(wk&&walk){tx=walk.c.x+walk.x-Math.sin(walk.yaw+Math.PI)*14;tz=walk.c.z+walk.z-Math.cos(walk.yaw+Math.PI)*14}const S=sun.shadow.camera,q=2*h/sun.shadow.mapSize.x;
+  tx=Math.round(tx/q)*q;tz=Math.round(tz/q)*q;if(h!==x.h){x.h=h;S.left=-h;S.right=h;S.top=h;S.bottom=-h;S.updateProjectionMatrix()}sun.position.set(tx-103,88,tz+32);sun.target.position.set(tx,0,tz);
+  if(PHONE){const M=renderer.shadowMap,k=h+'|'+tx+'|'+tz;M.autoUpdate=h<34;if(h>=34&&(k!==x.sk||++x.sn>7)){x.sn=0;M.needsUpdate=true}x.sk=k} // 휴대폰에서 멀리 볼 때 그림자는 여덟 장에 한 번만 다시 그린다
+  const p=camera.position;CITIES.forEach(c=>{const e=Math.hypot(p.x-c.x,p.y,p.z-c.z);c.tuft.visible=c.petal.visible=e<95;if(PHONE)c.body.castShadow=h<34&&Math.hypot(tx-c.x,tz-c.z)<h+22})}
+// 영상 장면에서 베는 나무도 같은 뾰족나무로
+function artChop(){const m=new T3.InstancedMesh(ARTX.pine,ARTX.leafM,1);m.setMatrixAt(0,M4.compose(V.set(0,0,0),Q.identity(),S.set(1.2,1.2,1.2)));m.setColorAt(0,C3.setRGB(0.028,0.115,0.039));m.customDepthMaterial=ARTX.leafD;m.receiveShadow=true;return m}
+/* 빈 섬 국민 한 사람의 자리: 숲 그늘 속은 고르지 않고(다음 후보로 넘어간다) 모래밭까지 넓게 선다. 남은 빈 폭을 돌려주고, 못 서는 곳이면 음수. 나무가 늘 같은 자리라 먼저 온 사람 자리도 그대로다 */
+function artSpot(c,i,n,u,v,p){if(!c.low)c.low=new Uint8Array(CAP);const f=Math.sqrt(0.01+0.99*v),e=edge(c,u*6.2832+c.k,f);p[0]=e[0];p[1]=e[1];c.low[i]=f>0.84?1:0;let g=9;
+  if(f>0.84&&(f<0.91||h01(c.k,i,130+n)<0.62))g=-1; // 둔덕에는 서지 않고 모래밭에는 드문드문
+  if(f>0.84){const D=c.dock.D,M=c.dock.M,l=Math.hypot(M[0]-D[0],M[1]-D[1]),q=Math.abs((p[0]-D[0])*(M[1]-D[1])-(p[1]-D[1])*(M[0]-D[0]))/l;if(p[0]*D[0]+p[1]*D[1]>0)g=Math.min(g,q-1.3);
+    for(const o of c.rk)g=Math.min(g,Math.hypot(p[0]-o.x,p[1]-o.z)-o.r*1.25-0.15);for(const k of c.keep||[])if(k.sea&&artSea(k,p[0],p[1],0.6))g=-1}
+  for(const t of c.trees)g=Math.min(g,Math.hypot(p[0]-t.x,p[1]-t.z)-0.92*t.s);return g}
 /* ---------- 3D 모델(2026-12-06 사용자: 남은 크레딧으로 지도 건물을 3D 모델로. 인물 모델은 일단 빼고) ----------
    public/models/*.glb 는 studio/glb_slim.py 로 줄인 것: 바닥 가운데가 0, 가로·앞뒤 큰 쪽이 1, 문은 +z. 다 받기 전에는 예전 도형 그대로.
    ?glb=0 이면 안 쓴다(비교용). 영상 뽑기(REC)에서는 아직 쓰지 않는다(영상 모습이 갑자기 바뀌지 않게) */
@@ -382,17 +565,17 @@ function mkFire(s,seed){const g=new T3.Group(),T=[],S=[],k=seed||0;
     S.forEach((o,j)=>{const u=(t*0.5+j/7)%1,a=j*2.4+u*2.5;o.position.set(Math.sin(a)*0.25*s*(0.4+u),(0.35+u*1.5)*s,Math.cos(a)*0.25*s*(0.4+u));o.scale.setScalar(0.045*s*(1-u));o.rotation.set(t*3+j,t*2,0)})};
   g.userData.up(0);return g}
 
-const ERAQ=REC?null:new URLSearchParams(location.search).get('era'); // ?era=8 처럼 붙이면 그 시대 모습을 미리 본다
+const ERAQ=REC||EMPTY?null:new URLSearchParams(location.search).get('era'); // ?era=8 처럼 붙이면 그 시대 모습을 미리 본다
 CITIES.forEach((c,k)=>{c.k=k;c.ph=k*2.1+0.7;if(ERAQ)c.eraF=Math.max(0,Math.min(9,+ERAQ||0));c.pop=0;c.dev=0;c.tech=0;c.level=0;c.era=0;c.fig=0;c.vis=0;c.extra=0;c.arr=null;c.shown=-1;c.Rc=0;c.builds=[];c.segs=[];c.isc=1;c.bx=c.x;c.bz=c.z;
   const g=c.g=new T3.Group();g.position.set(c.x,0,c.z);scene.add(g);
-  const isl=c.isl=new T3.Mesh(islandGeo(c),new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95,flatShading:true}));isl.receiveShadow=true;isl.userData.ground=1;g.add(isl);
+  const isl=c.isl=new T3.Mesh(ART?artIsland(c):islandGeo(c),ART?ARTX.land:new T3.MeshStandardMaterial({vertexColors:true,roughness:0.95,flatShading:true}));isl.receiveShadow=true;isl.userData.ground=1;g.add(isl);
   const sh=c.sh=new T3.Mesh(shallowGeo(c),new T3.MeshBasicMaterial({color:0x7fd0ee,transparent:true,opacity:0.55,depthWrite:false}));sh.position.y=-0.3;sh.visible=!SEAON;g.add(sh);
-  c.dirt=new T3.Mesh(new T3.CircleGeometry(1,48).rotateX(-Math.PI/2),std(0xc2a67f,{flatShading:false}));c.dirt.position.y=GY+0.03;c.dirt.receiveShadow=true;c.dirt.visible=false;g.add(c.dirt);
+  c.dirt=new T3.Mesh(new T3.CircleGeometry(1,48).rotateX(-Math.PI/2),std(0xc2a67f,{flatShading:false}));c.dirt.position.y=GY+0.03;c.dirt.receiveShadow=true;c.dirt.visible=false;if(EMPTY)c.dirt.material.visible=false;g.add(c.dirt);
   // 나무와 바위
   const rg=rnd(k*131+9);c.trees=[];for(let i=0;i<78;i++){const th=rg()*Math.PI*2,f=Math.sqrt(rg())*0.84,e=edge(c,th,f);c.trees.push({th,f,x:e[0],z:e[1],d:Math.hypot(e[0],e[1]),pine:rg()<0.5,s:0.8+rg()*0.6,r:rg()*6})}
-  const rocks=inst(G.rock,std(0x9aa3a8),7);c.rk=[];for(let i=0;i<7;i++){const th=rg()*Math.PI*2,f=0.99+rg()*0.08,e=edge(c,th,f),o={th,f,ry:rg()*6,sx:0.6+rg()*0.9,sy:0.5+rg()*0.5};c.rk.push(o);put(rocks,i,e[0],0.3,e[1],o.ry,o.sx,o.sy)}g.add(rocks);c.rocks=rocks;
-  {const r2=rnd(k*577+31);for(let i=0;i<56;i++){const th=r2()*Math.PI*2,f=0.79+r2()*0.08,e=edge(c,th,f);c.trees.push({th,f,x:e[0],z:e[1],d:Math.hypot(e[0],e[1]),pine:r2()<0.6,s:0.75+r2()*0.55,r:r2()*6,ring:1})}} // 성벽 밖 숲: 도시가 된 섬에서만 보인다
-  const NT=c.trees.length;c.tTrunk=inst(G.trunk,std(0x7a5236),NT);c.tPine=inst(G.pine,std(0x2f7d4f),NT);c.tBall=inst(G.ball,std(0x4fae5a),NT);g.add(c.tTrunk,c.tPine,c.tBall);
+  const rocks=inst(G.rock,std(0x9aa3a8),7);c.rk=[];for(let i=0;i<7;i++){const th=rg()*Math.PI*2,f=0.99+rg()*0.08,e=edge(c,th,f),o={th,f,ry:rg()*6,sx:0.6+rg()*0.9,sy:0.5+rg()*0.5};c.rk.push(o);put(rocks,i,e[0],0.3,e[1],o.ry,o.sx,o.sy)}g.add(rocks);c.rocks=rocks;if(ART)c.trees=artTrees(c);
+  if(!ART){const r2=rnd(k*577+31);for(let i=0;i<56;i++){const th=r2()*Math.PI*2,f=0.79+r2()*0.08,e=edge(c,th,f);c.trees.push({th,f,x:e[0],z:e[1],d:Math.hypot(e[0],e[1]),pine:r2()<0.6,s:0.75+r2()*0.55,r:r2()*6,ring:1})}} // 성벽 밖 숲: 도시가 된 섬에서만 보인다
+  const NT=c.trees.length;c.tTrunk=inst(G.trunk,std(0x7a5236),NT);c.tPine=inst(G.pine,std(0x2f7d4f),NT);c.tBall=inst(G.ball,std(0x4fae5a),NT);if(!ART)g.add(c.tTrunk,c.tPine,c.tBall);
   // 사람
   const bm=std(0xffffff,{flatShading:false,roughness:0.8}),hm=std(0xffffff,{flatShading:false,roughness:0.8});
   const lm=geo=>inst(geo,std(0xffffff,{flatShading:false,roughness:0.8}),CAP);
@@ -415,7 +598,7 @@ CITIES.forEach((c,k)=>{c.k=k;c.ph=k*2.1+0.7;if(ERAQ)c.eraF=Math.max(0,Math.min(9
   c.flame=mkFire(1.05,c.k*3.7);c.flame2=new T3.Object3D();fire.add(c.flame,c.flame2);g.add(fire); // flame2 는 예전 코드가 켜고 끄는 자리만 남김
   c.bgroup=new T3.Group();g.add(c.bgroup);c.bpos=[];
   // 부두와 배: 새 국민은 배를 타고 와서 부두로 한 명씩 내린다
-  {const pier=c.pier=new T3.Mesh(new T3.BoxGeometry(1.2,0.18,1),std(0x9a6b45));pier.castShadow=true;pier.receiveShadow=true;g.add(pier);dockBuild(c);const ry=c.dock.ry;
+  {const pier=c.pier=new T3.Mesh(ART?ARTX.pier:new T3.BoxGeometry(1.2,0.18,1),ART?ARTX.woodM:std(0x9a6b45));pier.castShadow=true;pier.receiveShadow=true;g.add(pier);dockBuild(c);if(ART){g.remove(rocks);c.rk=artRocks(c);c.rocks=inst(ARTX.rock,ARTX.rockM,c.rk.length);c.rocks.frustumCulled=c.rocks.castShadow=true;g.add(c.rocks);artInit(c);artRocksPut(c)}const ry=c.dock.ry;
     c.boats=c.dock.B.map(()=>{const b=new T3.Group();
       const hull=new T3.Mesh(new T3.CylinderGeometry(0.9,0.5,0.75,6).scale(1,1,2.2).translate(0,0.1,0),std(0x8a5a33)),deck=new T3.Mesh(new T3.BoxGeometry(1.1,0.08,3.0).translate(0,0.5,0),std(0xc99a62));
       const mast=new T3.Mesh(new T3.CylinderGeometry(0.06,0.07,2.7,5).translate(0,1.8,0.2),std(0x5b3a1e)),sail=new T3.Mesh(new T3.BoxGeometry(1.7,1.5,0.07).translate(0,2.2,0.3),std(c.color));
@@ -431,6 +614,14 @@ function layout(c,N){N=Math.max(0,Math.min(CAP,N));if(N===c.fig&&c.Rc)return;c.f
   if(cityOn(c,N)){const T=citySlots(c,N);c.sp=T.s;c.psc=Math.max(0.5,Math.min(1.5,T.s/0.38));c.slotI=c.slotAll=T.L;for(let i=0;i<N&&i<T.L.length;i++){c.sx[i]=T.L[i].x;c.sz[i]=T.L[i].z}
     c.Rc=c.plan.Rpl;c.shown=-1;c.dirt.visible=false;treesRefresh(c);return} // 도시: 광장과 길 위에 선다
   c.slotI=c.slotAll=null;
+  if(EMPTY){ // 빈 섬: 가운데로 모으지 않고 풀밭 전체에 고르게 흩는다. 앞 번호부터 섬 전체에 퍼지고, 인원이 늘어도 먼저 온 사람 자리는 그대로다. 나무는 비켜 서고, 사건으로 생긴 것(과 영상 장면) 자리에 걸린 사람만 다른 빈 곳으로 옮긴다. wr 는 그 사람이 거닐어도 물건에 닿지 않는 폭
+    const sp=26/Math.sqrt(N+1);c.sp=0.3;c.psc=Math.max(0.6,Math.min(1.2,sp/0.8));
+    const O=(c.keep||[]).map(b=>[b.x,b.z,b.r+0.15]).concat(c.bpos.map(b=>[b.x,b.z,2.15]));if(!c.wr)c.wr=new Float32Array(CAP);
+    for(let i=0;i<N;i++)for(let n=0;n<24;n++){const u=n?h01(c.k,i,40+n):(0.5+i*0.7548776662)%1,v=n?h01(c.k,i,70+n):(0.5+i*0.5698402910)%1,p=edge(c,u*6.2832+c.k,Math.sqrt(0.01+0.69*v));
+      if(!ART)for(const t of c.trees){if(t.ring||t.d<1.9)continue;const dx=p[0]-t.x,dz=p[1]-t.z,d=Math.hypot(dx,dz),m=0.75*t.s;if(d<m){const q=m/(d||1);p[0]=t.x+(d?dx:1)*q;p[1]=t.z+dz*q}}
+      let g=9;if(ART)g=artSpot(c,i,n,u,v,p);for(const o of O)g=Math.min(g,Math.hypot(p[0]-o[0],p[1]-o[1])-o[2]);
+      c.sx[i]=p[0];c.sz[i]=p[1];c.wr[i]=Math.max(0.03,Math.min(c.sp*3.4,g/1.42));if(g>0)break}
+    c.Rc=2.4;c.shown=-1;c.dirt.scale.set(1,1,1);c.dirt.visible=false;treesRefresh(c);return}
   const s=Math.min(1.0,(c.rc0||11.5)/Math.sqrt(N+6)),K0=Math.pow(1.9/s,2);c.sp=s;c.psc=Math.max(0.5,Math.min(1.5,s/0.38));
   for(let i=0;i<N;i++){const r=s*Math.sqrt(i+K0),a=i*2.39996323+c.k,j=s*0.22;c.sx[i]=Math.cos(a)*r+(h01(c.k,i,7)-0.5)*j;c.sz[i]=Math.sin(a)*r+(h01(c.k,i,8)-0.5)*j}
   c.Rc=Math.max(2.4,s*Math.sqrt(N+K0));c.shown=-1;
@@ -461,8 +652,8 @@ function cityInit(c){if(!BM)BM={w:bldMat(false),g:bldMat(true)};const mk=(geo,ma
   c.B={w:mk(GB.box,BM.w,280),g:mk(GB.box,BM.g,240),p:mk(GB.box,std(0xffffff),1100),r:mk(GB.pyr,std(0xffffff),240),c:mk(GB.cyl,sm(),240),k:mk(GB.cone,sm(),140),d:mk(GB.dome,sm(),90),
     l:mk(GB.box,new T3.MeshBasicMaterial({color:0xffffff}),320,false),s:mk(GB.puff,new T3.MeshBasicMaterial({color:0xececec,transparent:true,opacity:0.72,depthWrite:false}),40,false)}}
 function treesRefresh(c){const N=c.fig,Rd=c.dirt.scale.x,pm=c.plan&&cityOn(c,N);
-  c.trees.forEach((t,i)=>{const hide=(pm?t.f<WALLF+0.045||Math.hypot(t.x,t.z)-wallAt(c,Math.atan2(t.z,t.x))<0.6+0.95*t.s: /* 2026-12-16 잎이 성벽을 뚫고 나오던 것: 잎 크기만큼 더 띄운다 */(t.ring||N>0&&t.d<Rd+0.9))||c.bpos.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<3.9)||(c.keep||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.r)||(c.cityB||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.rad+0.7),sc=(t.vis=!hide)?t.s:0;
-    put(c.tTrunk,i,t.x,GY-0.05,t.z,t.r,sc);put(c.tPine,i,t.x,GY-0.05,t.z,t.r,t.pine?sc:0);put(c.tBall,i,t.x,GY-0.05,t.z,t.r,t.pine?0:sc)});
+  if(ART)artRocksPut(c);c.trees.forEach((t,i)=>{const hide=(EMPTY&&DRESS&&Math.hypot(t.x,t.z-6)<6)||(pm?t.f<WALLF+0.045||Math.hypot(t.x,t.z)-wallAt(c,Math.atan2(t.z,t.x))<0.6+0.95*t.s: /* 2026-12-16 잎이 성벽을 뚫고 나오던 것: 잎 크기만큼 더 띄운다 */(t.ring||N>0&&t.d<Rd+0.9))||c.bpos.some(b=>Math.hypot(b.x-t.x,b.z-t.z)<(EMPTY?2.1+0.8*t.s:3.9))||(c.keep||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.r+(EMPTY?0.8*t.s:0))||(c.cityB||[]).some(b=>Math.hypot(b.x-t.x,b.z-t.z)<b.rad+0.7),sc=(t.vis=!hide)?t.s:0;
+    if(!ART){put(c.tTrunk,i,t.x,GY-0.05,t.z,t.r,sc);put(c.tPine,i,t.x,GY-0.05,t.z,t.r,t.pine?sc:0);put(c.tBall,i,t.x,GY-0.05,t.z,t.r,t.pine?0:sc)}});if(ART){artTreesPut(c);return}
   [c.tTrunk,c.tPine,c.tBall].forEach(m=>m.instanceMatrix.needsUpdate=true)}
 /* ---------- 도시 계획(철기 시대부터): 가운데 작은 광장(우물과 장터), 광장에서 뻗는 큰길(앞문·부두·뒤·왼쪽·오른쪽), 둥근 골목, 길을 따라 늘어선 집 줄,
    섬 둘레 돌 성벽과 성문(르네상스까지). 국민은 광장과 길 위에 서고 다닌다(집 안에는 서지 않는다). 일터와 가게는 둥근 골목 길가에 선다.
@@ -473,7 +664,7 @@ function angD(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))}
 const pol=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
 function wallAt(c,a){const e=edge(c,Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),WALLF);return Math.hypot(e[0],e[1])} // 그 방향 성벽까지 거리
 function wsR(c,a){return wallAt(c,a)-1.0} // 성벽 안쪽을 따라 도는 길 한가운데
-function cityPlan(c){const lm=c.era>=4?1:0,sty=Math.min(4,Math.max(2,c.era)),bw=evFor(c).some(e=>e.mark==='bigwall'&&e.t<=Date.now())?1:0,key=c.isc+'|'+lm+'|'+(c.era<=6?1:0)+'|'+sty+'|'+bw;if(c.plan&&c.plan.key===key)return c.plan; // bw: 2026-12-11 틱톡 8일차 1등 "더 크고 단단한 벽" → 성벽이 큰 돌벽
+function cityPlan(c){const lm=c.era>=4?1:0,sty=Math.min(4,Math.max(2,c.era)),bw=evFor(c).some(e=>e.mark==='bigwall'&&e.t<=NOW())?1:0,key=c.isc+'|'+lm+'|'+(c.era<=6?1:0)+'|'+sty+'|'+bw;if(c.plan&&c.plan.key===key)return c.plan; // bw: 2026-12-11 틱톡 8일차 1등 "더 크고 단단한 벽" → 성벽이 큰 돌벽
   const Rpl=4.2+3*(c.isc-1),da=Math.atan2(c.dock.D[1],c.dock.D[0]),P=c.plan={key,Rpl,da,lm,sty,bw,wall:c.era<=6};
   // 큰길: 앞(걸어서 들어오는 길), 부두, 뒤, 오른쪽, 왼쪽. 너무 가까운 길은 하나로
   const A=[];[Math.PI/2,da,-Math.PI/2,0,Math.PI].forEach(a=>{a=Math.atan2(Math.sin(a),Math.cos(a));if(!A.some(b=>angD(a,b)<0.3))A.push(a)});A.sort((a,b)=>a-b);
@@ -686,17 +877,17 @@ function nameBoard(name){const g=new T3.Group(),dk=std(0x5f3d22);g.position.set(
     x.fillStyle='#4a2c18';x.fillText(name,256,110);tx.needsUpdate=true};
   draw();if(document.fonts&&document.fonts.load)document.fonts.load('400 96px Jua',name).then(draw).catch(()=>{});
   const pg=new T3.PlaneGeometry(0.8,0.32);[0,Math.PI].forEach(r=>{const b=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));b.position.set(0,0.86,Math.cos(r)*0.028);b.rotation.y=r;g.add(b)});return g}
-function buildModels(c){const T=Date.now(),list=c.builds.filter(e=>e.t<=T),PL=c.era>=2&&figTotal(c)>0?cityPlan(c):null,bk=list.length+'|'+(PL?PL.key:'');if(bk===c.bposK)return;c.bposK=bk;
+function buildModels(c){const T=NOW(),list=c.builds.filter(e=>e.t<=T),PL=c.era>=2&&figTotal(c)>0?cityPlan(c):null,bk=list.length+'|'+(PL?PL.key:'');if(bk===c.bposK)return;c.bposK=bk;
   while(c.bgroup.children.length)c.bgroup.remove(c.bgroup.children[0]);c.bpos=[];
-  list.forEach((e,j)=>{const sp=PL&&PL.spots[PL.spots.length-1-j],a=-2.2+j*0.75,r=Math.min(15,Math.max(8,c.Rc+5.2)),x=sp?sp.x*0.965:Math.cos(a)*r,z=sp?sp.z*0.965:Math.sin(a)*r,h=new T3.Group();h.position.set(x,GY,z);h.rotation.y=sp?Math.atan2(-x,-z):-a+Math.PI/2;h.scale.setScalar(1.6);
+  list.forEach((e,j)=>{const ep=EMPTY?spotOf(c,e,1):null;if(EMPTY&&!ep)return;const sp=PL&&PL.spots[PL.spots.length-1-j],a=-2.2+j*0.75,r=Math.min(15,Math.max(8,c.Rc+5.2)),x=ep?ep[0]:sp?sp.x*0.965:Math.cos(a)*r,z=ep?ep[1]:sp?sp.z*0.965:Math.sin(a)*r,h=new T3.Group();h.position.set(x,GY,z);h.rotation.y=ep?-x*0.03:sp?Math.atan2(-x,-z):-a+Math.PI/2;h.scale.setScalar(ep?1.2:1.6); /* 빈 섬은 한 자리(SPR)에 들어가게 작게, 앞을 보고 선다 */
     if(MDL.cabin){const m=new T3.Mesh(MDL.cabin.geo,MDL.cabin.mat);m.scale.setScalar(2.6);m.castShadow=true;m.receiveShadow=true;h.add(m)} // 통나무집 3D 모델
     else{const w=new T3.Mesh(new T3.BoxGeometry(2.3,1.6,1.9).translate(0,0.8,0),std(0xb07a47)),rf=new T3.Mesh(new T3.ConeGeometry(2.0,1.3,4).rotateY(Math.PI/4).translate(0,2.25,0),std(0x7a4a22));
-    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)})}const nb=nameBoard(e.name);if(MDL.cabin)nb.position.set(1.0,0,1.1);h.add(nb);c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y})});
+    const d=new T3.Mesh(new T3.BoxGeometry(0.5,0.9,0.06).translate(0,0.45,0.96),std(0x4a2d16));[w,rf,d].forEach(m=>{m.castShadow=true;h.add(m)})}const nb=nameBoard(e.name);if(MDL.cabin)nb.position.set(1.0,0,1.1);h.add(nb);c.bgroup.add(h);c.bpos.push({x,z,name:e.name,ry:h.rotation.y,k:ep?0.75:1})});
   c.Rc=0;layout(c,c.fig)}
 
 /* ---------- 일지의 흔적: 나라 일지에 "알아냈습니다 / 일어났습니다"라고 적힌 일은 마을에 실제로 보여야 한다(사용자) ----------
    기술 하나에 물건 하나와 일하는 사람. world.json 사건에 "mark"(fire|baby|그 밖은 팻말)와 "label" 을 적으면 그 사건의 흔적이 남는다.
-   영상 뽑을 때는 장면(SCN)이 따로 있으니 넣지 않는다. 새 기술·사건을 넣을 때는 MARK 에 물건을 하나 더 만든다 */
+   시즌 1 영상은 장면(SCN)이 따로 있으니 넣지 않고, 빈 섬 영상에는 이미 생긴 것이 보여야 하니 넣는다(장면과 겹치는 것은 그 장면을 비출 때만 숨긴다: scnClear). 새 기술·사건을 넣을 때는 MARK 에 물건을 하나 더 만든다 */
 const TNAME=['불 피우기','돌도끼','사냥','농사','토기','가축 기르기','바퀴','문자','청동 도구','달력','시장과 화폐','철기','법전','포장도로','수학'];
 const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),VCM=std(0xffffff,{vertexColors:true});
 const TOOLGEO=mergeGeo([new T3.CylinderGeometry(0.015,0.015,0.42,5).translate(0,0.21,0),new T3.BoxGeometry(0.13,0.07,0.035).translate(0.03,0.4,0)]).rotateX(Math.PI/2).translate(0,-0.27,0),
@@ -1555,19 +1746,20 @@ function shopSign(S,c,G){const g=new T3.Group(),M=(geo,col,basic)=>{const m=new 
   draw();if(document.fonts&&document.fonts.load)document.fonts.load('400 70px Jua',S.title).then(draw).catch(()=>{}); /* 글꼴이 늦게 오면 다시 그린다. 한글 글꼴은 글자 묶음별로 따로 받으므로 간판 글자를 같이 넘겨야 그 글자가 다 온다(안 넘기면 몇 글자만 다른 글꼴로 나옴) */
   const pg=new T3.PlaneGeometry(1.44,0.56);G.push(pg);[0,Math.PI].forEach(r=>{const bd=new T3.Mesh(pg,new T3.MeshBasicMaterial({map:tx}));bd.position.set(0,2.12,SZ+Math.cos(r)*0.04);bd.rotation.y=r;g.add(bd)});return g}
 const MARK_NAME={fire:'첫 불',baby:'첫 아기',coal:'숯가마',weapons:'무기 걸이',warflag:'전쟁 깃발'};
-function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.mark!=='aura'&&e.t<=T).filter((e,i,L)=>!(e.mark==='ally'&&L.some(x=>x.mark==='allied'))&&!(e.mark==='envoy'&&L.some(x=>x.mark==='envoyno'))&&!L.some(x=>x.mark===e.mark+'gone')):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
+function marks(c){if(REC&&!EMPTY)return;const T=NOW(),on=c.vis>0,nt=on?Math.min(TNAME.length,c.tech):0,ev=on?evFor(c).filter(e=>e.mark&&e.mark!=='aura'&&e.t<=T).filter((e,i,L)=>!(e.mark==='ally'&&L.some(x=>x.mark==='allied'))&&!(e.mark==='envoy'&&L.some(x=>x.mark==='envoyno'))&&!L.some(x=>x.mark===e.mark+'gone')):[],key=[nt,ev.length,cityOn(c)?cityPlan(c).key:c.fig,c.rc0,c.bpos.length].join('|');if(key===c.mkKey)return;c.mkKey=key;
   if(c.mg){c.g.remove(c.mg);c.mgG.forEach(g=>g.dispose())}
-  if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.outN=0;c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=[];c.road=null;
-  const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
+  if(pick&&pick.q.mk)hideCard();const g=c.mg=new T3.Group();c.outN=0;c.g.add(g);c.mgG=[];c.mk=[];c.mkU=[];c.mkA=[];c.jobSpot={};c.fireSpot=null;c.keep=(c.skeep||[]).slice();c.road=null;
+  const da=Math.atan2(c.dock.D[1],c.dock.D[0]),K0=EMPTY?1:Math.max(0.8,Math.min(1.3,c.psc));let si=0,na=0;
   const PL=cityOn(c)?cityPlan(c):null,bpN=c.bpos.length;
-  const place=(kind,name)=>{const D=MARK[kind]||MARK.sign;let x,z,k;
+  const place=(kind,name,e)=>{const D=MARK[kind]||MARK.sign,g=new T3.Group();let x,z,k;c.mg.add(g);
     const full=PL&&!/^t\d+$/.test(kind)&&(!PL.spots[si]||si>=PL.spots.length-bpN); /* 2026-12-16 골목 자리가 다 차면 새 사건이 안 보이던 것: 성벽 밖 빈터에 놓는다 */
-    if(D.out||full){const sp=ARENA.x||ARENA.z?ARENA:arenaSpot();let ga=Math.atan2(sp.z-c.z,sp.x-c.x),a;if(PL&&PL.rad){let bd=1;PL.rad.forEach(q=>{const d=Math.abs(wrapA(q.a-ga));if(d<bd){bd=d;a=q.a}});if(a!=null)ga=a}do a=da+2.5+0.6*(c.outN=(c.outN||0)+1)-0.6;while(Math.abs(wrapA(a-ga))<0.28||Math.abs(wrapA(a-da))<0.28); /* 2026-12-17 콜로세움 다리 앞과 부두로 나가는 길은 비워 둔다 */const tt=Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),r0=Math.hypot(...edge(c,tt,PL?WALLF+0.03:0.6)),r1=Math.hypot(...edge(c,tt,0.88));k=Math.max(0.6,Math.min(K0,(r1-r0)/2/D.r));x=Math.cos(a)*(r0+r1)/2;z=Math.sin(a)*(r0+r1)/2} // 시추탑처럼 마을 밖에 있어야 그럴싸한 것: 성벽과 바닷가 사이
+    if(EMPTY){const p=spotOf(c,e);if(!p)return;x=p[0];z=p[1];k=Math.min(K0,SPR/D.r)}
+    else if(D.out||full){const sp=ARENA.x||ARENA.z?ARENA:arenaSpot();let ga=Math.atan2(sp.z-c.z,sp.x-c.x),a;if(PL&&PL.rad){let bd=1;PL.rad.forEach(q=>{const d=Math.abs(wrapA(q.a-ga));if(d<bd){bd=d;a=q.a}});if(a!=null)ga=a}do a=da+2.5+0.6*(c.outN=(c.outN||0)+1)-0.6;while(Math.abs(wrapA(a-ga))<0.28||Math.abs(wrapA(a-da))<0.28); /* 2026-12-17 콜로세움 다리 앞과 부두로 나가는 길은 비워 둔다 */const tt=Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),r0=Math.hypot(...edge(c,tt,PL?WALLF+0.03:0.6)),r1=Math.hypot(...edge(c,tt,0.88));k=Math.max(0.6,Math.min(K0,(r1-r0)/2/D.r));x=Math.cos(a)*(r0+r1)/2;z=Math.sin(a)*(r0+r1)/2} // 시추탑처럼 마을 밖에 있어야 그럴싸한 것: 성벽과 바닷가 사이
     else if(PL){const sp=PL.spots[si];if(!sp||si>=PL.spots.length-bpN)return;si++;k=Math.max(0.6,Math.min(K0,1.5/D.r));x=sp.x;z=sp.z} // 도시: 둥근 골목 길가 자리
     else{let a=null;while(si<16&&a==null){const j=si++,t=da+(j%2?-1:1)*(0.42+0.37*(j>>1));if(Math.abs(wrapA(t-PI2))>0.3&&!c.bpos.some(b=>Math.abs(wrapA(Math.atan2(b.z,b.x)-t))<0.4))a=t}if(a==null)return;
     // 사람들이 선 자리와 바닷가 사이에 들어가게 크기를 맞춘다
     const e=edge(c,Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),0.87),room=(Math.hypot(e[0],e[1])-(c.Rc+0.3))/2;k=Math.max(0.7,Math.min(K0,room/D.r));const r=Math.min(Math.max(11,c.Rc+0.3+D.r*k),Math.hypot(e[0],e[1])-D.r*k);x=Math.cos(a)*r;z=Math.sin(a)*r}
-    const ry=Math.atan2(-x,-z)+(D.sea?Math.PI:0),cs=Math.cos(ry),sn=Math.sin(ry),f=new T3.Group(),pb=PB(),ph=si*1.7,asc=c.psc*Math.min(1,k/K0+0.12);f.position.set(x,GY,z);f.rotation.y=ry;f.scale.setScalar(k);g.add(f);
+    const ry=EMPTY&&!D.sea?-x*0.03:Math.atan2(-x,-z)+(D.sea?Math.PI:0),cs=Math.cos(ry),sn=Math.sin(ry),f=new T3.Group(),pb=PB(),ph=EMPTY?x+z:si*1.7,asc=c.psc*Math.min(1,k/K0+0.12);f.position.set(x,GY,z);f.rotation.y=ry;f.scale.setScalar(k);g.add(f);
     const L=(lx,lz)=>[x+(lx*cs+lz*sn)*k,z+(-lx*sn+lz*cs)*k],geo=o=>{c.mgG.push(o);return o};
     const m=Object.assign({c,f,L,k},pb,{job:(act,lx,lz,look,w)=>{const p0=L(lx,lz),p1=L(lx+1,lz);c.jobSpot[kind]={kind,act,p:p0,look:L(look[0],look[1]),t:[p1[0]-p0[0],p1[1]-p0[1]],w}},up:fn=>c.mkU.push(t=>fn(t+ph)),
       act:(lx,lz,look,tool,staff,s)=>{const i=na++,a=mkActor(asc*(s||1),i%3===0?c.color:SHIRTS[(i*3+c.k)%SHIRTS.length],SKIN[(i+c.k)%SKIN.length],HAIR[(i*2+c.k)%HAIR.length],PANTS[i%PANTS.length]);g.add(a.g);a.p=L(lx,lz);a.ry=face(a.p,L(look[0],look[1]));
@@ -1576,8 +1768,8 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
       glb:(name,x,y,z,s,sy,ry)=>{if(!MDL[name])return false;const o=mdlMesh(name,s,sy);o.position.set(x,y,z);o.rotation.y=ry||0;f.add(o);return true}, // 3D 모델이 있으면 놓고 true(모양은 함께 쓰므로 c.mgG 에 넣지 않는다)
       glow:(cl,x,y,z,sx,sy,sz)=>{const o=new T3.Mesh(GB.box,new T3.MeshBasicMaterial({color:cl}));o.position.set(x,y,z);o.scale.set(sx,sy,sz);f.add(o);return o},
       flame:(cl,d,h)=>{const o=new T3.Mesh(geo(new T3.ConeGeometry(d,h,6).translate(0,h/2+0.1,0)),new T3.MeshBasicMaterial({color:cl}));f.add(o);return o}});
-    D.f(m);if(JOBW[kind]&&!c.jobSpot[kind])m.job('work',-0.55,D.r*0.78,[0,0],0.5);const body=pb.mesh();geo(body.geometry);f.add(body);c.mk.push({x,z,h:D.h*k,name,r:D.r*k,need:JOBNEED[kind]?kind:''});c.keep.push({x,z,r:D.r*k+0.3+(D.kr||0)})};
-  ev.forEach(e=>place(e.mark,e.label||MARK_NAME[e.mark]||e.text));
+    D.f(m);if(JOBW[kind]&&!c.jobSpot[kind])m.job('work',-0.55,D.r*0.78,[0,0],0.5);const body=pb.mesh();geo(body.geometry);f.add(body);c.mk.push({g,x,z,h:D.h*k,name,r:D.r*k,need:JOBNEED[kind]?kind:''});c.keep.push({x,z,r:D.r*k+0.3+(D.kr||0),sea:D.sea})};
+  ev.forEach(e=>place(e.mark,e.label||MARK_NAME[e.mark]||e.text,e));
   for(let i=1;i<nt;i++)if(i!==13)place('t'+i,TNAME[i]);
   if(nt>=1&&c.era<7){c.mk.push({x:0.75,z:0.6,h:2.4,name:TNAME[0],r:0,fire:1});if(!c.fireSpot)c.fireSpot={x:0.75,z:0.6,r:Math.max(1.55,1.25*c.psc)}} // 불 쬐는 자리는 돌 둘레(1.3) 밖
   if(nt>13&&PL){const q=pol(PL.da,(PL.Rpl+wallAt(c,PL.da))/2);c.mk.push({x:q[0],z:q[1],h:1.2,name:TNAME[13],r:0})} // 도시는 길이 이미 돌길
@@ -1595,6 +1787,8 @@ function marks(c){if(REC)return;const T=Date.now(),on=c.vis>0,nt=on?Math.min(TNA
       const e=edge(c,Math.atan2(Math.sin(a)/RZ,Math.cos(a)/RX),0.87),r=Math.min(Math.max(11,c.Rc+1.3),Math.hypot(e[0],e[1])-1.0);x=Math.cos(a)*r;z=Math.sin(a)*r}
     const sg=shopSign(S,c,c.mgG);sg.position.set(x,GY,z);sg.rotation.y=Math.atan2(-x,-z);g.add(sg);c.shopP.push({S,p:[x,GY+1.25,z],s:[x,GY+2.12,z]});c.keep.push({x,z,r:1.0})});
   c.Rc=0;c.shown=-1;c.cityKey='';layout(c,c.fig)}
+// 빈 섬 영상: 장면을 비추는 동안 그 장면 자리에 걸친 물건과 집을 숨긴다. 나라 전체를 비출 때는 다시 보인다
+function scnClear(c){if(!c.skeep)return;const on=shotCur===c.id+'_scene',hit=o=>on&&c.skeep.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r+1.3);(c.mk||[]).forEach(o=>{if(o.g)o.g.visible=!hit(o)});if(c.scn&&c.scn.kind!=='buildhouse')c.bgroup.children.forEach((h,j)=>{h.visible=!hit(c.bpos[j])})}
 function markTick(c){if(c.mkU)for(let i=0;i<c.mkU.length;i++)c.mkU[i](now)}
 
 /* ---------- 들어오기: 배가 부두에 닿으면 한 명씩 내려서 자기 자리로 뛰어간다 ---------- */
@@ -1621,7 +1815,7 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;if(!c.atF)c.atF=new Uint8Array
         w=(now-td)*11;y+=Math.abs(Math.sin(w))*0.07*sc;sy=sc*Math.min(1,u*14)}
       else{const v=(now-td-WALK)/0.28;if(v<1)sy=sc*(1-0.35*Math.sin(v*Math.PI))}}
     else if(!REC){ // 일반 국민도 스스로 돌아다닌다: 몇 초마다 새 자리를 골라 걸어가서 잠깐 머문다. 일곱에 하나는 광장 끝에서 끝까지 다닌다
-      const T=7+ry*2.1,tt=now/T+ry,n=Math.floor(tt),SL=c.slotI?c.slotI[i]:null,far=h01(c.k,i,20)<0.14&&(!SL||SL.t<4),R=SL&&SL.t?0.18:far?c.Rc*(SL?0.85:0.93):c.sp*3.4;let ax,az,bx,bz;
+      const T=7+ry*2.1,tt=now/T+ry,n=Math.floor(tt),SL=c.slotI?c.slotI[i]:null,far=!EMPTY&&h01(c.k,i,20)<0.14&&(!SL||SL.t<4),R=SL&&SL.t?0.18:far?c.Rc*(SL?0.85:0.93):EMPTY?c.wr[i]:c.sp*3.4;let ax,az,bx,bz;
       if(far&&SL&&SL.t){const p0=stPt(c,SL,h01(c.k,i,300+n-1)),p1=stPt(c,SL,h01(c.k,i,300+n));ax=p0[0];az=p0[1];bx=p1[0];bz=p1[1]} // 도시: 길 위 사람은 그 길을 따라 다닌다
       else if(far){const a0=h01(c.k,i,300+n-1)*6.2832,r0=Math.sqrt(h01(c.k,i,700+n-1))*R,a1=h01(c.k,i,300+n)*6.2832,r1=Math.sqrt(h01(c.k,i,700+n))*R;ax=Math.cos(a0)*r0;az=Math.sin(a0)*r0;bx=Math.cos(a1)*r1;bz=Math.sin(a1)*r1}
       else{ax=x+(h01(c.k,i,300+n-1)-0.5)*2*R;az=z+(h01(c.k,i,700+n-1)-0.5)*2*R;bx=x+(h01(c.k,i,300+n)-0.5)*2*R;bz=z+(h01(c.k,i,700+n)-0.5)*2*R}
@@ -1635,6 +1829,7 @@ function people(c,dt){let count=c.vis,a=c.arr,n=0;if(!c.atF)c.atF=new Uint8Array
       if(F&&F.x!==0.75){const fx=x-F.x,fz=z-F.z,fd=Math.hypot(fx,fz),fr=F.r*0.82;if(fd<fr){const s=fr/Math.max(fd,1e-3);x=F.x+fx*s;z=F.z+fz*s}}
       if(atF&&u>=1){ry=Math.atan2(F.x-x,F.z-z);warm=1}y=GY+Math.abs(Math.sin(w||now*2.2+ry*3))*(w?0.07:0.05)*sc}
     else y=GY+Math.abs(Math.sin(now*2.2+ry*3))*0.06*sc;
+    if(c.low&&c.low[i]&&y>=GY)y+=groundY(c,x,z)-GY; // 모래밭에 선 사람
     sy*=c.tall[i];
     const cs=Math.cos(ry)*sc,sn=Math.sin(ry)*sc,o=i*16;
     m[o]=cs;m[o+1]=0;m[o+2]=-sn;m[o+3]=0;m[o+4]=0;m[o+5]=sy;m[o+6]=0;m[o+7]=0;m[o+8]=sn;m[o+9]=0;m[o+10]=cs;m[o+11]=0;m[o+12]=x;m[o+13]=y;m[o+14]=z;m[o+15]=1;
@@ -1657,7 +1852,7 @@ function fx(c,T){if(c.evHold){c.fx.visible=false;return}const act=evActive(c,T)[
   c.fx.geometry.attributes.position.needsUpdate=true}
 
 /* ---------- 카메라 ---------- */
-const cam={tx:0,ty:0,tz:10,d:340,p:0.9,yaw:0,fov:32},camT=Object.assign({},cam);let ptT=null,shotName='all',shotT0=0,userYaw=0,userPitch=0,userZoom=1,userPX=0,userPZ=0;
+const cam={tx:0,ty:0,tz:10,d:340,p:0.9,yaw:0,fov:32},camT=Object.assign({},cam);let ptT=null,shotName='all',shotCur='all',shotT0=0,userYaw=0,userPitch=0,userZoom=1,userPX=0,userPZ=0;
 function worldBox(){let x=0,z0=1e9,z1=-1e9;CITIES.forEach(c=>{const s=(c.isc||1)*1.1;x=Math.max(x,Math.abs(c.x)+RX*s);z0=Math.min(z0,c.z-RZ*s);z1=Math.max(z1,c.z+RZ*s)});return {hw:x/50.1,zr:(z1-z0)/79.8,zc:(z0+z1)/2-4}} // 처음 섬 크기일 때 1,1,0
 function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),port=camera.aspect<1;
   if(EMB){const b=worldBox(),E=[45*b.hw,45*b.zr,9+b.zc,1.0],d=Math.max(E[0]/Math.tan(hf),E[1]/Math.tan(FOV/2));return {tx:0,ty:0,tz:E[2],d,p:E[3],yaw:0,fov:32}} // 첫 화면에 끼운 모습: 세 섬이 칸에 꽉 차게
@@ -1676,7 +1871,7 @@ function shotParams(name,t){const hf=Math.atan(Math.tan(FOV/2)*camera.aspect),po
   if(kind==='scene'&&c.scn){const m=c.scn.cam,f=c.scn.focus||[m.x,m.z];return {tx:c.x+f[0],ty:c.scn.ty||1.25,tz:c.z+f[1],d:(c.scn.fd||m.d),p:c.scn.p||0.2,yaw:m.yaw-0.008*t,fov:56}}
   if(kind==='close'||kind==='build'||kind==='scene')return {tx:c.x+0.4,ty:1.5,tz:c.z+0.3,d:Math.max(4.6,c.Rc+2.6)*(1-0.01*t),p:0.24,yaw:0.5+0.045*t,fov:56};
   return {tx:c.x,ty:5,tz:c.z+1,d:d0*(1-0.012*t),p:0.66,yaw:-0.1+0.012*t,fov:32}}
-function setShot(name,t,snap){Object.assign(camT,shotParams(name,t));if(snap)Object.assign(cam,camT)}
+function setShot(name,t,snap){shotCur=name;Object.assign(camT,shotParams(name,t));if(snap)Object.assign(cam,camT)}
 const RMO=matchMedia('(prefers-reduced-motion: reduce)');
 function camApply(dt){const k=RMO.matches?1:1-Math.exp(-dt*4.2);for(const key in camT)cam[key]+=(camT[key]-cam[key])*k;
   clouds.visible=cam.fov>44; // 위에서 내려다볼 땐 구름이 화면을 가리므로 숨긴다
@@ -1704,7 +1899,7 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
     /* 2026-12-06 사용자: 기술·일터 이름표(농사, 나무꾼 구함 …)는 띄우지 않는다. 가게 간판으로 본다 */
     if(near&&REC&&!c.scns)(c.jobs||[]).forEach((j,ji)=>{ /* 2026-12-06 사용자: 자리 이름표는 늘 띄우지 않고 눌렀을 때만 카드로(영상에서는 그대로) */ const q=proj(c.x+j.x,GY+j.h+0.35,c.z+j.z,W,H);if(!q)return;const kk=tight?k*1.5:k;q[1]-=ji*46*kk;const t=j.job+(j.user?' · '+j.user:'');ctx.font='700 '+26*kk+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+26*kk;
       ctx.fillStyle='#ffd166';rr(ctx,q[0]-w/2,q[1]-27*kk,w,40*kk,20*kk);ctx.fill();ctx.fillStyle='#152033';ctx.fillText(t,q[0],q[1])});
-    const q=proj(c.x,GY+Math.max(near?12.5:15,(c.skyH||0)+2.5),c.z,W,H);if(!q)return;const n=labelCount(c),t1=c.name,t2=n>0?(REC?'':'팔로워 ')+fmt(n)+'명 · '+(c.eraF!=null?NATION_ERAS[c.eraF][1]+' 미리보기':eraName(levelOf(NATION_ERAS,c.dev*seen(c)),c.tech)):'첫 국민을 기다리는 중';
+    const q=proj(c.x,GY+Math.max(near?12.5:15,(c.skyH||0)+2.5),c.z,W,H);if(!q)return;const n=labelCount(c),t1=c.name,t2=n>0?(REC?'':'팔로워 ')+fmt(n)+'명'+(EMPTY?'':' · '+(c.eraF!=null?NATION_ERAS[c.eraF][1]+' 미리보기':eraName(levelOf(NATION_ERAS,c.dev*seen(c)),c.tech))):'첫 국민을 기다리는 중';
     ctx.font='400 '+46*k+'px Jua, "Noto Sans KR", sans-serif';const w1=ctx.measureText(t1).width;ctx.font='700 '+31*k+'px "Noto Sans KR", sans-serif';const w2=ctx.measureText(t2).width;
     const w=Math.max(w1,w2)+44*k,h=100*k,x=q[0],y=q[1];ctx.fillStyle='rgba(10,24,38,.84)';rr(ctx,x-w/2,y-h/2,w,h,18*k);ctx.fill();
     ctx.fillStyle=c.color;rr(ctx,x-w/2+16*k,y-h/2,w-32*k,6*k,3*k);ctx.fill();
@@ -1712,16 +1907,17 @@ function drawLabels(ctx,W,H,k){ctx.textAlign='center';ctx.lineJoin='round';
     ctx.fillStyle='#c5d3e0';ctx.font='700 '+31*k+'px "Noto Sans KR", sans-serif';ctx.fillText(t2,x,y+35*k)});
   if(ARENA.on&&ARENA.key&&ARENA.name&&ARENA.rise>=1&&!WAR.cfg&&!(tight&&Math.hypot(ARENA.x-cam.tx,ARENA.z-cam.tz)>24)){const q=proj(ARENA.x,GY+3,ARENA.z-ARENA.R*1.15,W,H); /* 경기장을 가리지 않게 섬 북쪽 바다 위에 */if(q){const t='콜로세움';ctx.font='400 '+38*k+'px Jua, "Noto Sans KR", sans-serif';const w=ctx.measureText(t).width+40*k,h=58*k;
     ctx.fillStyle='rgba(10,24,38,.84)';rr(ctx,q[0]-w/2,q[1]-h/2,w,h,16*k);ctx.fill();ctx.fillStyle='#ffcd46';rr(ctx,q[0]-w/2+14*k,q[1]-h/2,w-28*k,5*k,2.5*k);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,q[0],q[1]+13*k)}}}
-function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)||Math.max(0,Math.floor((Date.now()-DAY0)/DAY))+1,a='시즌 1',b=day+'일차';
+function drawBanner(ctx,RW){const day=(window.kingdomRec&&window.kingdomRec.day)||Math.max(0,Math.floor((NOW()-DAY0)/DAY))+1,a=EMPTY?'시즌 2':'시즌 1',b=day+'일차';
   ctx.textAlign='center';ctx.lineJoin='round';
   ctx.font='400 58px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=14;ctx.strokeStyle='#0b2a43';ctx.strokeText(a,RW/2,188);ctx.fillStyle='#fff';ctx.fillText(a,RW/2,188);
   ctx.font='400 118px Jua, "Noto Sans KR", sans-serif';ctx.lineWidth=20;ctx.strokeText(b,RW/2,306);ctx.fillStyle='#ffd166';ctx.fillText(b,RW/2,306)}
 
 /* ---------- 숫자 반영 ---------- */
+const VISIT_ON=false; // 방문 기여를 받을지. 끄면 고르는 창이 안 뜨고 /api/visit 에 쓰지 않는다
 /* 매일 방문 기여(2026-12-05): 하루 한 번 나라에 들어오면 그 나라 발전도 +VISIT_DEV. 국민 1명이 1시간 일한 만큼이라 아주 작다.
    서버(functions/api/visit.js)가 없거나 꺼져 있으면 0 으로 두고 그대로 돈다. 영상 녹화(REC)에는 넣지 않는다 */
 let VISITS={yt:0,tt:0,ig:0};const VISIT_DEV=1;
-function loadVisits(){if(typeof REC!=='undefined'&&REC)return;fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow();guardAsk()}}).catch(()=>{})}
+function loadVisits(){if(typeof REC!=='undefined'&&REC||EMPTY)return;fetch('/api/visit'+(GUARD?'?since='+hourKey(GUARD.end):''),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.totals){VISITS=d.totals;if(d.late)LATE=d.late;guardShow();guardAsk()}}).catch(()=>{})}
 /* ---------- 주간 사건 "수비대"(2026-12-07 사용자: "이번주에는 어떤 조건을 달성하지 못하면 외국이 쳐들어오는걸로", "금요일까지로 하고 토요일에 쳐들어오는걸로") ----------
    world.json 의 guard {foe 적 이름, start, end 마감, goal 목표, ships 배 수, per, base}. 수비대 수 = start 뒤로 들어온 방문 기여 = 지금 합계 - base(start 때 합계) - 마감 뒤에 들어온 것(서버 late).
    지도에는 per 명마다 수비병 한 명만 세운다. 가만히 서 있는 한 묶음 그림이라 가볍다(사용자: "페이지에 렉이 안걸릴까" → 그림은 조금만, 숫자는 게이지로). 다 합쳐 GMAX 명까지.
@@ -1823,9 +2019,9 @@ function liveShow(d){const el=document.getElementById('live');if(!el||!d||!d.ok)
 /* 접속 중인 회원 이름표(2026-12-12 사용자: "로그인해서 들어와있는사람만 이름이 뜨게"): 서버가 준 목록(나라:아이디 → 닉네임)의 국민 머리 위에 닉네임을 띄운다.
    휴대폰에서 뒤쪽 자리라 몸이 없는 사람은 군중 자리 위에 뜬다. 내가 고른 사람은 원래 노란 이름표가 뜨므로 겹치지 않게 뺀다 */
 let WHO=new Map();function whoSet(L){const m=new Map();L.forEach(x=>{if(x&&typeof x.c==='string'&&typeof x.nick==='string'&&x.nick)m.set(x.c,x.nick.slice(0,20))});WHO=m}
-function livePing(){if(REC||EMB||DRESS||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
+function livePing(){if(REC||EMB||DRESS||PREV||liveBusy||document.hidden||Date.now()-liveTouch>600000)return;liveBusy=1;liveT=Date.now();
   fetch('/api/online',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:LIVE_SID,n:liveNation(),m:1})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.who))whoSet(d.who);liveShow(d)}).catch(()=>{}).finally(()=>{liveBusy=0})}
-if(!REC&&!EMB){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
+if(!REC&&!EMB&&!PREV){setInterval(()=>{if(Date.now()-liveT>=29000)livePing()},5000);
   ['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{const idle=Date.now()-liveTouch>600000;liveTouch=Date.now();if(idle)livePing()},{passive:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePing()});
   addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/online',JSON.stringify({s:LIVE_SID,bye:1}))}catch(e){}});
@@ -1837,7 +2033,7 @@ let visitAsked=false;
 // 2026-12-07 사용자: 수비병 되기를 더 쉽게 → 침공 기간에는 지도에 들어오자마자(나라에 들어가지 않아도) 고르는 창을 띄우고, 수비대 막대를 눌러도 다시 열린다
 function visitedToday(){let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}return k===KDAY()}
 function guardAsk(force){const s=guardNow();if(!s||s.over||EMB||DRESS||visitedToday())return false;if(force)visitAsked=false;else if(walk||GQ!=null)return false;visitOnce();return true}
-function visitOnce(c){if(REC||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
+function visitOnce(c){if(REC||!VISIT_ON||visitAsked)return;let k='';try{k=localStorage.getItem('fk_visit')||''}catch(e){}if(k===KDAY())return;visitAsked=true;
   const box=document.getElementById('vote');box.textContent='';const el=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(t)e.textContent=t;box.appendChild(e);return e};
   {const gs=guardNow(),on=gs&&!gs.over;el('b','',on?'⚔️ '+gs.g.foe+' 배 '+gs.g.ships+'척이 오고 있어요':"🏗️ 오늘의 방문 기여");el('span','q',on?'어느 나라 수비병이 될까요? 지금 수비대 '+gs.n.toLocaleString('ko-KR')+' / '+gs.g.goal.toLocaleString('ko-KR')+'명. 하루 한 번, 고르면 바꿀 수 없어요':'어느 나라를 발전시킬까요? 하루 한 번, 고르면 바꿀 수 없어요')}const row=el('div','row','');
   const on2=(()=>{const gs=guardNow();return gs&&!gs.over})();CITIES.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n.name+(on2?' 수비병 되기':' 발전시키기');b.style.background=n.color;b.addEventListener('click',()=>voteAsk(n,on2));row.appendChild(b)});
@@ -1853,7 +2049,7 @@ function sendVisit(n){const box=document.getElementById('vote');box.style.displa
     else if(d.added)toast('🏗️ '+n.name+' 발전도 +'+VISIT_DEV+' · 지금까지 방문 기여 '+(VISITS[n.id]||0).toLocaleString()+'명');
     else{const o=CITIES.find(x=>x.id===d.nation);toast('오늘은 이미 '+(o?o.name:'다른 나라')+'에 기여했어요. 내일 또 와 주세요')}}).catch(()=>{toast('지금은 기여를 저장하지 못했어요. 잠시 뒤 다시 와 주세요');try{localStorage.removeItem('fk_visit')}catch(e){}visitAsked=false})}
 function toast(t){const e=document.getElementById('toast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4500)}
-function recompute(){const T=Date.now();CITIES.forEach(c=>{c.pop=popAt(c,T);
+function recompute(){const T=NOW();document.getElementById('evbtn').hidden=!(EVENTS.length&&EVENTS[0].t<=T);CITIES.forEach(c=>{c.pop=popAt(c,T);
   {const is=c.iscF||iscOf(c,T);if(is!==c.isc&&!c.scn){c.isc=is;placeCity(c);islandBuild(c);c.plan=null;c.cityKey='';c.mkKey='';c.slots=null;if(c.fig>0){c.Rc=0;layout(c,c.fig)}else treesRefresh(c)}}
   c.dev=devAt(c,T)+(VISITS[c.id]||0)*VISIT_DEV;c.tech=techCount(c.dev);
   c.level=(c.pop>0||c.dev>0)?levelOf(CITY_ERAS,c.dev):0;c.era=c.eraF!=null?c.eraF:levelOf(NATION_ERAS,c.dev);{const cm=c.era>=2;if(cm!==c.cityM){c.cityM=cm;c.cityKey='';c.mkKey='';c.bposK='';if(c.fig>0){c.Rc=0;layout(c,c.fig)}}}{const r0=c.era>=7?9:c.era>=5?10.2:REC?11.5:10.6;if(r0!==c.rc0){c.rc0=r0;if(c.fig>0){const n=c.fig;c.Rc=0;layout(c,n)}}}if(!c.scn)c.fire.visible=c.tech>=1&&!c.evHold;buildModels(c);jobFigures(c)})}
@@ -1862,13 +2058,13 @@ function prevPop(c,T){const target=popAt(c,T);for(let i=HIST.length-1;i>=0;i--){
 // 새 국민이 배로 들어오는 장면은 숫자가 바뀐 뒤 처음 열 때 한 번만 보여 준다. 새로고침할 때마다 줄었다가 다시 들어오면 안 된다(사용자)
 // 페이지를 처음 열면 국민은 이미 다 서 있다. 배로 들어오는 장면은 보여 주지 않는다(사용자: "페이지 처음 들어가면 인원이 들어가는거는 표현하지말라니까").
 // 입장 장면은 영상(#rec)에서만 대본으로 쓰고, 페이지를 열어 둔 채 숫자가 새로 늘 때만 그 차이만큼 들어온다
-function applyWorld(first){const T=Date.now();recompute();
+function applyWorld(first){const T=NOW();recompute();
   CITIES.forEach(c=>{const f=figTotal(c);
   if(first){c.prev=Math.min(CAP,prevPop(c,T));layout(c,f);c.vis=f;c.arr=null}
   else if(f>c.fig)startArrive(c,f,Math.min(7,1.5+(f-c.fig)/150));
   else if(f<c.fig){c.arr=null;c.vis=f;layout(c,f)}})}
 let lastRaw=null,ready=false;
-function loadWorld(first){fetch('world.json',{cache:'no-store'}).then(r=>r.text()).then(txt=>{if(txt===lastRaw)return;lastRaw=txt;setWorld(JSON.parse(txt));applyWorld(first);ready=true})
+function loadWorld(first){fetch(EMPTY?'world.json':'world-s1.json',{cache:'no-store'}).then(r=>r.text()).then(txt=>{if(txt===lastRaw)return;lastRaw=txt;setWorld(JSON.parse(txt));applyWorld(first);ready=true})
   .catch(()=>{if(first){setWorld({start:new Date().toISOString(),history:[]});applyWorld(true);ready=true}})}
 
 /* ---------- 등록 국민: 댓글로 '국민 등록'을 한 사람은 자기 캐릭터를 갖는다 ----------
@@ -1895,7 +2091,7 @@ function lookCos(v){if(v.setJob){const s=costumeOf(v.setJob);if(s)return s.k==='
 function applyCitizens(data){CITDATA=data;CITIES.forEach(c=>{
   if(!c.hats){const hm=()=>std(0xffffff,{flatShading:false,roughness:0.8});c.hats=[inst(CAPGEO,hm(),HATMAX),inst(BUNGEO,hm(),HATMAX),inst(RIBGEO,hm(),HATMAX)];c.hats.forEach(m=>{m.count=0;c.g.add(m)})}
   const seenId={},n=[0,0,0];c.tall.fill(1);c.gone=new Uint8Array(CAP);if(c.cg)c.g.remove(c.cg);c.cg=new T3.Group();c.g.add(c.cg);
-  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const job=e&&e.job&&!LEAD.test(e.job)?e.job:'';const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):(!OUTFIT_CUT||i<(OUTFIT_CUT[c.id]||0))?costumeOf(job):null}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
+  c.cit=((data&&data[c.id])||[]).map((e,i)=>{const j=e&&(EMPTY?e.job2:e.job),job=j&&!LEAD.test(j)?j:'';/* 시즌 2 에 정한 직업은 job2 에 적는다 */const id=normId(e&&e.id||e),lk=LOOKS[c.id+':'+id];return {id,slot:i,job,cos:lk?lookCos(lk):!EMPTY&&(!OUTFIT_CUT||i<(OUTFIT_CUT[c.id]||0))?costumeOf(job):null}}).filter(q=>q.id&&!seenId[q.id]&&(seenId[q.id]=1)&&q.slot<CAP&&(!DRESS||DRESS===c.id+':'+q.id));
   c.cit.forEach(q=>{const L=q.look=costumeLook(lookOf(q.id),q.cos),i=q.slot;if(q.cos&&q.cos.cus){L.hair=q.cos.cus.hair;L.skin=q.cos.cus.skin}c.tall[i]=L.tall;
     c.body.setColorAt(i,C3.set(L.shirt));c.armL.setColorAt(i,C3);c.armR.setColorAt(i,C3);c.head.setColorAt(i,C3.set(L.skin));c.handL.setColorAt(i,C3);c.handR.setColorAt(i,C3);
     c.hair.setColorAt(i,C3.set(L.hair));c.legL.setColorAt(i,C3.set(L.pants));c.legR.setColorAt(i,C3);
@@ -2336,7 +2532,7 @@ function mkCit(c,q){const L=q.look,a=q.a=mkActor(c.psc*L.tall,L.shirt,L.skin,L.h
     else if(P==='card')m=add(new T3.BoxGeometry(0.075,0.11,0.008).translate(0,-0.37,0),0xffd400,a.armR);
     m.visible=false;a.props[P]=m});
   a.g.visible=false;c.cg.add(a.g);c.gone[q.slot]=1;q.r=rnd(hashStr(q.id)^0x9e3779b9);q.s=null}
-function freePt(c,r,shore,near){if(!shore&&c.slotAll&&cityOn(c)){const L=c.slotAll,m=Math.min(L.length,Math.max(60,c.vis*1.5));let o=L[Math.floor(r()*m)];if(near)for(let t=0;t<14&&Math.hypot(o.x-near[0],o.z-near[1])>9;t++)o=L[Math.floor(r()*m)];return [o.x,o.z]}/* 도시에서는 가까운 길 위 자리를 고른다(먼 곳만 오가면 걷기만 한다) */let p;for(let t=0;t<8;t++){const th=r()*6.2832,e1=edge(c,th,1),re=Math.hypot(e1[0],e1[1]),Rd=(c.dirt.visible?c.dirt.scale.x:2)+1.1,hi=0.86,lo=Math.min(hi-0.04,Rd/re);p=edge(c,th,shore?0.905:lo+(hi-lo)*r());if(!inSolid(c,p[0],p[1],0.3))break}return p} // 건물 안은 고르지 않는다
+function freePt(c,r,shore,near){if(!shore&&c.slotAll&&cityOn(c)){const L=c.slotAll,m=Math.min(L.length,Math.max(60,c.vis*1.5));let o=L[Math.floor(r()*m)];if(near)for(let t=0;t<14&&Math.hypot(o.x-near[0],o.z-near[1])>9;t++)o=L[Math.floor(r()*m)];return [o.x,o.z]}/* 도시에서는 가까운 길 위 자리를 고른다(먼 곳만 오가면 걷기만 한다) */let p;for(let t=0;t<8;t++){const th=r()*6.2832,e1=edge(c,th,1),re=Math.hypot(e1[0],e1[1]),Rd=(c.dirt.visible?c.dirt.scale.x:2)+1.1,hi=0.86,lo=Math.min(hi-0.04,Rd/re);p=edge(c,th,shore?0.905:lo+(hi-lo)*r());if(!inSolid(c,p[0],p[1],0.3)&&!(ART&&inWood(c,p[0],p[1])))break}return p} // 건물 안과 빈 섬의 숲속은 고르지 않는다
 function citPos(c,q){const o=q.slot*16;return q.a&&q.a.g.visible?[q.a.g.position.x,q.a.g.position.z]:[c.arrM[o+12]||c.sx[q.slot],c.arrM[o+14]||c.sz[q.slot]]}
 // 걷는 길: 섬 가운데를 기준으로 각도와 거리를 따로 이어 광장을 가로지르지 않는다
 function wPt(A,B,f){const t0=Math.atan2(A[1],A[0]),r0=Math.hypot(A[0],A[1]),r1=Math.hypot(B[0],B[1]);let dt=Math.atan2(B[1],B[0])-t0;dt-=Math.round(dt/6.2832)*6.2832;const th=t0+dt*f,r=r0+(r1-r0)*f;return [Math.cos(th)*r,Math.sin(th)*r]}
@@ -2356,8 +2552,8 @@ function citNext(c,q){const r=q.r,S=q.s,a=q.a,here=S?S.to:freePt(c,r);
   if(sp&&k<0.75){const j=(r()-0.5)*sp.w;to=[sp.p[0]+sp.t[0]*j,sp.p[1]+sp.t[1]*j];next=sp.act;fc=face(to,[sp.look[0]+sp.t[0]*j,sp.look[1]+sp.t[1]*j])}
   else if(q.jacts&&r()<0.7){next=q.jacts[Math.floor(r()*q.jacts.length)];const P=PERF[next];
     if(P&&P.w==='shore'){to=freePt(c,r,false,here);fc=Math.atan2(to[0],to[1])}
-    else if(P&&P.w==='tree'){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.7*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];fc=Math.atan2(t.x-to[0],t.z-to[1])}}}
-  else if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
+    else if(P&&P.w==='tree'){const ts=c.trees.filter(t=>t.vis&&t.d>3&&!t.deep);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.7*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];fc=Math.atan2(t.x-to[0],t.z-to[1])}}}
+  else if(k<0.22){const ts=c.trees.filter(t=>t.vis&&t.d>3&&!t.deep);if(ts.length){const t=ts[Math.floor(r()*ts.length)],d=Math.hypot(t.x,t.z)||1,g=0.75*a.sc/d;to=[t.x*(1-g),t.z*(1-g)];next='chop';fc=Math.atan2(t.x-to[0],t.z-to[1])}}
   else if(k<0.4){to=freePt(c,r,true);next='fish';fc=Math.atan2(to[0],to[1])}
   else if(k<0.54&&c.era>=2)next='farm';else if(k<0.66)next='wave';else if(k<0.76)next='dance';else if(k<0.86)next='rest';
   if(!to){const n=Math.min(c.vis|0,CAP);if(n>8&&r()<0.6){let i=Math.floor(r()*n);if(c.slotI)for(let t=0;t<14&&Math.hypot(c.sx[i]-here[0],c.sz[i]-here[1])>9;t++)i=Math.floor(r()*n);to=[c.sx[i],c.sz[i]];if(inSolid(c,to[0],to[1],0.3))to=freePt(c,r,false,here)}else to=freePt(c,r,false,here)} // 열에 여섯은 광장 안쪽(군중이 서는 자리)으로 간다
@@ -2410,7 +2606,7 @@ function drawCit(ctx,W,H,k){if(DRESS)return;const close=false; // 이름표는 �
     ctx.font='700 '+22*k+'px "Noto Sans KR", sans-serif';const w=ctx.measureText(nk).width+40*k,h=36*k,x=s[0]-w/2,y=s[1]-h;ctx.fillStyle='rgba(14,26,58,.9)';rr(ctx,x,y,w,h,h/2);ctx.fill();
     ctx.fillStyle='#4be07a';ctx.beginPath();ctx.arc(x+15*k,y+h/2,5*k,0,6.283);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(nk,s[0]+7*k,y+h/2+8*k)}))}
 // 사람 정보 카드: 누구인지, 지금 뭘 하는지, 직업이 뭔지. 사람을 누르거나 아이디로 찾으면 뜬다
-function jobOf(c,q){if(!q.id)return '';const T=Date.now(),last={};JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T)last[x.job]=x});let j=q.job||'';for(const k in last)if(!last[k].out&&normId(last[k].user)===q.id)j=k;return j} // 같은 자리는 가장 나중에 된 사람, 탄핵되면 빈다
+function jobOf(c,q){if(!q.id)return '';const T=NOW(),last={};JOBLIST.forEach(x=>{if(x.to===c.id&&x.t<=T)last[x.job]=x});let j=q.job||'';for(const k in last)if(!last[k].out&&normId(last[k].user)===q.id)j=k;return j} // 같은 자리는 가장 나중에 된 사람, 탄핵되면 빈다
 function actOf(q,c){return q.say?q.say:q.a&&q.s?ACTS[q.s.act]:c&&c.atF&&c.atF[q.slot]&&!q.a?'불을 쬐는 중':q.id?'광장에서 지내는 중':'광장을 돌아다니는 중'}
 /* 도트 효과: pixelfx(MIT, github.com/patch-gg/pixelfx, 파일은 vendor/pixelfx). 2026-12-05 사용자: "시험용 주소에 효과 몇 개 붙여봐".
    효과 하나 = 작은 캔버스에 1초 30장 그려서 3D 지도 안에 늘 나를 보는 판(Sprite)으로 띄운다. 도트가 번지지 않게 NearestFilter.
@@ -2438,7 +2634,7 @@ const _fxv=new T3.Vector3();
 function showCard(c,q){const say=document.getElementById('say');say.style.display='block';say.textContent='';say.classList.add('pc');
   const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e},ln=(k,v)=>{const e=el('ln','');const i=document.createElement('i');i.textContent=k;e.appendChild(i);e.appendChild(document.createTextNode(v));return e};
   el('nm',q.id?'@'+q.id:'이름 없는 국민');ln('나라',c.name+(q.id?' · 등록 국민':' · 아직 등록 안 함'));
-  say._act=ln('지금',actOf(q,c)).lastChild;ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요");/* 안내 글은 단추보다 먼저(단추 옆에 이어 붙어 줄이 끊기지 않게) */{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='[광고] 🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}}
+  say._act=ln('지금',actOf(q,c)).lastChild;{ln('직업',jobOf(c,q)||(q.id?'아직 없음':'없음'));if(!q.id)ln('',"댓글에 '국민 등록 농부'처럼 쓰면 이름과 모습, 직업이 생겨요");else if(!jobOf(c,q))ln('',"댓글에 하고 싶은 직업을 쓰면 그 일을 해요")}/* 안내 글은 단추보다 먼저(단추 옆에 이어 붙어 줄이 끊기지 않게) */{const S=jobShop(c,jobOf(c,q));if(S){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='[광고] 🛒 '+S.title+' 물건 보기 (쿠팡)';b.addEventListener('click',()=>showShop({c,S,back:q}));say.appendChild(b)}}if(q.id&&!REC&&!EMB){const b=document.createElement('button');b.type='button';b.className='jshop';b.textContent='🔗 내 국민 링크 보내기';b.addEventListener('click',()=>shareMe(q.id));say.appendChild(b);const d=document.createElement('button');d.type='button';d.className='jshop';d.textContent='🪪 주민증 저장';d.addEventListener('click',()=>idCard(c,q));say.appendChild(d)}}
 function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id);
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:'팔로워 왕국',text:'팔로워 왕국에 사는 내 국민',url:u}).catch(()=>{});return}
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('링크를 복사했어요. 친구에게 붙여 넣어 보내 보세요'),()=>toast(u))}
@@ -2446,8 +2642,8 @@ function shareMe(id){const u=location.origin+'/map3d?me='+encodeURIComponent(id)
    지금 화면(내 캐릭터를 비추는 3D 지도) 가운데를 잘라 넣고 아이디·나라·직업·지금 하는 일을 적는다. 등록 번호는 넣지 않는다 */
 /* 퀘스트 '내 주민증 만들기'(2026-12-12 사용자): 로그인해서 연결한 내 국민의 주민증을 만들면 코인. 남의 주민증은 해당 없음. 이미 받았으면 조용히 넘어간다 */
 /* 매일 퀘스트 '오늘 내 캐릭터로 돌아다니기'(2026-12-13): 로그인해서 연결한 내 캐릭터로 걷기 시작하면 받는다. 한 창에서 한 번만 보낸다 */
-let walkQ=0;function walkQuest(c,q){if(walkQ||MINE!==c.id+':'+q.id)return;walkQ=1;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'walk'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🚶 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),400)}).catch(()=>{})}
-function cardQuest(c,q){if(MINE!==c.id+':'+q.id)return;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'card'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🪪 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),2600)}).catch(()=>{})}
+let walkQ=0;function walkQuest(c,q){if(PREV||walkQ||MINE!==c.id+':'+q.id)return;walkQ=1;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'walk'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🚶 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),400)}).catch(()=>{})}
+function cardQuest(c,q){if(PREV||MINE!==c.id+':'+q.id)return;fetch('/api/quest',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:'card'})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.ok)setTimeout(()=>toast('🪪 퀘스트 완료 · 코인 '+d.reward+'개를 받았어요'),2600)}).catch(()=>{})}
 async function idCard(c,q){clk('go','주민증 저장');toast('주민증을 만드는 중이에요');
   try{await Promise.all(['900 64px "Noto Sans KR"','700 40px "Noto Sans KR"','500 34px "Noto Sans KR"'].map(f=>document.fonts.load(f)))}catch(e){}
   // 증명사진: 내 캐릭터만 따로(레이어 7) 밝은 배경에 찍는다. 주변 사람·지붕에 가리지 않게. 찍고 나서 그대로 되돌린다
@@ -2528,7 +2724,7 @@ function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').t
   Promise.all([fetch('citizens.json',{cache:'no-store'}).then(r=>r.json()),lk]).then(([d,k])=>{if(k&&k.looks&&typeof k.looks==='object')LOOKS=k.looks;applyCitizens(d);if(DRESS){const go=()=>ready?dressPick(1):setTimeout(go,200);go()}const me=new URLSearchParams(location.search).get('me');
   if(me&&!REC){const go=()=>ready?(document.getElementById('who').value=me,findCit(me)):setTimeout(go,200);go()}
   /* 로그인해서 내 국민을 연결한 사람은 아이디를 넣지 않아도 지도를 열면 바로 내 캐릭터가 되어 걸어 다닌다(2026-12-12 사용자: "조종해서 다니는 기능"). 주소에 me·go 가 있으면 그쪽이 먼저다 */
-  if(!REC&&!EMB&&!DRESS)fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
+  if(!REC&&!EMB&&!DRESS&&!PREV)fetch('/api/look',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d)document.getElementById('acct').textContent='👤 내 계정';const l=d&&d.link;if(!l||l.status!=='ok'||!l.sns)return;const id=normId(l.sns),c=CITIES.find(x=>x.id===l.nation),q0=c&&(c.cit||[]).find(x=>x.id===id);if(!q0)return;
     MINE=c.id+':'+id;if(!q0.a)applyCitizens(CITDATA);if(me||new URLSearchParams(location.search).get('go'))return;let n=0;const go=()=>{if(pick||walk)return;const q=(c.cit||[]).find(x=>x.id===id);if(!ready||!q||(!q.a&&q.slot<figTotal(c)&&n++<25)||(q.a&&!q.a.g.visible&&n++<25))return setTimeout(go,200);document.getElementById('who').value=id;findCit(id);if(pick&&pick.q===q&&q.a)playAs(c,q)};setTimeout(go,300)}).catch(()=>{})
   const gid=new URLSearchParams(location.search).get('go'),gc=CITIES.find(x=>x.id===gid);if(gc&&!REC&&!EMB){const go=()=>ready?enterWalk(gc):setTimeout(go,200);go()}}).catch(()=>applyCitizens({}))}
 
@@ -2538,7 +2734,7 @@ function loadCitizens(){const lk=REC?Promise.resolve(null):fetch('/api/looks').t
 /* 콜로세움 3D 모델(2026-12-13 사용자 "힉스필드로 3D로 뽑아서 더 퀄리티 있게"): arena_wall = 3층 바깥벽 한 칸(아치 3개), arena_gate = 박공 지붕 대문.
    벽 칸을 문 사이 둘레에 돌려 찍어서 문 위치가 바뀌어도 맞는다. 영상 뽑기에도 쓴다. ?glb=0 이면 예전 도형 */
 const AMDL={};if(!/[?&]glb=0/.test(location.search))['arena_wall','arena_gate'].forEach(n=>fetch('models/'+n+'.glb').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{AMDL[n]=glbParse(b);AMDL[n].mat.color.setScalar(1.32);ARENA.key=''}).catch(()=>{}));
-const ARENA={on:!REC||/arena/.test(location.hash),g:new T3.Group(),key:'',x:0,z:0,R:6,Ro:4,Ri:2.2,br:[],gates:[]};scene.add(ARENA.g);ARENA.g.visible=ARENA.on;ARENA.rise=1;ARENA.name=!REC;if(ARENA.on){ISPUSH=1;CITIES.forEach(c=>{if(c.g)placeCity(c)})}
+const ARENA={on:!EMPTY&&(!REC||/arena/.test(location.hash)),g:new T3.Group(),key:'',x:0,z:0,R:6,Ro:4,Ri:2.2,br:[],gates:[]};scene.add(ARENA.g);ARENA.g.visible=ARENA.on;ARENA.rise=1;ARENA.name=!REC;if(ARENA.on){ISPUSH=1;CITIES.forEach(c=>{if(c.g)placeCity(c)})}
 /* 영상 첫 장면(2026-12-12 사용자: "섬 한가운데에 건물이 생겼습니다 하고 세 섬이 바깥으로 이동하는 걸 찍자"): u 0→1 동안 먼저 세 섬이 밖으로 밀려나고(앞 55%), 이어서 가운데 섬과 건물이 바다에서 솟는다(뒤 55%) */
 function arenaIn(u){const e=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};ARENA.on=u>0;ISPUSH=e(u/0.55);ARENA.rise=e((u-0.45)/0.55);CITIES.forEach(placeCity)}
 function arenaSpot(){let x=0,z=0;CITIES.forEach(c=>{x+=c.x/3;z+=c.z/3});const rEdge=(c,X,Z)=>{const dx=X-c.x,dz=Z-c.z,e=edge(c,Math.atan2(dz/RZ,dx/RX),1.06);return Math.hypot(e[0],e[1])};
@@ -2655,10 +2851,10 @@ function walkY(c,x,z){const ay=arenaY(c.x+x,c.z+z),gy=groundY(c,x,z);return ay==
    자료: {fight:[{id,weapon,power}], win:['ig'], from:'yt'(빼앗기는 나라), to:'ig'(가져가는 나라), pool:[발명품…](없으면 사건 기록에서 셈: 진 나라 것 중 이긴 나라에 없는 것), pick:'뽑힌 것'}
    사이트에서는 ?war=demo 로 연습 장면만 본다(화면에 "연습 장면"이라고 씀). 영상은 kingdomRec.war(자료) */
 const WAR={cfg:null,t0:0,g:new T3.Group(),wp:[],balls:[],burst:null,box:null,path:null,L:0,bx:0,bz:0,yaw:0},WEND=36;scene.add(WAR.g);
-const satKST=()=>new Date(Date.now()+KST).getUTCDay()===6;
+const satKST=()=>new Date(NOW()+KST).getUTCDay()===6;
 function crowdShow(){const A=ARENA;if(A.crowdG)A.crowdG.visible=!!WAR.cfg||(!REC&&(satKST()||/[?&]crowd/.test(location.search)))}
 const NOTINV=/^(ally|allied|aura|envoy|envoyno|retreat|warflag|fire|baby|land|drill)$|gone$/;
-function invOf(c){const L=EVENTS.filter(e=>e.to===c.id&&e.mark&&e.t<=Date.now()),gone=new Set(L.filter(e=>/gone$/.test(e.mark)).map(e=>e.mark.replace(/gone$/,'')));
+function invOf(c){const L=EVENTS.filter(e=>e.to===c.id&&e.mark&&e.t<=NOW()),gone=new Set(L.filter(e=>/gone$/.test(e.mark)).map(e=>e.mark.replace(/gone$/,'')));
   return [...new Set(L.filter(e=>!NOTINV.test(e.mark)&&!gone.has(e.mark)).map(e=>e.label||MARK_NAME[e.mark]||e.text))]}
 function warCfg(x){const C=!x||x==='demo'?{demo:true,fight:[{id:'yt',weapon:'화약 폭탄',power:23},{id:'tt',weapon:'대포',power:41},{id:'ig',weapon:'투석기',power:57}],win:['ig'],from:'yt',to:'ig',pool:['풍차','등대','대장간','물레방아','시계탑'],pick:'등대',names:{yt:'가 나라',tt:'나 나라',ig:'다 나라'}}:JSON.parse(JSON.stringify(x));
   const cf=CITIES.find(c=>c.id===C.from),ct=CITIES.find(c=>c.id===C.to);C.win=C.win||[];C.fight=C.fight||[];
@@ -2728,7 +2924,7 @@ const t=warNow(),cty=id=>{const c=CITIES.find(c=>c.id===id)||{name:id,color:'#ff
     for(const o of [-1,0,1]){const it=L[((idx+o)%L.length+L.length)%L.length];if(L.length<2&&o)continue;ctx.fillStyle=o?'rgba(255,255,255,.45)':u>=1?'#1a2230':'#fff';ctx.font=(o?'700 '+26*k:'400 '+40*k)+'px '+(o?'"Noto Sans KR"':'Jua, "Noto Sans KR"')+', sans-serif';ctx.fillText(it,cx,cy+o*rh+(o?9:14)*k)}}
   if(WAR.box&&WAR.box.visible){const q=proj(WAR.bx,GY+2.6,WAR.bz,W,H);if(q){ctx.globalAlpha=1;ctx.font='700 '+28*k+'px "Noto Sans KR", sans-serif';const bw=ctx.measureText(C.pick).width+36*k;ctx.fillStyle='rgba(10,24,38,.88)';rr(ctx,q[0]-bw/2,q[1]-50*k,bw,50*k,14*k);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(C.pick,q[0],q[1]-16*k)}}
   ctx.restore()}
-if(!REC&&new URLSearchParams(location.search).get('war')==='demo'){const go=()=>ready&&ARENA.key&&CITIES.every(c=>c.cit)?warStart('demo'):setTimeout(go,300);setTimeout(go,1500)}
+if(!REC&&!EMPTY&&new URLSearchParams(location.search).get('war')==='demo'){const go=()=>ready&&ARENA.key&&CITIES.every(c=>c.cit)?warStart('demo'):setTimeout(go,300);setTimeout(go,1500)}
 
 /* ---------- 걸어서 보기: 나라 단추를 누르면 그 섬에 들어가 1인칭으로 걸어 다닌다 ----------
    왼쪽 아래 조이스틱(또는 WASD·방향키)으로 걷고, 화면을 끌어서 둘러본다. 섬 밖으로는 못 나간다 */
@@ -2800,11 +2996,11 @@ let calmN=0;
 function frame(t){ // 아이디 칸에 글자를 치는 동안에는 세 장에 한 장만 그려서 글자가 바로 찍히게 한다
   if(!REC&&!manual){const ae=document.activeElement;if(ae&&ae.tagName==='INPUT'&&(++calmN%3)){requestAnimationFrame(frame);return}}
   const dt=Math.max(0,Math.min(0.05,(t-last)/1000));last=Math.max(last,t);now+=dt;
-  if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false);if(!REC){guardTick();guardShow();{const T1=Date.now();CITIES.forEach(c=>auraTick(c,T1))}if(GUARD&&ticks%120===0&&!document.hidden&&guardNow())loadVisits()}}
-    const T=Date.now();CITIES.forEach(c=>{people(c,dt);citizens(c);separate(c,dt);ships(c);marks(c);markTick(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire)){const br=c.era===4;c.fire.position.y=GY+(br?0.73:0);c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<5}{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*(c.era===4?0.5:1.9))}fx(c,T);
+  if(ready){pfxTick(dt);if(!PFX.p&&now>2)pfxLoad();uiT-=dt;if(uiT<=0){uiT=1;recompute();ticks++;if(!REC&&ticks%300===0)loadWorld(false);if(!REC){guardTick();guardShow();{const T1=NOW();CITIES.forEach(c=>auraTick(c,T1))}if(GUARD&&ticks%120===0&&!document.hidden&&guardNow())loadVisits()}}
+    const T=NOW();CITIES.forEach(c=>{if(REC&&EMPTY)scnClear(c);people(c,dt);citizens(c);separate(c,dt);ships(c);marks(c);markTick(c);houses(c);smokeTick(c);if(!(c.scns&&c.scns.chopfire)){const br=c.era===4;c.fire.position.y=GY+(br?0.73:0);c.fire.visible=c.tech>=1&&!c.evHold&&c.vis>0&&!c.arr&&c.era<5}{const u=c.evHold?0:c.evT==null?1:Math.min(1,(now-c.evT)/0.45),e=u>=1?1:u*(2.4-1.4*u);c.bgroup.visible=u>0;c.bgroup.scale.setScalar(e||0.001);if(!c.scn)c.fire.scale.setScalar((e||0.001)*(c.era===4?0.5:1.9))}fx(c,T);
       if(c.fire.visible)c.flame.userData.up(now);c.flag.rotation.y=Math.sin(now*1.6+c.k)*0.22});fleetTick()}
   if(!REC||!manual)setShot(shotName,EMB?0:now-shotT0,false);
-  arenaTick();warTick();citRing();cardTick();actCull();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);if(lookPass)lookPass();if(seaTick)seaTick();renderer.render(scene,camera);
+  arenaTick();warTick();citRing();cardTick();actCull();if(walk)walkApply(dt);else if(outT)outApply(dt);else camApply(dt);if(lookPass)lookPass();if(seaTick)seaTick();if(ART)artTick();renderer.render(scene,camera);
   if(REC){octx.setTransform(1,0,0,1,0,0);if(lookPost)lookPost(octx);else octx.drawImage(gl,0,0,1080,1920);fleetPost(octx);drawLabels(octx,1080,1920,1);warDraw(octx,1080,1920,1.6);if(!window.kingdomRec.noBanner)drawBanner(octx,1080);
     if(window.kingdomRec.overlay)window.kingdomRec.overlay(octx,1080,1920)}
   else{const r=ui.width/W;uctx.setTransform(r,0,0,r,0,0);uctx.clearRect(0,0,W,H);drawLabels(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));fleetLabel(uctx,W,H,EMB?Math.max(0.3,Math.min(0.6,W/1000)):Math.max(0.42,Math.min(0.8,W/1300)));drawCit(uctx,W,H,Math.max(0.5,Math.min(0.8,W/1300)));warDraw(uctx,W,H,Math.max(0.42,Math.min(0.8,W/1300)))}
@@ -2841,7 +3037,7 @@ function dressJob(a,job,hair){const J=JOBS[job]||{},add=(geo,col,o)=>{const m=ne
   else add(new T3.OctahedronGeometry(0.07).translate(0,1.0,0),0xffc93c);
   if(J.tool==='spear'){add(new T3.CylinderGeometry(0.014,0.014,1.15,5).translate(0.23,0.5,0.04),0x7a5236);add(new T3.ConeGeometry(0.035,0.13,5).translate(0.23,1.13,0.04),0x9aa3a8)}}
 const ROYC={'왕':0x1f3a8a,'국왕':0x1f3a8a,'황제':0x1f3a8a,'여왕':0x6a2c91}; // 왕은 짙은 파랑 옷, 여왕은 보라 드레스
-function jobFigures(c){const T=Date.now(),list=JOBLIST.filter(j=>j.to===c.id&&j.t<=T),key=list.map(j=>j.job+j.user+(j.out?'x':'')).join('|')+'/'+c.psc;if(key===c.jobKey)return;c.jobKey=key;
+function jobFigures(c){const T=NOW(),list=JOBLIST.filter(j=>j.to===c.id&&j.t<=T),key=list.map(j=>j.job+j.user+(j.out?'x':'')).join('|')+'/'+c.psc;if(key===c.jobKey)return;c.jobKey=key;
   if(c.jobG)c.g.remove(c.jobG);c.jobG=new T3.Group();c.g.add(c.jobG);c.jobs=[];
   const last={};list.forEach(j=>last[j.job]=j); // 같은 직업은 가장 나중에 된 사람
   Object.values(last).filter(j=>!j.out).slice(-6).forEach((j,i,L)=>{const an=3.75+(i-(L.length-1)/2)*0.8,x=-0.55+Math.cos(an)*1.35,z=-0.35+Math.sin(an)*1.35,sc=c.psc*1.25,a=mkActor(sc,ROYC[j.job]||c.color,SKIN[i%SKIN.length],HAIR[(i*2)%HAIR.length],PANTS[i%PANTS.length]);
@@ -2870,7 +3066,7 @@ function aWalk(a,p,q,v,o){v=Math.max(0,Math.min(1,v));const d=Math.hypot(q[0]-p[
 const cl=x=>Math.max(0,Math.min(1,x)),pop=x=>{x=cl(x);return x*(2.4-1.4*x)},face=(p,q)=>Math.atan2(q[0]-p[0],q[1]-p[1]),mix=(p,q,v)=>[p[0]+(q[0]-p[0])*v,p[1]+(q[1]-p[1])*v],at=a=>[a.g.position.x,a.g.position.z];
 // 베는 나무: 줄기가 곧 통나무다. 쓰러지면 가지를 털고 그 줄기를 들고 간다
 function mkChopTree(T,Tp){const dx=T[0]-Tp[0],dz=T[1]-Tp[1],l=Math.hypot(dx,dz),o=new T3.Group(),g=new T3.Group();o.position.set(T[0],GY-0.03,T[1]);o.rotation.y=Math.atan2(-dz,dx);o.add(g);
-  const tr=new T3.Mesh(new T3.CylinderGeometry(0.17,0.17,1.5,8).translate(0,0.75,0),std(0x7a5236)),pn=new T3.Mesh(new T3.ConeGeometry(1.0,2.6,7).translate(0,2.7,0),std(0x2f7d4f));
+  const tr=new T3.Mesh(new T3.CylinderGeometry(0.17,0.17,1.5,8).translate(0,0.75,0),std(0x7a5236)),pn=ART?artChop():new T3.Mesh(new T3.ConeGeometry(1.0,2.6,7).translate(0,2.7,0),std(0x2f7d4f));
   tr.castShadow=pn.castShadow=true;g.add(tr,pn);o.inner=g;o.pine=pn;o.lie=[T[0]+dx/l*0.75,T[1]+dz/l*0.75];o.hit=[T[0]-dx/l*0.2,T[1]-dz/l*0.2];
   o.chips=[0,1,2,3,4].map(i=>{const m=new T3.Mesh(new T3.BoxGeometry(0.09,0.05,0.13),std(0xd9b27c));m.visible=false;return m});return o}
 function mkLog(){const m=new T3.Mesh(new T3.CylinderGeometry(0.17,0.17,1.5,8).rotateZ(Math.PI/2),std(0x7a5236));m.castShadow=true;return m}
@@ -3279,8 +3475,8 @@ Object.assign(SCN,{steal_oil:stealScn('oil',0.5,{ty:1.9,d:10}),steal_dynamo:stea
         else{const sx=q.x<0?-1:1,p=s.L(q.x+sx*(1+5.5*v),q.z-0.9-(s.zG-0.6)*cl(v*1.2));aPose(a,p[0],p[1],s.ry+Math.PI-sx*1.0,{walk:now*10+i,rx:-1.5,lx:-0.3})}});
       s.dust.forEach((m,i)=>{const u=(now*1.3+i*0.37)%1,cx=-3.2+i*0.92;m.visible=ph===1&&run>=1&&v<0.8;const p=s.L(cx,s.zG+0.4-0.9*push);m.position.set(p[0],GY+0.25+u*0.9,p[1]);m.scale.setScalar(0.5+u*1.3);m.material.opacity=0.6*(1-u)});
       if(ph>=1){s.cam.yaw=s.ry+1.2;s.focus=s.L(0,s.zG+0.2-0.7*push);s.fd=ph===1?6.4:7;s.ty=1.5;s.p=0.36}else{s.cam.yaw=s.ry+2.05;s.focus=s.L(0,1.7);s.fd=10;s.ty=1.7;s.p=0.34}}}});
-function prepScene(c,kind){c.scns=c.scns||{};if(c.scns[kind]){c.scn=c.scns[kind];return}const s=c.scn=c.scns[kind]={kind,g:new T3.Group()},k0=c.keep||[];c.g.add(s.g);SCN[kind].prep(c,s);c.keep=k0.concat(c.keep);
-  {const m=s.cam,gx=Math.sin(m.yaw)*m.d,gz=Math.cos(m.yaw)*m.d;[0.3,0.55,0.8,1.05].forEach(f=>c.keep.push({x:m.x+gx*f,z:m.z+gz*f,r:3.6}))} // 카메라 앞을 가리는 나무는 치운다
+function prepScene(c,kind){c.scns=c.scns||{};if(c.scns[kind]){c.scn=c.scns[kind];return}const s=c.scn=c.scns[kind]={kind,g:new T3.Group()},k0=c.keep||[];c.g.add(s.g);if(EMPTY)c.keep=[];SCN[kind].prep(c,s);c.keep=k0.concat(c.keep);
+  {const m=s.cam,gx=Math.sin(m.yaw)*m.d,gz=Math.cos(m.yaw)*m.d;[0.3,0.55,0.8,1.05].forEach(f=>c.keep.push({x:m.x+gx*f,z:m.z+gz*f,r:3.6}));if(EMPTY){c.skeep=(c.skeep||[]).concat(c.keep.slice(k0.length))}} // 카메라 앞을 가리는 나무는 치운다
   c.rocks.visible=false;c.Rc=0;c.shown=-1;layout(c,c.fig);SCN[kind].upd(c,s,-1,0)}
 
 /* 영상 뽑기(studio/render.html)가 쓰는 손잡이. index.html 의 kingdomRec 과 이름을 맞췄다 */
@@ -3323,15 +3519,18 @@ if(!REC){let drag=null;
   if(innerWidth<=700&&!EMB){let k='';try{k=localStorage.getItem('fk_tip')||''}catch(e){}if(!k){const t=document.getElementById('tip');t.textContent='한 손가락으로 옮기고, 두 손가락으로 확대해요';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),7000);try{localStorage.setItem('fk_tip','1')}catch(e){}}}
   document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();const w=document.getElementById('who');findCit(w.value);w.blur()});
   document.querySelectorAll('#zoom button').forEach(b=>b.addEventListener('click',()=>{const z=+b.dataset.z;if(z){const r=gl.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,z)}else goAll()}));
-  /* 오늘의 사건: 가장 최근 날짜의 사건(자리가 있는 것) 목록. 누르면 그 자리로 간다 */
-  function evList(){const say=document.getElementById('say'),D=t=>new Date(t+KST).toISOString().slice(0,10);const has=EVENTS.filter(e=>e.mark&&e.t<=Date.now());if(!has.length)return;const day=D(has[has.length-1].t),list=has.filter(e=>D(e.t)===day);
+  /* 오늘의 사건(시즌 1 지도에서는 마지막 사건): 가장 최근 날짜의 사건 목록. 누르면 그 자리로 간다. 시즌 1은 자리가 있는 것만 */
+  if(!EMPTY)document.getElementById('evbtn').textContent='📜 마지막 사건';
+  const evLb=e=>e.label||MARK_NAME[e.mark]||(!EMPTY||e.type==='build'?e.name:'소식');
+  function evList(){const say=document.getElementById('say'),D=t=>new Date(t+KST).toISOString().slice(0,10);const has=EVENTS.filter(e=>(EMPTY||e.mark)&&e.t<=NOW());if(!has.length)return;const day=D(has[has.length-1].t),list=has.filter(e=>D(e.t)===day);
     exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';say.classList.remove('pc');const nm=document.createElement('span');nm.className='nm';const d=new Date(has[has.length-1].t+KST);nm.textContent='📜 '+(d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일 사건';say.appendChild(nm);
-    list.forEach(e=>{const cs=CITIES.filter(c=>e.to==='all'||e.to===c.id);cs.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='evb';const h=document.createElement('b');h.textContent=c.name+' · '+(e.label||MARK_NAME[e.mark]||e.name);b.appendChild(h);b.appendChild(document.createElement('br'));b.appendChild(document.createTextNode(e.text));
-      b.addEventListener('click',()=>{const nmk=e.label||MARK_NAME[e.mark]||e.text,m=(c.mk||[]).find(x=>x.name===nmk);if(!m){shotName=c.id;shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;hideCard();return}ptT={c,x:m.x,z:m.z,r:m.r||1};shotName='pt';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;navMark('');hideCard()});say.appendChild(b)})})}
+    list.forEach(e=>{const cs=CITIES.filter(c=>e.to==='all'||e.to===c.id);cs.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='evb';const h=document.createElement('b');h.textContent=c.name+' · '+evLb(e);b.appendChild(h);b.appendChild(document.createElement('br'));b.appendChild(document.createTextNode(e.text));
+      b.addEventListener('click',()=>{const nmk=e.label||MARK_NAME[e.mark]||e.text,m=(c.mk||[]).find(x=>x.name===nmk)||EMPTY&&e.type==='build'&&c.bpos.find(x=>x.name===e.name);if(!m){shotName=c.id;shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;hideCard();return}ptT={c,x:m.x,z:m.z,r:m.r||1};shotName='pt';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;navMark('');hideCard()});say.appendChild(b)})})}
   function helpCard(){const say=document.getElementById('say');exitWalk();pick=null;say._shop=1;say._act=null;say._gd=0;say.style.display='block';say.textContent='';say.classList.remove('pc');
     const el=(cls,t)=>{const e=document.createElement('span');e.className=cls;e.textContent=t;say.appendChild(e);return e};el('nm','팔로워 왕국은 이런 곳이에요');
     el('ln','유튜브·틱톡·인스타 팔로워가 각 나라의 국민이에요. 영상 댓글에 \'국민 등록 (직업)\'을 쓰면 내 캐릭터가 섬에 생겨요.');
-    el('ln','매일 좋아요 1등 댓글이 다음 날 실제 사건이 되어 지도에 지어져요. 위의 📜 오늘의 사건에서 볼 수 있어요.');
+    if(EMPTY)el('ln','섬은 비어 있고 저절로 생기는 것은 없어요. 좋아요 1등 댓글로 정한 일만 지도에 생겨요.');
+    else el('ln','시즌 1은 12월 21일, 19일차로 끝났어요. 좋아요 1등 댓글로 생긴 건물과 물건은 지도에 남아 있고, 마지막 날 일은 위의 📜 마지막 사건에서 볼 수 있어요.');
     el('ln','위 칸에 내 아이디를 넣으면 내 국민을 찾아가요.');
     const p=el('ln','');const a=document.createElement('a');a.className='lk';a.href='rules.html';a.textContent='왕국 규칙';const b=document.createElement('a');b.className='lk';b.href='jobs.html';b.textContent='직업 목록';p.appendChild(a);p.appendChild(document.createTextNode(' · '));p.appendChild(b)}
   function goAll(){exitWalk();navMark('all');pick=null;shotName='all';shotT0=now;userYaw=userPitch=0;userZoom=1;userPX=userPZ=0;document.getElementById('say').style.display='none'}
