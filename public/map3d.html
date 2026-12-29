@@ -497,7 +497,7 @@ function artRocksPut(c){let n=0;c.rk.forEach(o=>{const e=edge(c,o.th,o.f);o.x=e[
 // 바닷가 사건(배 따위)은 자리에서 바다 쪽으로 길게 뻗는다: 그 길에 걸리는지
 function artSea(k,x,z,w){const l=Math.hypot(k.x,k.z)||1,u=(x*k.x+z*k.z)/l;return u>l-1&&Math.abs(x*k.z-z*k.x)/l<k.r*0.6+w}
 function artInit(c){const g=c.g,I=(geo,mat,n)=>{const m=inst(geo,mat,n);m.frustumCulled=true;m.count=0;g.add(m);return m},n=c.trees.length;
-  c.tArt=[ARTX.leafy[0],ARTX.leafy[1],ARTX.pine].map(q=>{const m=I(q,ARTX.leafM,n);m.castShadow=true;m.customDepthMaterial=ARTX.leafD;return m});
+  c.tArt=[ARTX.leafy[0],ARTX.leafy[1],ARTX.pine].map(q=>{const m=I(q,ARTX.leafM,n);m.castShadow=true;m.customDepthMaterial=ARTX.leafD;m.setColorAt(0,C3.setRGB(0,0,0));/* 첫 장면을 그리기 전에 색 자리를 만들어 둔다. 없으면 인원 기록이 늦게 올 때 나무가 하얗게 남는다 */return m});
   const r=rnd(c.k*31+3),T=PHONE?420:900,FL=PHONE?70:120;c.tuft=I(ARTX.tuft,ARTX.tuftM||(ARTX.tuftM=(()=>{const m=new T3.MeshLambertMaterial({vertexColors:true,side:T3.DoubleSide});m.onBeforeCompile=ARTX.flip;return m})()),T);c.petal=I(ARTX.petal,ARTX.petalM||(ARTX.petalM=new T3.MeshLambertMaterial()),FL);c.tuft.castShadow=c.petal.castShadow=false;
   for(let i=0;i<T;i++){const e=edge(c,r()*6.2832,Math.sqrt(r())*0.85),v=0.7+r()*0.7;put(c.tuft,i,e[0],GY-0.01,e[1],r()*6,0.55+r()*0.55);c.tuft.setColorAt(i,C3.setRGB(0.13*v,0.24*v,0.035*v))}
   for(let i=0;i<FL;i++){const e=edge(c,r()*6.2832,Math.sqrt(r())*0.82);put(c.petal,i,e[0],GY,e[1],r()*6,0.55+r()*0.45);c.petal.setColorAt(i,C3.set(['#ffffff','#ffd75e','#ff9ec4'][i%3]))}c.tuft.count=T;c.petal.count=FL;
